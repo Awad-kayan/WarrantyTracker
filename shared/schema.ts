@@ -98,25 +98,27 @@ export const statusLogs = pgTable("status_logs", {
 // Agent Tickets
 export const agentTickets = pgTable("agent_tickets", {
   id: serial("id").primaryKey(),
-  ticketNumber: varchar("ticket_number", { length: 100 }).notNull(),
   deviceId: integer("device_id").references(() => devices.id).notNull(),
-  sentDate: timestamp("sent_date").notNull(),
-  responseDate: timestamp("response_date"),
-  notes: text("notes"),
+  subject: varchar("subject", { length: 255 }).notNull(),
+  message: text("message").notNull(),
+  priority: varchar("priority", { length: 50 }).default("medium").notNull(),
+  status: varchar("status", { length: 50 }).default("open").notNull(),
   createdById: varchar("created_by_id").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-}, (table) => [
-  unique().on(table.ticketNumber),
-]);
+});
 
 // Deliveries
 export const deliveries = pgTable("deliveries", {
   id: serial("id").primaryKey(),
   deviceId: integer("device_id").references(() => devices.id).notNull(),
-  deliveredDate: timestamp("delivered_date").notNull(),
-  deliveredBy: varchar("delivered_by", { length: 255 }).notNull(),
-  customerSignature: text("customer_signature"), // Base64 encoded signature
+  recipientName: varchar("recipient_name", { length: 255 }).notNull(),
+  recipientPhone: varchar("recipient_phone", { length: 50 }),
+  deliveryAddress: text("delivery_address").notNull(),
+  deliveryDate: timestamp("delivery_date").notNull(),
+  deliveredDate: timestamp("delivered_date"),
+  deliveredBy: varchar("delivered_by", { length: 255 }),
+  signature: text("signature"), // Base64 encoded signature
   notes: text("notes"),
   createdById: varchar("created_by_id").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
@@ -199,6 +201,9 @@ export const insertAgentTicketSchema = createInsertSchema(agentTickets).omit({
 export const insertDeliverySchema = createInsertSchema(deliveries).omit({
   id: true,
   createdAt: true,
+}).extend({
+  deliveryDate: z.coerce.date(),
+  deliveredDate: z.coerce.date().optional(),
 });
 
 // Types

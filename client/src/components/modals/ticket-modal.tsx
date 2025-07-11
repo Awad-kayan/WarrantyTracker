@@ -31,11 +31,11 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
 const ticketSchema = z.object({
-  ticketNumber: z.string().min(1, "Ticket number is required"),
   deviceId: z.number().min(1, "Device is required"),
-  sentDate: z.string().min(1, "Sent date is required"),
-  responseDate: z.string().optional(),
-  notes: z.string().optional(),
+  subject: z.string().min(1, "Subject is required"),
+  message: z.string().min(1, "Message is required"),
+  priority: z.enum(["low", "medium", "high"]).default("medium"),
+  status: z.enum(["open", "in_progress", "resolved", "closed"]).default("open"),
 });
 
 type TicketFormData = z.infer<typeof ticketSchema>;
@@ -53,11 +53,11 @@ export default function TicketModal({ open, onOpenChange, ticket }: TicketModalP
   const form = useForm<TicketFormData>({
     resolver: zodResolver(ticketSchema),
     defaultValues: {
-      ticketNumber: ticket?.ticketNumber || "",
       deviceId: ticket?.deviceId || 0,
-      sentDate: ticket?.sentDate ? new Date(ticket.sentDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-      responseDate: ticket?.responseDate ? new Date(ticket.responseDate).toISOString().split('T')[0] : "",
-      notes: ticket?.notes || "",
+      subject: ticket?.subject || "",
+      message: ticket?.message || "",
+      priority: ticket?.priority || "medium",
+      status: ticket?.status || "open",
     },
   });
 

@@ -35,9 +35,13 @@ import { Trash2 } from "lucide-react";
 
 const deliverySchema = z.object({
   deviceId: z.number().min(1, "Device is required"),
-  deliveredDate: z.string().min(1, "Delivered date is required"),
-  deliveredBy: z.string().min(1, "Delivered by is required"),
-  customerSignature: z.string().optional(),
+  recipientName: z.string().min(1, "Recipient name is required"),
+  recipientPhone: z.string().optional(),
+  deliveryAddress: z.string().min(1, "Delivery address is required"),
+  deliveryDate: z.string().min(1, "Delivery date is required"),
+  deliveredDate: z.string().optional(),
+  deliveredBy: z.string().optional(),
+  signature: z.string().optional(),
   notes: z.string().optional(),
 });
 
@@ -58,16 +62,20 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
     resolver: zodResolver(deliverySchema),
     defaultValues: {
       deviceId: delivery?.deviceId || 0,
-      deliveredDate: delivery?.deliveredDate ? new Date(delivery.deliveredDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      recipientName: delivery?.recipientName || "",
+      recipientPhone: delivery?.recipientPhone || "",
+      deliveryAddress: delivery?.deliveryAddress || "",
+      deliveryDate: delivery?.deliveryDate ? new Date(delivery.deliveryDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      deliveredDate: delivery?.deliveredDate ? new Date(delivery.deliveredDate).toISOString().split('T')[0] : "",
       deliveredBy: delivery?.deliveredBy || "",
-      customerSignature: delivery?.customerSignature || "",
+      signature: delivery?.signature || "",
       notes: delivery?.notes || "",
     },
   });
 
   // Load existing signature if editing
   const loadExistingSignature = () => {
-    if (delivery?.customerSignature && signatureRef.current) {
+    if (delivery?.signature && signatureRef.current) {
       const img = new Image();
       img.onload = () => {
         const canvas = signatureRef.current?.getCanvas();
@@ -79,7 +87,7 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
           }
         }
       };
-      img.src = delivery.customerSignature;
+      img.src = delivery.signature;
     }
   };
 
@@ -89,10 +97,10 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
 
   // Load existing signature when modal opens
   useEffect(() => {
-    if (open && delivery?.customerSignature) {
+    if (open && delivery?.signature) {
       setTimeout(() => loadExistingSignature(), 100);
     }
-  }, [open, delivery?.customerSignature]);
+  }, [open, delivery?.signature]);
 
   const createDeliveryMutation = useMutation({
     mutationFn: async (deliveryData: any) => {

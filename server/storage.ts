@@ -478,7 +478,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createDelivery(delivery: InsertDelivery): Promise<Delivery> {
-    const [newDelivery] = await db.insert(deliveries).values(delivery).returning();
+    const [newDelivery] = await db
+      .insert(deliveries)
+      .values({
+        deviceId: delivery.deviceId,
+        createdById: delivery.createdById,
+        recipientName: delivery.recipientName,
+        recipientPhone: delivery.recipientPhone,
+        deliveryAddress: delivery.deliveryAddress,
+        deliveryDate: delivery.deliveryDate,
+        deliveredDate: delivery.deliveredDate,
+        deliveredBy: delivery.deliveredBy,
+        signature: delivery.signature,
+        notes: delivery.notes,
+      })
+      .returning();
     return newDelivery;
   }
 
@@ -516,10 +530,10 @@ export class DatabaseStorage implements IStorage {
     const recentTickets = await db
       .select({
         type: sql<string>`'ticket_created'`,
-        description: sql<string>`'Agent ticket ' || ${agentTickets.ticketNumber} || ' created'`,
+        description: sql<string>`'Agent ticket created for ' || ${agentTickets.subject}`,
         timestamp: agentTickets.createdAt,
         user: users.firstName,
-        ticketNumber: agentTickets.ticketNumber,
+        subject: agentTickets.subject,
       })
       .from(agentTickets)
       .leftJoin(users, eq(agentTickets.createdById, users.id))

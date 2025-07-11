@@ -14,9 +14,22 @@ import {
 import { z } from "zod";
 
 function isAuthenticated(req: any, res: any, next: any) {
-  // For now, mock authentication - in production would use proper auth
-  req.user = { id: "mock-user-id", role: "admin" };
-  next();
+  // Check if user is authenticated via session
+  if (!req.session?.userId) {
+    return res.status(401).json({ message: "Not authenticated" });
+  }
+  
+  // Fetch user from database and attach to request
+  storage.getUser(req.session.userId).then(user => {
+    if (!user) {
+      return res.status(401).json({ message: "User not found" });
+    }
+    req.user = user;
+    next();
+  }).catch(error => {
+    console.error("Authentication error:", error);
+    res.status(500).json({ message: "Authentication failed" });
+  });
 }
 
 function isAdmin(req: any, res: any, next: any) {
@@ -60,8 +73,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         role: account.role as "admin" | "technician" | "support"
       });
 
-      // Set session (simplified for demo)
-      req.session = { userId: user.id };
+      // Set session with user ID
+      req.session.userId = user.id;
 
       res.json({
         message: "Login successful",
@@ -80,27 +93,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/auth/logout", (req, res) => {
-    req.session = null;
-    res.json({ message: "Logout successful" });
+    // Clear session
+    req.session.destroy((err) => {
+      if (err) {
+        console.error("Session destruction error:", err);
+        return res.status(500).json({ message: "Logout failed" });
+      }
+      res.json({ message: "Logout successful" });
+    });
   });
 
   app.get("/api/auth/user", async (req, res) => {
     try {
-      // For demo purposes, return mock user
-      // In production, check session and return actual user
-      const user = await storage.getUser("mock-user-id");
-      if (user) {
-        res.json(user);
-      } else {
-        // Return demo admin user
-        res.json({
-          id: "mock-user-id",
-          email: "admin@example.com",
-          firstName: "Admin",
-          lastName: "User",
-          role: "admin",
-        });
+      // Check if user is authenticated via session
+      if (!req.session?.userId) {
+        return res.status(401).json({ message: "Not authenticated" });
       }
+      
+      const user = await storage.getUser(req.session.userId);
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
+      }
+      
+      res.json(user);
     } catch (error) {
       console.error("Get user error:", error);
       res.status(401).json({ message: "Not authenticated" });
