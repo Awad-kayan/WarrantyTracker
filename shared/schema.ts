@@ -50,6 +50,7 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
+  password: varchar("password"), // For user management
   role: userRoleEnum("role").default("support").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -243,3 +244,19 @@ export const updateDeviceStatusSchema = z.object({
 });
 
 export type UpdateDeviceStatus = z.infer<typeof updateDeviceStatusSchema>;
+
+// User management schemas
+export const createUserSchema = z.object({
+  email: z.string().email(),
+  firstName: z.string().min(1),
+  lastName: z.string().min(1),
+  password: z.string().min(6),
+  role: z.enum(["admin", "technician", "support"]).default("support"),
+});
+
+export const updateUserSchema = createUserSchema.partial().extend({
+  id: z.string(),
+});
+
+export type CreateUser = z.infer<typeof createUserSchema>;
+export type UpdateUser = z.infer<typeof updateUserSchema>;

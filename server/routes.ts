@@ -8,11 +8,20 @@ import {
   insertDeliverySchema,
   insertStatusLogSchema,
   updateDeviceStatusSchema,
+  createUserSchema,
+  updateUserSchema,
 } from "@shared/schema";
 
 function isAuthenticated(req: any, res: any, next: any) {
   // For now, mock authentication - in production would use proper auth
   req.user = { id: "mock-user-id", role: "admin" };
+  next();
+}
+
+function isAdmin(req: any, res: any, next: any) {
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ message: "Access denied. Admin role required." });
+  }
   next();
 }
 
@@ -441,6 +450,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error exporting devices:", error);
       res.status(500).json({ message: "Failed to export devices" });
+    }
+  });
+
+  // User management routes (Admin only)
+  app.get("/api/users", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      res.json(users);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  app.post("/api/users", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const userData = createUserSchema.parse(req.body);
+      const user = await storage.createUser(userData);
+      res.status(201).json(user);
+    } catch (error) {
+      console.error("Error creating user:", error);
+      if (error instanceof Error) {
+        if (error.message.includes('duplicate key value violates unique constraint')) {
+          if (error.message.includes('email')) {
+            return res.status(400).json({ message: "A user with this email already exists" });
+          }
+        }
+      }
+      res.status(500).json({ message: "Failed to create user" });
+    }
+  });
+
+  app.put("/api/users/:id", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const id = req.params.id;
+      const userData = updateUserSchema.parse({ ...req.body, id });
+      const user = await storage.updateUser(id, userData);
+      res.json(user);
+    } catch (error) {
+      console.error("Error updating user:", error);
+      res.status(500).json({ message: "Failed to update user" });
+    }
+  });
+
+  app.delete("/api/users/:id", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const id = req.params.id;
+      
+      // Prevent deleting the current user
+      if (id === req.user.id) {
+        return res.status(400).json({ message: "Cannot delete your own account" });
+      }
+      
+      const success = await storage.deleteUser(id);
+      if (success) {
+        res.json({ message: "User deleted successfully" });
+      } else {
+        res.status(404).json({ message: "User not found" });
+      }
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      res.status(500).json({ message: "Failed to delete user" });
     }
   });
 

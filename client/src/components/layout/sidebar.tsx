@@ -24,6 +24,10 @@ const navigationItems = [
   { path: "/settings", label: "Settings", icon: Settings },
 ];
 
+const adminOnlyItems = [
+  { path: "/users", label: "Users", icon: Users },
+];
+
 export default function Sidebar() {
   const [location] = useLocation();
   const { user } = useAuth();
@@ -66,6 +70,37 @@ export default function Sidebar() {
               </li>
             );
           })}
+          
+          {/* Admin-only items */}
+          {user?.role === "admin" && (
+            <>
+              <li className="pt-4">
+                <div className="px-3 py-2 text-xs font-semibold text-gray-400 uppercase">
+                  Admin
+                </div>
+              </li>
+              {adminOnlyItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = location === item.path;
+                
+                return (
+                  <li key={item.path}>
+                    <Link href={item.path}>
+                      <div
+                        className={cn(
+                          "sidebar-nav-item",
+                          isActive && "active"
+                        )}
+                      >
+                        <Icon className="w-4 h-4 mr-3" />
+                        {item.label}
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </>
+          )}
         </ul>
       </nav>
 

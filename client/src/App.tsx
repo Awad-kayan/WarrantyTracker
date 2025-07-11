@@ -12,6 +12,7 @@ import Tickets from "@/pages/tickets";
 import Deliveries from "@/pages/deliveries";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
+import Users from "@/pages/users";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -25,6 +26,7 @@ function Router() {
       <Route path="/deliveries" component={Deliveries} />
       <Route path="/reports" component={Reports} />
       <Route path="/settings" component={Settings} />
+      <Route path="/users" component={Users} />
       <Route component={NotFound} />
     </Switch>
   );

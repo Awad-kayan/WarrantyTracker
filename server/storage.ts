@@ -27,6 +27,12 @@ export interface IStorage {
   // User operations (mandatory for auth)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  
+  // User management operations
+  getAllUsers(): Promise<User[]>;
+  createUser(user: { email: string; firstName: string; lastName: string; password: string; role: string }): Promise<User>;
+  updateUser(id: string, user: Partial<{ email: string; firstName: string; lastName: string; password: string; role: string }>): Promise<User>;
+  deleteUser(id: string): Promise<boolean>;
 
   // Customer operations
   getCustomers(search?: string): Promise<Customer[]>;
@@ -87,6 +93,37 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return user;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    const allUsers = await db.select().from(users).orderBy(asc(users.createdAt));
+    return allUsers;
+  }
+
+  async createUser(userData: { email: string; firstName: string; lastName: string; password: string; role: string }): Promise<User> {
+    const userId = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const [user] = await db.insert(users).values({
+      id: userId,
+      email: userData.email,
+      firstName: userData.firstName,
+      lastName: userData.lastName,
+      password: userData.password, // In production, hash this password
+      role: userData.role as "admin" | "technician" | "support",
+    }).returning();
+    return user;
+  }
+
+  async updateUser(id: string, userData: Partial<{ email: string; firstName: string; lastName: string; password: string; role: string }>): Promise<User> {
+    const [user] = await db.update(users).set({
+      ...userData,
+      updatedAt: new Date(),
+    }).where(eq(users.id, id)).returning();
+    return user;
+  }
+
+  async deleteUser(id: string): Promise<boolean> {
+    const result = await db.delete(users).where(eq(users.id, id));
+    return result.rowCount > 0;
   }
 
   // Customer operations
