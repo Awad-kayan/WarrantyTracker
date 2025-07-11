@@ -4,10 +4,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Search, Edit, Trash2, Shield, User, Crown } from "lucide-react";
+import { Plus, Search, Edit, Trash2, Shield, User, Crown, UserCog } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { formatDistanceToNow } from "date-fns";
+import { useAuth } from "@/hooks/use-auth";
 import {
   Dialog,
   DialogContent,
@@ -271,6 +272,7 @@ export default function Users() {
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user: currentUser } = useAuth();
 
   const { data: users = [], isLoading } = useQuery({
     queryKey: ["/api/users"],
@@ -292,6 +294,34 @@ export default function Users() {
       toast({
         title: "Error",
         description: error.message || "Failed to delete user",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Role change mutation for quick role updates
+  const changeRoleMutation = useMutation({
+    mutationFn: async ({ userId, newRole }: { userId: string; newRole: string }) => {
+      const response = await apiRequest("PUT", `/api/users/${userId}`, { role: newRole });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to update user role");
+      }
+      return response.json();
+    },
+    onSuccess: (data, { newRole }) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      // Force re-authentication check to update sidebar permissions immediately
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({
+        title: "Role Updated",
+        description: `User role changed to ${newRole.charAt(0).toUpperCase() + newRole.slice(1)} successfully`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update user role",
         variant: "destructive",
       });
     },
@@ -330,6 +360,10 @@ export default function Users() {
       default:
         return "bg-gray-100 text-gray-800";
     }
+  };
+
+  const handleRoleChange = (userId: string, newRole: string) => {
+    changeRoleMutation.mutate({ userId, newRole });
   };
 
   const handleEditUser = (user: any) => {
@@ -432,9 +466,30 @@ export default function Users() {
                         </div>
                       </td>
                       <td className="py-4 px-4">
-                        <Badge className={`${getRoleBadgeColor(user.role)} capitalize`}>
-                          {user.role}
-                        </Badge>
+                        <div className="flex items-center space-x-2">
+                          <Badge className={`${getRoleBadgeColor(user.role)} capitalize`}>
+                            {user.role}
+                          </Badge>
+                          <Select 
+                            onValueChange={(newRole) => handleRoleChange(user.id, newRole)} 
+                            value={user.role}
+                            disabled={user.id === currentUser?.id || changeRoleMutation.isPending}
+                          >
+                            <SelectTrigger className="w-[120px] h-8">
+                              <UserCog className="w-4 h-4" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="admin">Admin</SelectItem>
+                              <SelectItem value="technician">Technician</SelectItem>
+                              <SelectItem value="support">Support</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          {user.id === currentUser?.id && (
+                            <span className="text-xs text-gray-500 ml-2">
+                              (You)
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="py-4 px-4">
                         <span className="text-sm text-gray-900">{user.email}</span>

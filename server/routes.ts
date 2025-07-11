@@ -582,11 +582,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/users/:id", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const id = req.params.id;
+      
+      // Prevent users from changing their own role
+      if (id === req.user.id && req.body.role) {
+        return res.status(400).json({ message: "Cannot change your own role" });
+      }
+      
       const userData = updateUserSchema.parse({ ...req.body, id });
       const user = await storage.updateUser(id, userData);
       res.json(user);
     } catch (error) {
       console.error("Error updating user:", error);
+      
+      // Handle Zod validation errors
+      if (error.name === "ZodError") {
+        const formattedErrors = error.errors.map((err: any) => 
+          `${err.path.join('.')}: ${err.message}`
+        );
+        return res.status(400).json({
+          message: "Validation failed",
+          errors: formattedErrors,
+          details: error.errors
+        });
+      }
+      
       res.status(500).json({ message: "Failed to update user" });
     }
   });
