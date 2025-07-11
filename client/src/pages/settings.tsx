@@ -22,7 +22,7 @@ import {
   User,
   Mail,
   Phone,
-  Download
+  Download as DownloadIcon
 } from "lucide-react";
 
 export default function Settings() {

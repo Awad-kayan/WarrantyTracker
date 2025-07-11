@@ -2,6 +2,9 @@ import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { 
   LayoutDashboard, 
   Laptop, 
@@ -31,6 +34,33 @@ const adminOnlyItems = [
 export default function Sidebar() {
   const [location] = useLocation();
   const { user } = useAuth();
+  const { toast } = useToast();
+
+  const logoutMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("/api/auth/logout", {
+        method: "POST",
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Logged out",
+        description: "You have been successfully logged out.",
+      });
+      window.location.href = "/login";
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Logout failed",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleLogout = () => {
+    logoutMutation.mutate();
+  };
 
   return (
     <div className="sidebar-dark w-64 min-h-screen flex flex-col">
@@ -120,6 +150,8 @@ export default function Sidebar() {
             variant="ghost"
             size="sm"
             className="text-gray-300 hover:text-white p-1"
+            onClick={handleLogout}
+            disabled={logoutMutation.isPending}
           >
             <LogOut className="w-4 h-4" />
           </Button>

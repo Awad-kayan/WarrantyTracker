@@ -81,18 +81,35 @@ export class DatabaseStorage implements IStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
-    const [user] = await db
-      .insert(users)
-      .values(userData)
-      .onConflictDoUpdate({
-        target: users.id,
-        set: {
-          ...userData,
-          updatedAt: new Date(),
-        },
-      })
-      .returning();
-    return user;
+    try {
+      // First try to find existing user by email
+      const [existingUser] = await db.select().from(users).where(eq(users.email, userData.email || ""));
+      
+      if (existingUser) {
+        // Update existing user
+        const [updatedUser] = await db
+          .update(users)
+          .set({
+            firstName: userData.firstName,
+            lastName: userData.lastName,
+            role: userData.role,
+            updatedAt: new Date(),
+          })
+          .where(eq(users.id, existingUser.id))
+          .returning();
+        return updatedUser;
+      } else {
+        // Insert new user
+        const [newUser] = await db
+          .insert(users)
+          .values(userData)
+          .returning();
+        return newUser;
+      }
+    } catch (error) {
+      console.error("Upsert error:", error);
+      throw error;
+    }
   }
 
   async getAllUsers(): Promise<User[]> {
@@ -114,16 +131,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateUser(id: string, userData: Partial<{ email: string; firstName: string; lastName: string; password: string; role: string }>): Promise<User> {
-    const [user] = await db.update(users).set({
-      ...userData,
+    const updateData: any = {
       updatedAt: new Date(),
-    }).where(eq(users.id, id)).returning();
+    };
+    
+    if (userData.email) updateData.email = userData.email;
+    if (userData.firstName) updateData.firstName = userData.firstName;
+    if (userData.lastName) updateData.lastName = userData.lastName;
+    if (userData.password) updateData.password = userData.password;
+    if (userData.role) updateData.role = userData.role as "admin" | "technician" | "support";
+    
+    const [user] = await db.update(users).set(updateData).where(eq(users.id, id)).returning();
     return user;
   }
 
   async deleteUser(id: string): Promise<boolean> {
     const result = await db.delete(users).where(eq(users.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount || 0) > 0;
   }
 
   // Customer operations

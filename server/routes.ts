@@ -32,15 +32,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ status: "ok" });
   });
 
-  // Mock auth user for now
-  app.get("/api/auth/user", (req, res) => {
-    res.json({
-      id: "mock-user-id",
-      email: "admin@example.com",
-      firstName: "Admin",
-      lastName: "User",
-      role: "admin",
-    });
+  // Authentication routes
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      
+      // Demo accounts for testing
+      const demoAccounts = [
+        { email: "admin@example.com", password: "admin123", role: "admin", firstName: "Admin", lastName: "User" },
+        { email: "tech@example.com", password: "tech123", role: "technician", firstName: "Tech", lastName: "User" },
+        { email: "support@example.com", password: "support123", role: "support", firstName: "Support", lastName: "User" }
+      ];
+
+      const account = demoAccounts.find(acc => acc.email === email && acc.password === password);
+      
+      if (!account) {
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
+
+      // Create or update user in database
+      const userId = `user_${account.role}_${Date.now()}`;
+      const user = await storage.upsertUser({
+        id: userId,
+        email: account.email,
+        firstName: account.firstName,
+        lastName: account.lastName,
+        role: account.role as "admin" | "technician" | "support"
+      });
+
+      // Set session (simplified for demo)
+      req.session = { userId: user.id };
+
+      res.json({
+        message: "Login successful",
+        user: {
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          role: user.role
+        }
+      });
+    } catch (error) {
+      console.error("Login error:", error);
+      res.status(500).json({ message: "Login failed" });
+    }
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.session = null;
+    res.json({ message: "Logout successful" });
+  });
+
+  app.get("/api/auth/user", async (req, res) => {
+    try {
+      // For demo purposes, return mock user
+      // In production, check session and return actual user
+      const user = await storage.getUser("mock-user-id");
+      if (user) {
+        res.json(user);
+      } else {
+        // Return demo admin user
+        res.json({
+          id: "mock-user-id",
+          email: "admin@example.com",
+          firstName: "Admin",
+          lastName: "User",
+          role: "admin",
+        });
+      }
+    } catch (error) {
+      console.error("Get user error:", error);
+      res.status(401).json({ message: "Not authenticated" });
+    }
   });
 
   // Customer routes
@@ -321,9 +385,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/devices/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/devices/:id", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      
+      // Check if device exists and get its status
+      const device = await storage.getDevice(id);
+      if (!device) {
+        return res.status(404).json({ message: "Device not found" });
+      }
+      
+      // Prevent deletion of delivered devices
+      if (device.status === 'delivered_to_customer') {
+        return res.status(400).json({ 
+          message: "Cannot delete delivered devices", 
+          field: "status" 
+        });
+      }
+      
       const success = await storage.deleteDevice(id);
       if (success) {
         res.json({ message: "Device deleted successfully" });

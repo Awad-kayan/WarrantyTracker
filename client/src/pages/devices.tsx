@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,9 +8,22 @@ import { StatusBadge } from "@/components/status-badge";
 import DeviceModal from "@/components/modals/device-modal";
 import { exportDevicesCSV } from "@/lib/exports";
 import { exportDevicesPDF } from "@/lib/pdf-export";
-import { Search, Plus, Download, Eye, Edit, Trash2, FileDown, Settings, CalendarIcon } from "lucide-react";
+import { Search, Plus, Download, Eye, Edit, Trash2, FileDown, Settings, CalendarIcon, AlertTriangle } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import { Link } from "wouter";
+import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -53,6 +66,12 @@ export default function Devices() {
   const [statusFilter, setStatusFilter] = useState("");
   const [isDeviceModalOpen, setIsDeviceModalOpen] = useState(false);
   const [isPdfExportModalOpen, setIsPdfExportModalOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deviceToDelete, setDeviceToDelete] = useState<{id: number, status: string} | null>(null);
+  
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: devices = [], isLoading } = useQuery({
     queryKey: ["/api/devices", searchTerm, statusFilter],
@@ -91,6 +110,61 @@ export default function Devices() {
 
     exportDevicesPDF(devices, exportOptions);
     setIsPdfExportModalOpen(false);
+  };
+
+  // Delete mutation
+  const deleteDeviceMutation = useMutation({
+    mutationFn: async (deviceId: number) => {
+      await apiRequest(`/api/devices/${deviceId}`, {
+        method: "DELETE",
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/devices"] });
+      toast({
+        title: "Device deleted",
+        description: "The device has been successfully deleted.",
+      });
+      setDeleteDialogOpen(false);
+      setDeviceToDelete(null);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete device",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteDevice = (deviceId: number, deviceStatus: string) => {
+    if (deviceStatus === 'delivered_to_customer') {
+      toast({
+        title: "Cannot delete device",
+        description: "Delivered devices cannot be deleted.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Check if user is admin
+    if (user?.role !== 'admin') {
+      toast({
+        title: "Access denied",
+        description: "Only administrators can delete devices.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    setDeviceToDelete({ id: deviceId, status: deviceStatus });
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (deviceToDelete) {
+      deleteDeviceMutation.mutate(deviceToDelete.id);
+    }
   };
 
   return (
@@ -453,10 +527,18 @@ export default function Devices() {
                               <Eye className="w-4 h-4" />
                             </Button>
                           </Link>
-                          <Button variant="ghost" size="sm">
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                          <Button variant="ghost" size="sm">
+                          <Link href={`/devices/${device.id}/edit`}>
+                            <Button variant="ghost" size="sm">
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                          </Link>
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => handleDeleteDevice(device.id, device.status)}
+                            disabled={device.status === 'delivered_to_customer'}
+                            className={device.status === 'delivered_to_customer' ? 'opacity-50 cursor-not-allowed' : ''}
+                          >
                             <Trash2 className="w-4 h-4" />
                           </Button>
                         </div>
@@ -474,6 +556,32 @@ export default function Devices() {
         open={isDeviceModalOpen}
         onOpenChange={setIsDeviceModalOpen}
       />
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-red-500" />
+              Delete Device
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this device? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setDeleteDialogOpen(false)}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              disabled={deleteDeviceMutation.isPending}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {deleteDeviceMutation.isPending ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

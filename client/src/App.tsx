@@ -4,31 +4,63 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import MainLayout from "@/components/layout/main-layout";
+import { useAuth } from "@/hooks/use-auth";
 import Dashboard from "@/pages/dashboard";
 import Devices from "@/pages/devices";
 import DeviceDetails from "@/pages/device-details";
+import DeviceEdit from "@/pages/device-edit";
 import Customers from "@/pages/customers";
 import Tickets from "@/pages/tickets";
 import Deliveries from "@/pages/deliveries";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
 import Users from "@/pages/users";
+import Login from "@/pages/login";
 import NotFound from "@/pages/not-found";
 
 function Router() {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  // Show login page if not authenticated
+  if (!isLoading && !isAuthenticated) {
+    return (
+      <Switch>
+        <Route path="/login" component={Login} />
+        <Route path="/" component={Login} />
+        <Route component={Login} />
+      </Switch>
+    );
+  }
+
+  // Show loading state while checking authentication
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Main app routes for authenticated users
   return (
-    <Switch>
-      <Route path="/" component={Dashboard} />
-      <Route path="/devices" component={Devices} />
-      <Route path="/devices/:id" component={DeviceDetails} />
-      <Route path="/customers" component={Customers} />
-      <Route path="/tickets" component={Tickets} />
-      <Route path="/deliveries" component={Deliveries} />
-      <Route path="/reports" component={Reports} />
-      <Route path="/settings" component={Settings} />
-      <Route path="/users" component={Users} />
-      <Route component={NotFound} />
-    </Switch>
+    <MainLayout>
+      <Switch>
+        <Route path="/" component={Dashboard} />
+        <Route path="/devices" component={Devices} />
+        <Route path="/devices/:id" component={DeviceDetails} />
+        <Route path="/devices/:id/edit" component={DeviceEdit} />
+        <Route path="/customers" component={Customers} />
+        <Route path="/tickets" component={Tickets} />
+        <Route path="/deliveries" component={Deliveries} />
+        <Route path="/reports" component={Reports} />
+        <Route path="/settings" component={Settings} />
+        <Route path="/users" component={Users} />
+        <Route component={NotFound} />
+      </Switch>
+    </MainLayout>
   );
 }
 
@@ -37,9 +69,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Toaster />
-        <MainLayout>
-          <Router />
-        </MainLayout>
+        <Router />
       </TooltipProvider>
     </QueryClientProvider>
   );
