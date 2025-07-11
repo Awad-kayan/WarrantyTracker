@@ -1,0 +1,121 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+:root {
+  --background: hsl(0, 0%, 100%);
+  --foreground: hsl(0, 0%, 8.6%);
+  --muted: hsl(0, 0%, 95.8%);
+  --muted-foreground: hsl(0, 0%, 55.3%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(0, 0%, 8.6%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(0, 0%, 8.6%);
+  --border: hsl(0, 0%, 87.8%);
+  --input: hsl(0, 0%, 87.8%);
+  --primary: hsl(216, 100%, 52.5%);
+  --primary-foreground: hsl(217, 100%, 97.3%);
+  --secondary: hsl(0, 0%, 95.8%);
+  --secondary-foreground: hsl(0, 0%, 22.4%);
+  --accent: hsl(0, 0%, 95.8%);
+  --accent-foreground: hsl(0, 0%, 22.4%);
+  --destructive: hsl(0, 85.7%, 49.2%);
+  --destructive-foreground: hsl(60, 9.1%, 97.8%);
+  --ring: hsl(0, 0%, 8.6%);
+  --radius: 0.5rem;
+
+  /* Custom colors matching the design */
+  --primary-blue: hsl(216, 100%, 52.5%);
+  --primary-hover: hsl(228, 100%, 47.1%);
+  --gray-10: hsl(0, 0%, 95.8%);
+  --gray-20: hsl(0, 0%, 87.8%);
+  --gray-30: hsl(0, 0%, 77.6%);
+  --gray-50: hsl(0, 0%, 55.3%);
+  --gray-80: hsl(0, 0%, 22.4%);
+  --gray-90: hsl(0, 0%, 14.9%);
+  --gray-100: hsl(0, 0%, 8.6%);
+  --success: hsl(134, 61%, 41.2%);
+  --warning: hsl(43, 89%, 53.1%);
+  --error: hsl(0, 85.7%, 49.2%);
+}
+
+.dark {
+  --background: hsl(0, 0%, 8.6%);
+  --foreground: hsl(0, 0%, 98%);
+  --muted: hsl(0, 0%, 14.9%);
+  --muted-foreground: hsl(0, 0%, 63.9%);
+  --popover: hsl(0, 0%, 8.6%);
+  --popover-foreground: hsl(0, 0%, 98%);
+  --card: hsl(0, 0%, 8.6%);
+  --card-foreground: hsl(0, 0%, 98%);
+  --border: hsl(0, 0%, 14.9%);
+  --input: hsl(0, 0%, 14.9%);
+  --primary: hsl(216, 100%, 52.5%);
+  --primary-foreground: hsl(217, 100%, 97.3%);
+  --secondary: hsl(0, 0%, 14.9%);
+  --secondary-foreground: hsl(0, 0%, 98%);
+  --accent: hsl(0, 0%, 14.9%);
+  --accent-foreground: hsl(0, 0%, 98%);
+  --destructive: hsl(0, 62.8%, 30.6%);
+  --destructive-foreground: hsl(0, 0%, 98%);
+  --ring: hsl(0, 0%, 83.1%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+    font-family: 'IBM Plex Sans', sans-serif;
+  }
+}
+
+@layer utilities {
+  .sidebar-dark {
+    background-color: var(--gray-100);
+  }
+  
+  .sidebar-nav-item {
+    @apply flex items-center px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-colors;
+  }
+  
+  .sidebar-nav-item.active {
+    @apply text-white bg-primary;
+  }
+  
+  .status-badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+  
+  .status-under-review {
+    @apply bg-blue-100 text-blue-800;
+  }
+  
+  .status-repair-in-progress {
+    @apply bg-yellow-100 text-yellow-800;
+  }
+  
+  .status-repaired-ready {
+    @apply bg-green-100 text-green-800;
+  }
+  
+  .status-sent-to-agent {
+    @apply bg-purple-100 text-purple-800;
+  }
+  
+  .status-awaiting-replacement {
+    @apply bg-orange-100 text-orange-800;
+  }
+  
+  .status-replaced-ready {
+    @apply bg-emerald-100 text-emerald-800;
+  }
+  
+  .status-delivered-to-customer {
+    @apply bg-gray-100 text-gray-800;
+  }
+}

@@ -1,0 +1,113 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Search, Plus, Edit, Trash2, Phone, Mail, Building } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+
+export default function Customers() {
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const { data: customers = [], isLoading } = useQuery({
+    queryKey: ["/api/customers", searchTerm],
+  });
+
+  const filteredCustomers = customers.filter((customer: any) => {
+    return !searchTerm || 
+      customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      customer.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      customer.company?.toLowerCase().includes(searchTerm.toLowerCase());
+  });
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-gray-900">Customers</h1>
+          <p className="text-gray-500">Customer information and contact details</p>
+        </div>
+        <Button className="bg-primary hover:bg-primary-hover">
+          <Plus className="w-4 h-4 mr-2" />
+          Add Customer
+        </Button>
+      </div>
+
+      {/* Search */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Search Customers</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+            <Input
+              placeholder="Search customers by name, email, or company..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Customers Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {isLoading ? (
+          <div className="col-span-full flex items-center justify-center py-8">
+            <div className="text-gray-500">Loading customers...</div>
+          </div>
+        ) : filteredCustomers.length === 0 ? (
+          <div className="col-span-full text-center py-8">
+            <p className="text-gray-500">No customers found matching your criteria.</p>
+          </div>
+        ) : (
+          filteredCustomers.map((customer: any) => (
+            <Card key={customer.id} className="hover:shadow-md transition-shadow">
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-lg">{customer.name}</CardTitle>
+                  <div className="flex space-x-1">
+                    <Button variant="ghost" size="sm">
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    <Button variant="ghost" size="sm">
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center space-x-2 text-sm text-gray-600">
+                  <Mail className="w-4 h-4" />
+                  <span>{customer.email}</span>
+                </div>
+                
+                {customer.phone && (
+                  <div className="flex items-center space-x-2 text-sm text-gray-600">
+                    <Phone className="w-4 h-4" />
+                    <span>{customer.phone}</span>
+                  </div>
+                )}
+                
+                {customer.company && (
+                  <div className="flex items-center space-x-2 text-sm text-gray-600">
+                    <Building className="w-4 h-4" />
+                    <span>{customer.company}</span>
+                  </div>
+                )}
+                
+                <div className="pt-2 border-t border-gray-200">
+                  <p className="text-xs text-gray-500">
+                    Added {formatDistanceToNow(new Date(customer.createdAt), { addSuffix: true })}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,414 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { 
+  insertCustomerSchema,
+  insertDeviceSchema,
+  insertAgentTicketSchema,
+  insertDeliverySchema,
+  insertStatusLogSchema,
+  updateDeviceStatusSchema,
+} from "@shared/schema";
+
+function isAuthenticated(req: any, res: any, next: any) {
+  // For now, mock authentication - in production would use proper auth
+  req.user = { id: "mock-user-id", role: "admin" };
+  next();
+}
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Health check
+  app.get("/api/health", (req, res) => {
+    res.json({ status: "ok" });
+  });
+
+  // Mock auth user for now
+  app.get("/api/auth/user", (req, res) => {
+    res.json({
+      id: "mock-user-id",
+      email: "admin@example.com",
+      firstName: "Admin",
+      lastName: "User",
+      role: "admin",
+    });
+  });
+
+  // Customer routes
+  app.get("/api/customers", isAuthenticated, async (req, res) => {
+    try {
+      const search = req.query.search as string;
+      const customers = await storage.getCustomers(search);
+      res.json(customers);
+    } catch (error) {
+      console.error("Error fetching customers:", error);
+      res.status(500).json({ message: "Failed to fetch customers" });
+    }
+  });
+
+  app.get("/api/customers/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const customer = await storage.getCustomer(id);
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+      res.json(customer);
+    } catch (error) {
+      console.error("Error fetching customer:", error);
+      res.status(500).json({ message: "Failed to fetch customer" });
+    }
+  });
+
+  app.post("/api/customers", isAuthenticated, async (req, res) => {
+    try {
+      const customerData = insertCustomerSchema.parse(req.body);
+      const customer = await storage.createCustomer(customerData);
+      res.status(201).json(customer);
+    } catch (error) {
+      console.error("Error creating customer:", error);
+      res.status(500).json({ message: "Failed to create customer" });
+    }
+  });
+
+  app.put("/api/customers/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const customerData = insertCustomerSchema.partial().parse(req.body);
+      const customer = await storage.updateCustomer(id, customerData);
+      res.json(customer);
+    } catch (error) {
+      console.error("Error updating customer:", error);
+      res.status(500).json({ message: "Failed to update customer" });
+    }
+  });
+
+  app.delete("/api/customers/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteCustomer(id);
+      if (success) {
+        res.json({ message: "Customer deleted successfully" });
+      } else {
+        res.status(404).json({ message: "Customer not found" });
+      }
+    } catch (error) {
+      console.error("Error deleting customer:", error);
+      res.status(500).json({ message: "Failed to delete customer" });
+    }
+  });
+
+  // Device routes
+  app.get("/api/devices", isAuthenticated, async (req, res) => {
+    try {
+      const search = req.query.search as string;
+      const status = req.query.status as string;
+      const devices = await storage.getDevices(search, status);
+      res.json(devices);
+    } catch (error) {
+      console.error("Error fetching devices:", error);
+      res.status(500).json({ message: "Failed to fetch devices" });
+    }
+  });
+
+  app.get("/api/devices/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const device = await storage.getDevice(id);
+      if (!device) {
+        return res.status(404).json({ message: "Device not found" });
+      }
+      res.json(device);
+    } catch (error) {
+      console.error("Error fetching device:", error);
+      res.status(500).json({ message: "Failed to fetch device" });
+    }
+  });
+
+  app.post("/api/devices", isAuthenticated, async (req, res) => {
+    try {
+      const deviceData = insertDeviceSchema.parse(req.body);
+      const device = await storage.createDevice(deviceData);
+      
+      // Create initial status log
+      await storage.createStatusLog({
+        deviceId: device.id,
+        newStatus: device.status,
+        notes: "Device registered",
+        technicianId: req.user.id,
+      });
+
+      res.status(201).json(device);
+    } catch (error) {
+      console.error("Error creating device:", error);
+      res.status(500).json({ message: "Failed to create device" });
+    }
+  });
+
+  app.put("/api/devices/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deviceData = insertDeviceSchema.partial().parse(req.body);
+      const device = await storage.updateDevice(id, deviceData);
+      res.json(device);
+    } catch (error) {
+      console.error("Error updating device:", error);
+      res.status(500).json({ message: "Failed to update device" });
+    }
+  });
+
+  app.put("/api/devices/:id/status", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { newStatus, notes } = updateDeviceStatusSchema.parse({
+        deviceId: id,
+        ...req.body,
+      });
+
+      // Get current device to check old status
+      const currentDevice = await storage.getDevice(id);
+      if (!currentDevice) {
+        return res.status(404).json({ message: "Device not found" });
+      }
+
+      const device = await storage.updateDeviceStatus({
+        deviceId: id,
+        newStatus,
+        notes,
+      });
+
+      // Create status log
+      await storage.createStatusLog({
+        deviceId: id,
+        oldStatus: currentDevice.status,
+        newStatus,
+        notes,
+        technicianId: req.user.id,
+      });
+
+      res.json(device);
+    } catch (error) {
+      console.error("Error updating device status:", error);
+      res.status(500).json({ message: "Failed to update device status" });
+    }
+  });
+
+  app.delete("/api/devices/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteDevice(id);
+      if (success) {
+        res.json({ message: "Device deleted successfully" });
+      } else {
+        res.status(404).json({ message: "Device not found" });
+      }
+    } catch (error) {
+      console.error("Error deleting device:", error);
+      res.status(500).json({ message: "Failed to delete device" });
+    }
+  });
+
+  // Agent ticket routes
+  app.get("/api/agent-tickets", isAuthenticated, async (req, res) => {
+    try {
+      const deviceId = req.query.deviceId ? parseInt(req.query.deviceId as string) : undefined;
+      const tickets = await storage.getAgentTickets(deviceId);
+      res.json(tickets);
+    } catch (error) {
+      console.error("Error fetching agent tickets:", error);
+      res.status(500).json({ message: "Failed to fetch agent tickets" });
+    }
+  });
+
+  app.get("/api/agent-tickets/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const ticket = await storage.getAgentTicket(id);
+      if (!ticket) {
+        return res.status(404).json({ message: "Agent ticket not found" });
+      }
+      res.json(ticket);
+    } catch (error) {
+      console.error("Error fetching agent ticket:", error);
+      res.status(500).json({ message: "Failed to fetch agent ticket" });
+    }
+  });
+
+  app.post("/api/agent-tickets", isAuthenticated, async (req, res) => {
+    try {
+      const ticketData = insertAgentTicketSchema.parse({
+        ...req.body,
+        createdById: req.user.id,
+      });
+      const ticket = await storage.createAgentTicket(ticketData);
+      res.status(201).json(ticket);
+    } catch (error) {
+      console.error("Error creating agent ticket:", error);
+      res.status(500).json({ message: "Failed to create agent ticket" });
+    }
+  });
+
+  app.put("/api/agent-tickets/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const ticketData = insertAgentTicketSchema.partial().parse(req.body);
+      const ticket = await storage.updateAgentTicket(id, ticketData);
+      res.json(ticket);
+    } catch (error) {
+      console.error("Error updating agent ticket:", error);
+      res.status(500).json({ message: "Failed to update agent ticket" });
+    }
+  });
+
+  app.delete("/api/agent-tickets/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteAgentTicket(id);
+      if (success) {
+        res.json({ message: "Agent ticket deleted successfully" });
+      } else {
+        res.status(404).json({ message: "Agent ticket not found" });
+      }
+    } catch (error) {
+      console.error("Error deleting agent ticket:", error);
+      res.status(500).json({ message: "Failed to delete agent ticket" });
+    }
+  });
+
+  // Delivery routes
+  app.get("/api/deliveries", isAuthenticated, async (req, res) => {
+    try {
+      const deviceId = req.query.deviceId ? parseInt(req.query.deviceId as string) : undefined;
+      const deliveries = await storage.getDeliveries(deviceId);
+      res.json(deliveries);
+    } catch (error) {
+      console.error("Error fetching deliveries:", error);
+      res.status(500).json({ message: "Failed to fetch deliveries" });
+    }
+  });
+
+  app.get("/api/deliveries/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const delivery = await storage.getDelivery(id);
+      if (!delivery) {
+        return res.status(404).json({ message: "Delivery not found" });
+      }
+      res.json(delivery);
+    } catch (error) {
+      console.error("Error fetching delivery:", error);
+      res.status(500).json({ message: "Failed to fetch delivery" });
+    }
+  });
+
+  app.post("/api/deliveries", isAuthenticated, async (req, res) => {
+    try {
+      const deliveryData = insertDeliverySchema.parse({
+        ...req.body,
+        createdById: req.user.id,
+      });
+      const delivery = await storage.createDelivery(deliveryData);
+      res.status(201).json(delivery);
+    } catch (error) {
+      console.error("Error creating delivery:", error);
+      res.status(500).json({ message: "Failed to create delivery" });
+    }
+  });
+
+  app.put("/api/deliveries/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deliveryData = insertDeliverySchema.partial().parse(req.body);
+      const delivery = await storage.updateDelivery(id, deliveryData);
+      res.json(delivery);
+    } catch (error) {
+      console.error("Error updating delivery:", error);
+      res.status(500).json({ message: "Failed to update delivery" });
+    }
+  });
+
+  app.delete("/api/deliveries/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteDelivery(id);
+      if (success) {
+        res.json({ message: "Delivery deleted successfully" });
+      } else {
+        res.status(404).json({ message: "Delivery not found" });
+      }
+    } catch (error) {
+      console.error("Error deleting delivery:", error);
+      res.status(500).json({ message: "Failed to delete delivery" });
+    }
+  });
+
+  // Dashboard routes
+  app.get("/api/dashboard/status-counts", isAuthenticated, async (req, res) => {
+    try {
+      const counts = await storage.getStatusCounts();
+      res.json(counts);
+    } catch (error) {
+      console.error("Error fetching status counts:", error);
+      res.status(500).json({ message: "Failed to fetch status counts" });
+    }
+  });
+
+  app.get("/api/dashboard/recent-activity", isAuthenticated, async (req, res) => {
+    try {
+      const activity = await storage.getRecentActivity();
+      res.json(activity);
+    } catch (error) {
+      console.error("Error fetching recent activity:", error);
+      res.status(500).json({ message: "Failed to fetch recent activity" });
+    }
+  });
+
+  // Status logs
+  app.get("/api/status-logs", isAuthenticated, async (req, res) => {
+    try {
+      const deviceId = req.query.deviceId ? parseInt(req.query.deviceId as string) : undefined;
+      const logs = await storage.getStatusLogs(deviceId);
+      res.json(logs);
+    } catch (error) {
+      console.error("Error fetching status logs:", error);
+      res.status(500).json({ message: "Failed to fetch status logs" });
+    }
+  });
+
+  // Export routes
+  app.get("/api/export/devices", isAuthenticated, async (req, res) => {
+    try {
+      const devices = await storage.getDevices();
+      
+      // Convert to CSV format
+      const csvHeaders = [
+        "ID", "Model", "Serial Number", "Customer", "Status", 
+        "Warranty Status", "Received Date", "Created At"
+      ];
+      
+      const csvRows = devices.map(device => [
+        device.id,
+        device.model,
+        device.serialNumber,
+        device.customer.name,
+        device.status,
+        device.warrantyStatus,
+        device.receivedDate.toISOString().split('T')[0],
+        device.createdAt?.toISOString().split('T')[0] || '',
+      ]);
+
+      const csvContent = [csvHeaders, ...csvRows]
+        .map(row => row.map(field => `"${field}"`).join(','))
+        .join('\n');
+
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', 'attachment; filename="devices.csv"');
+      res.send(csvContent);
+    } catch (error) {
+      console.error("Error exporting devices:", error);
+      res.status(500).json({ message: "Failed to export devices" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

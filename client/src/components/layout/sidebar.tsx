@@ -1,0 +1,95 @@
+import { Link, useLocation } from "wouter";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
+import { 
+  LayoutDashboard, 
+  Laptop, 
+  Users, 
+  Ticket, 
+  Truck, 
+  BarChart3, 
+  Settings,
+  Network,
+  LogOut
+} from "lucide-react";
+
+const navigationItems = [
+  { path: "/", label: "Dashboard", icon: LayoutDashboard },
+  { path: "/devices", label: "Devices", icon: Laptop },
+  { path: "/customers", label: "Customers", icon: Users },
+  { path: "/tickets", label: "Agent Tickets", icon: Ticket },
+  { path: "/deliveries", label: "Deliveries", icon: Truck },
+  { path: "/reports", label: "Reports", icon: BarChart3 },
+  { path: "/settings", label: "Settings", icon: Settings },
+];
+
+export default function Sidebar() {
+  const [location] = useLocation();
+  const { user } = useAuth();
+
+  return (
+    <div className="sidebar-dark w-64 min-h-screen flex flex-col">
+      {/* Logo/Brand */}
+      <div className="p-6 border-b border-gray-700">
+        <div className="flex items-center">
+          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center mr-3">
+            <Network className="w-4 h-4 text-white" />
+          </div>
+          <div>
+            <h1 className="text-white font-semibold text-sm">Device Warranty</h1>
+            <p className="text-gray-300 text-xs">Management System</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 px-4 py-6">
+        <ul className="space-y-2">
+          {navigationItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = location === item.path;
+            
+            return (
+              <li key={item.path}>
+                <Link href={item.path}>
+                  <a
+                    className={cn(
+                      "sidebar-nav-item",
+                      isActive && "active"
+                    )}
+                  >
+                    <Icon className="w-4 h-4 mr-3" />
+                    {item.label}
+                  </a>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      {/* User Profile */}
+      <div className="p-4 border-t border-gray-700">
+        <div className="flex items-center">
+          <div className="w-8 h-8 bg-gray-600 rounded-full flex items-center justify-center mr-3">
+            <Users className="w-4 h-4 text-gray-300" />
+          </div>
+          <div className="flex-1">
+            <p className="text-white text-sm font-medium">
+              {user?.firstName} {user?.lastName}
+            </p>
+            <p className="text-gray-300 text-xs capitalize">{user?.role}</p>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-gray-300 hover:text-white p-1"
+          >
+            <LogOut className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

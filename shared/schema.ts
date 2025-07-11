@@ -1,0 +1,243 @@
+import { 
+  pgTable, 
+  text, 
+  serial, 
+  timestamp, 
+  varchar,
+  integer,
+  boolean,
+  pgEnum,
+  jsonb,
+  index,
+  unique
+} from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+// Enums
+export const userRoleEnum = pgEnum("user_role", ["admin", "technician", "support"]);
+export const deviceStatusEnum = pgEnum("device_status", [
+  "under_review",
+  "repair_in_progress", 
+  "repaired_ready",
+  "sent_to_agent",
+  "awaiting_replacement",
+  "replaced_ready",
+  "delivered_to_customer"
+]);
+export const warrantyStatusEnum = pgEnum("warranty_status", [
+  "under_warranty",
+  "warranty_expired", 
+  "extended_warranty"
+]);
+
+// Session storage table (mandatory for auth)
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// User storage table (mandatory for auth)
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().notNull(),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  role: userRoleEnum("role").default("support").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Customers
+export const customers = pgTable("customers", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  email: varchar("email", { length: 255 }).notNull(),
+  phone: varchar("phone", { length: 50 }),
+  company: varchar("company", { length: 255 }),
+  address: text("address"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Devices
+export const devices = pgTable("devices", {
+  id: serial("id").primaryKey(),
+  customerId: integer("customer_id").references(() => customers.id).notNull(),
+  model: varchar("model", { length: 255 }).notNull(),
+  serialNumber: varchar("serial_number", { length: 255 }).notNull(),
+  issueDescription: text("issue_description").notNull(),
+  status: deviceStatusEnum("status").default("under_review").notNull(),
+  warrantyStatus: warrantyStatusEnum("warranty_status").default("under_warranty").notNull(),
+  receivedDate: timestamp("received_date").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique().on(table.serialNumber),
+]);
+
+// Status Logs
+export const statusLogs = pgTable("status_logs", {
+  id: serial("id").primaryKey(),
+  deviceId: integer("device_id").references(() => devices.id).notNull(),
+  oldStatus: deviceStatusEnum("old_status"),
+  newStatus: deviceStatusEnum("new_status").notNull(),
+  notes: text("notes"),
+  technicianId: varchar("technician_id").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Agent Tickets
+export const agentTickets = pgTable("agent_tickets", {
+  id: serial("id").primaryKey(),
+  ticketNumber: varchar("ticket_number", { length: 100 }).notNull(),
+  deviceId: integer("device_id").references(() => devices.id).notNull(),
+  sentDate: timestamp("sent_date").notNull(),
+  responseDate: timestamp("response_date"),
+  notes: text("notes"),
+  createdById: varchar("created_by_id").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique().on(table.ticketNumber),
+]);
+
+// Deliveries
+export const deliveries = pgTable("deliveries", {
+  id: serial("id").primaryKey(),
+  deviceId: integer("device_id").references(() => devices.id).notNull(),
+  deliveredDate: timestamp("delivered_date").notNull(),
+  deliveredBy: varchar("delivered_by", { length: 255 }).notNull(),
+  customerSignature: text("customer_signature"), // Base64 encoded signature
+  notes: text("notes"),
+  createdById: varchar("created_by_id").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Relations
+export const customersRelations = relations(customers, ({ many }) => ({
+  devices: many(devices),
+}));
+
+export const devicesRelations = relations(devices, ({ one, many }) => ({
+  customer: one(customers, {
+    fields: [devices.customerId],
+    references: [customers.id],
+  }),
+  statusLogs: many(statusLogs),
+  agentTickets: many(agentTickets),
+  deliveries: many(deliveries),
+}));
+
+export const statusLogsRelations = relations(statusLogs, ({ one }) => ({
+  device: one(devices, {
+    fields: [statusLogs.deviceId],
+    references: [devices.id],
+  }),
+  technician: one(users, {
+    fields: [statusLogs.technicianId],
+    references: [users.id],
+  }),
+}));
+
+export const agentTicketsRelations = relations(agentTickets, ({ one }) => ({
+  device: one(devices, {
+    fields: [agentTickets.deviceId],
+    references: [devices.id],
+  }),
+  createdBy: one(users, {
+    fields: [agentTickets.createdById],
+    references: [users.id],
+  }),
+}));
+
+export const deliveriesRelations = relations(deliveries, ({ one }) => ({
+  device: one(devices, {
+    fields: [deliveries.deviceId],
+    references: [devices.id],
+  }),
+  createdBy: one(users, {
+    fields: [deliveries.createdById],
+    references: [users.id],
+  }),
+}));
+
+// Insert schemas
+export const insertCustomerSchema = createInsertSchema(customers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertDeviceSchema = createInsertSchema(devices).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertStatusLogSchema = createInsertSchema(statusLogs).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAgentTicketSchema = createInsertSchema(agentTickets).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertDeliverySchema = createInsertSchema(deliveries).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Types
+export type UpsertUser = typeof users.$inferInsert;
+export type User = typeof users.$inferSelect;
+
+export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
+export type Customer = typeof customers.$inferSelect;
+
+export type InsertDevice = z.infer<typeof insertDeviceSchema>;
+export type Device = typeof devices.$inferSelect;
+
+export type InsertStatusLog = z.infer<typeof insertStatusLogSchema>;
+export type StatusLog = typeof statusLogs.$inferSelect;
+
+export type InsertAgentTicket = z.infer<typeof insertAgentTicketSchema>;
+export type AgentTicket = typeof agentTickets.$inferSelect;
+
+export type InsertDelivery = z.infer<typeof insertDeliverySchema>;
+export type Delivery = typeof deliveries.$inferSelect;
+
+// Device with relations
+export type DeviceWithRelations = Device & {
+  customer: Customer;
+  statusLogs: (StatusLog & { technician: User })[];
+  agentTickets: (AgentTicket & { createdBy: User })[];
+  deliveries: (Delivery & { createdBy: User })[];
+};
+
+// Status update schema
+export const updateDeviceStatusSchema = z.object({
+  deviceId: z.number(),
+  newStatus: z.enum([
+    "under_review",
+    "repair_in_progress", 
+    "repaired_ready",
+    "sent_to_agent",
+    "awaiting_replacement",
+    "replaced_ready",
+    "delivered_to_customer"
+  ]),
+  notes: z.string().optional(),
+});
+
+export type UpdateDeviceStatus = z.infer<typeof updateDeviceStatusSchema>;

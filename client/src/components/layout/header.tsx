@@ -1,0 +1,69 @@
+import { useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Bell } from "lucide-react";
+import { useState } from "react";
+import DeviceModal from "@/components/modals/device-modal";
+
+const pageTitle = {
+  "/": "Dashboard",
+  "/devices": "Devices",
+  "/customers": "Customers",
+  "/tickets": "Agent Tickets",
+  "/deliveries": "Deliveries",
+  "/reports": "Reports",
+  "/settings": "Settings",
+};
+
+const pageDescription = {
+  "/": "Welcome back, manage your device warranty operations",
+  "/devices": "Manage and track all warranty devices",
+  "/customers": "Customer information and contact details",
+  "/tickets": "Agent tickets and external communications",
+  "/deliveries": "Delivery tracking and confirmations",
+  "/reports": "Analytics and export functionality",
+  "/settings": "System configuration and user management",
+};
+
+export default function Header() {
+  const [location] = useLocation();
+  const [isDeviceModalOpen, setIsDeviceModalOpen] = useState(false);
+
+  const title = pageTitle[location as keyof typeof pageTitle] || "Page Not Found";
+  const description = pageDescription[location as keyof typeof pageDescription] || "";
+
+  return (
+    <>
+      <header className="bg-white border-b border-gray-200 px-8 py-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-semibold text-gray-900">{title}</h2>
+            <p className="text-gray-500 text-sm">{description}</p>
+          </div>
+          <div className="flex items-center space-x-4">
+            <Button
+              onClick={() => setIsDeviceModalOpen(true)}
+              className="bg-primary hover:bg-primary-hover text-white"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Device
+            </Button>
+            <div className="relative">
+              <Button variant="ghost" size="icon" className="text-gray-500 hover:text-gray-700">
+                <Bell className="w-5 h-5" />
+              </Button>
+              <Badge className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white text-xs flex items-center justify-center rounded-full">
+                3
+              </Badge>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <DeviceModal
+        open={isDeviceModalOpen}
+        onOpenChange={setIsDeviceModalOpen}
+      />
+    </>
+  );
+}
