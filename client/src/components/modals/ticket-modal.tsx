@@ -68,7 +68,7 @@ export default function TicketModal({ open, onOpenChange, ticket }: TicketModalP
   const createTicketMutation = useMutation({
     mutationFn: async (ticketData: any) => {
       const response = await apiRequest("POST", "/api/agent-tickets", ticketData);
-      return response.json();
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/agent-tickets"] });
@@ -91,7 +91,7 @@ export default function TicketModal({ open, onOpenChange, ticket }: TicketModalP
   const updateTicketMutation = useMutation({
     mutationFn: async (ticketData: any) => {
       const response = await apiRequest("PUT", `/api/agent-tickets/${ticket.id}`, ticketData);
-      return response.json();
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/agent-tickets"] });

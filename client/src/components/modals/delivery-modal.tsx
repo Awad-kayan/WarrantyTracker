@@ -104,11 +104,8 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
 
   const createDeliveryMutation = useMutation({
     mutationFn: async (deliveryData: any) => {
-      const response = await apiRequest("/api/deliveries", {
-        method: "POST",
-        body: JSON.stringify(deliveryData),
-      });
-      return response;
+      const response = await apiRequest("POST", "/api/deliveries", deliveryData);
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/deliveries"] });
@@ -130,11 +127,8 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
 
   const updateDeliveryMutation = useMutation({
     mutationFn: async (deliveryData: any) => {
-      const response = await apiRequest(`/api/deliveries/${delivery.id}`, {
-        method: "PUT",
-        body: JSON.stringify(deliveryData),
-      });
-      return response;
+      const response = await apiRequest("PUT", `/api/deliveries/${delivery.id}`, deliveryData);
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/deliveries"] });

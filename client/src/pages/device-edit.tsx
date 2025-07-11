@@ -91,10 +91,7 @@ export default function DeviceEdit({ params }: DeviceEditProps) {
 
   const updateDeviceMutation = useMutation({
     mutationFn: async (data: DeviceEditFormData) => {
-      const response = await apiRequest(`/api/devices/${deviceId}`, {
-        method: "PUT",
-        body: JSON.stringify(data),
-      });
+      const response = await apiRequest("PUT", `/api/devices/${deviceId}`, data);
       return response;
     },
     onSuccess: () => {

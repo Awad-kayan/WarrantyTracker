@@ -115,9 +115,7 @@ export default function Devices() {
   // Delete mutation
   const deleteDeviceMutation = useMutation({
     mutationFn: async (deviceId: number) => {
-      await apiRequest(`/api/devices/${deviceId}`, {
-        method: "DELETE",
-      });
+      await apiRequest("DELETE", `/api/devices/${deviceId}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/devices"] });

@@ -89,7 +89,7 @@ function UserModal({ open, onOpenChange, user }: UserModalProps) {
   const createUserMutation = useMutation({
     mutationFn: async (userData: UserFormData) => {
       const response = await apiRequest("POST", "/api/users", userData);
-      return response.json();
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
@@ -112,7 +112,7 @@ function UserModal({ open, onOpenChange, user }: UserModalProps) {
   const updateUserMutation = useMutation({
     mutationFn: async (userData: UpdateUserFormData) => {
       const response = await apiRequest("PUT", `/api/users/${user.id}`, userData);
-      return response.json();
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
@@ -281,7 +281,7 @@ export default function Users() {
   const deleteUserMutation = useMutation({
     mutationFn: async (userId: string) => {
       const response = await apiRequest("DELETE", `/api/users/${userId}`);
-      return response.json();
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
@@ -307,7 +307,7 @@ export default function Users() {
         const errorData = await response.json();
         throw new Error(errorData.message || "Failed to update user role");
       }
-      return response.json();
+      return await response.json();
     },
     onSuccess: (data, { newRole }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });

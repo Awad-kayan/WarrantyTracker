@@ -77,11 +77,8 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
 
   const createCustomerMutation = useMutation({
     mutationFn: async (customerData: any) => {
-      return await apiRequest("/api/customers", {
-        method: "POST",
-        body: JSON.stringify(customerData),
-        headers: { "Content-Type": "application/json" },
-      });
+      const response = await apiRequest("POST", "/api/customers", customerData);
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
@@ -104,11 +101,8 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
 
   const createDeviceMutation = useMutation({
     mutationFn: async (deviceData: any) => {
-      return await apiRequest("/api/devices", {
-        method: "POST",
-        body: JSON.stringify(deviceData),
-        headers: { "Content-Type": "application/json" },
-      });
+      const response = await apiRequest("POST", "/api/devices", deviceData);
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/devices"] });
