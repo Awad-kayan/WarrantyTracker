@@ -5,13 +5,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusBadge } from "@/components/status-badge";
-import { ArrowLeft, Calendar, Clock, User, FileText, Truck, MessageSquare, Package, CheckCircle, AlertCircle, Mail, Phone } from "lucide-react";
+import { DeviceStatusDropdown } from "@/components/device-status-dropdown";
+import { DeviceTimeline } from "@/components/device-timeline";
+import { ArrowLeft, Calendar, Clock, User, FileText, Truck, MessageSquare, Package, CheckCircle, AlertCircle, Mail, Phone, Edit } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import { Link } from "wouter";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function DeviceDetails() {
   const { id } = useParams<{ id: string }>();
   const deviceId = parseInt(id || "0");
+  const { user } = useAuth();
 
   const { data: device, isLoading: deviceLoading } = useQuery({
     queryKey: ["/api/devices", deviceId],
@@ -113,7 +117,19 @@ export default function DeviceDetails() {
             <p className="text-gray-500">Serial: {device.serialNumber}</p>
           </div>
         </div>
-        <StatusBadge status={device.status} />
+        <div className="flex items-center gap-4">
+          <DeviceStatusDropdown 
+            deviceId={deviceId} 
+            currentStatus={device.status} 
+            disabled={!user || (user.role !== 'admin' && user.role !== 'technician')}
+          />
+          <Link href={`/devices/${deviceId}/edit`}>
+            <Button variant="outline" size="sm">
+              <Edit className="w-4 h-4 mr-2" />
+              Edit
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Device Information */}
@@ -256,6 +272,9 @@ export default function DeviceDetails() {
           <p className="text-gray-700 whitespace-pre-wrap">{device.issueDescription}</p>
         </CardContent>
       </Card>
+
+      {/* Status Timeline */}
+      <DeviceTimeline statusLogs={statusLogs} isLoading={logsLoading} />
 
       {/* Tabs for detailed information */}
       <Tabs defaultValue="status-history" className="w-full">

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusBadge } from "@/components/status-badge";
+import { AdvancedFilters, type DeviceFilters } from "@/components/advanced-filters";
 import DeviceModal from "@/components/modals/device-modal";
 import { exportDevicesCSV } from "@/lib/exports";
 import { exportDevicesPDF } from "@/lib/pdf-export";
@@ -64,28 +65,56 @@ type PDFExportFormData = z.infer<typeof pdfExportSchema>;
 export default function Devices() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [filters, setFilters] = useState<DeviceFilters>({
+    search: "",
+    status: "",
+    serialNumber: "",
+    customerName: "",
+    dateRange: { start: null, end: null }
+  });
   const [isDeviceModalOpen, setIsDeviceModalOpen] = useState(false);
   const [isPdfExportModalOpen, setIsPdfExportModalOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [deviceToDelete, setDeviceToDelete] = useState<{id: number, status: string} | null>(null);
+  const [deviceToDelete, setDeviceToDelete] = useState<{id: number, status: string, model: string} | null>(null);
   
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const { data: devices = [], isLoading } = useQuery({
-    queryKey: ["/api/devices", searchTerm, statusFilter],
+    queryKey: ["/api/devices", filters],
   });
 
   const filteredDevices = devices.filter((device: any) => {
-    const matchesSearch = !searchTerm || 
-      device.model.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      device.serialNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      device.customer?.name.toLowerCase().includes(searchTerm.toLowerCase());
+    // Basic search filter
+    const matchesSearch = !filters.search || 
+      device.model.toLowerCase().includes(filters.search.toLowerCase()) ||
+      device.serialNumber.toLowerCase().includes(filters.search.toLowerCase()) ||
+      device.customer?.name.toLowerCase().includes(filters.search.toLowerCase()) ||
+      device.issueDescription.toLowerCase().includes(filters.search.toLowerCase());
     
-    const matchesStatus = !statusFilter || statusFilter === "all" || device.status === statusFilter;
+    // Status filter
+    const matchesStatus = !filters.status || device.status === filters.status;
     
-    return matchesSearch && matchesStatus;
+    // Serial number filter
+    const matchesSerial = !filters.serialNumber || 
+      device.serialNumber.toLowerCase().includes(filters.serialNumber.toLowerCase());
+    
+    // Customer name filter
+    const matchesCustomer = !filters.customerName || 
+      device.customer?.name.toLowerCase().includes(filters.customerName.toLowerCase());
+    
+    // Date range filter
+    const matchesDateRange = (!filters.dateRange.start && !filters.dateRange.end) || 
+      (filters.dateRange.start && filters.dateRange.end &&
+       new Date(device.receivedDate) >= filters.dateRange.start && 
+       new Date(device.receivedDate) <= filters.dateRange.end) ||
+      (filters.dateRange.start && !filters.dateRange.end &&
+       new Date(device.receivedDate) >= filters.dateRange.start) ||
+      (!filters.dateRange.start && filters.dateRange.end &&
+       new Date(device.receivedDate) <= filters.dateRange.end);
+    
+    return matchesSearch && matchesStatus && matchesSerial && matchesCustomer && matchesDateRange;
   });
 
   // PDF Export form
@@ -135,7 +164,7 @@ export default function Devices() {
     },
   });
 
-  const handleDeleteDevice = (deviceId: number, deviceStatus: string) => {
+  const handleDeleteDevice = (deviceId: number, deviceStatus: string, deviceModel: string) => {
     if (deviceStatus === 'delivered_to_customer') {
       toast({
         title: "Cannot delete device",
@@ -145,18 +174,12 @@ export default function Devices() {
       return;
     }
     
-    // Check if user is admin
-    if (user?.role !== 'admin') {
-      toast({
-        title: "Access denied",
-        description: "Only administrators can delete devices.",
-        variant: "destructive",
-      });
-      return;
-    }
-    
-    setDeviceToDelete({ id: deviceId, status: deviceStatus });
+    setDeviceToDelete({ id: deviceId, status: deviceStatus, model: deviceModel });
     setDeleteDialogOpen(true);
+  };
+
+  const handleFiltersChange = (newFilters: DeviceFilters) => {
+    setFilters(newFilters);
   };
 
   const confirmDelete = () => {
@@ -393,44 +416,8 @@ export default function Devices() {
         </div>
       </div>
 
-      {/* Filters */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Search & Filter</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                <Input
-                  placeholder="Search devices, customers, or serial numbers..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-            </div>
-            <div className="w-full sm:w-48">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Filter by status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Statuses</SelectItem>
-                  <SelectItem value="under_review">Under Review</SelectItem>
-                  <SelectItem value="repair_in_progress">Repair In Progress</SelectItem>
-                  <SelectItem value="repaired_ready">Repaired - Ready</SelectItem>
-                  <SelectItem value="sent_to_agent">Sent to Agent</SelectItem>
-                  <SelectItem value="awaiting_replacement">Awaiting Replacement</SelectItem>
-                  <SelectItem value="replaced_ready">Replaced - Ready</SelectItem>
-                  <SelectItem value="delivered_to_customer">Delivered to Customer</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Advanced Filters */}
+      <AdvancedFilters onFiltersChange={handleFiltersChange} isLoading={isLoading} />
 
       {/* Devices Table */}
       <Card>
@@ -534,7 +521,7 @@ export default function Devices() {
                             <Button 
                               variant="ghost" 
                               size="sm"
-                              onClick={() => handleDeleteDevice(device.id, device.status)}
+                              onClick={() => handleDeleteDevice(device.id, device.status, device.model)}
                               disabled={device.status === 'delivered_to_customer'}
                               className={device.status === 'delivered_to_customer' ? 'opacity-50 cursor-not-allowed' : ''}
                             >
@@ -564,8 +551,15 @@ export default function Devices() {
               <AlertTriangle className="w-5 h-5 text-red-500" />
               Delete Device
             </AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete this device? This action cannot be undone.
+            <AlertDialogDescription className="space-y-2">
+              <p>Are you sure you want to delete this device? This action cannot be undone.</p>
+              {deviceToDelete && (
+                <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+                  <p className="font-medium text-gray-900">{deviceToDelete.model}</p>
+                  <p className="text-sm text-gray-600">Status: {deviceToDelete.status.replace(/_/g, ' ')}</p>
+                  <p className="text-sm text-gray-600">ID: #{deviceToDelete.id}</p>
+                </div>
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -577,7 +571,7 @@ export default function Devices() {
               disabled={deleteDeviceMutation.isPending}
               className="bg-red-600 hover:bg-red-700"
             >
-              {deleteDeviceMutation.isPending ? "Deleting..." : "Delete"}
+              {deleteDeviceMutation.isPending ? "Deleting..." : "Delete Device"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
