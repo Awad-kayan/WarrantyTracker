@@ -4,9 +4,11 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import MainLayout from "@/components/layout/main-layout";
+import { TranslationProvider } from "@/components/multilingual-interface";
 import { useAuth } from "@/hooks/use-auth";
 import Dashboard from "@/pages/dashboard";
 import Devices from "@/pages/devices";
+import DevicesNew from "@/pages/devices-new";
 import DeviceDetailsNew from "@/pages/device-details-new";
 import DeviceDetails from "@/pages/device-details";
 import DeviceEdit from "@/pages/device-edit";
@@ -15,6 +17,7 @@ import Tickets from "@/pages/tickets";
 import Deliveries from "@/pages/deliveries";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
+import SettingsNew from "@/pages/settings-new";
 import Users from "@/pages/users";
 import Login from "@/pages/login";
 import NotFound from "@/pages/not-found";
@@ -50,14 +53,14 @@ function Router() {
     <MainLayout>
       <Switch>
         <Route path="/" component={Dashboard} />
-        <Route path="/devices" component={Devices} />
+        <Route path="/devices" component={DevicesNew} />
         <Route path="/devices/:id" component={DeviceDetailsNew} />
         <Route path="/devices/:id/edit" component={DeviceEdit} />
         <Route path="/customers" component={Customers} />
         <Route path="/tickets" component={Tickets} />
         <Route path="/deliveries" component={Deliveries} />
         <Route path="/reports" component={Reports} />
-        <Route path="/settings" component={Settings} />
+        <Route path="/settings" component={SettingsNew} />
         <Route path="/users" component={Users} />
         <Route component={NotFound} />
       </Switch>
@@ -68,10 +71,12 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
+      <TranslationProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+        </TooltipProvider>
+      </TranslationProvider>
     </QueryClientProvider>
   );
 }
