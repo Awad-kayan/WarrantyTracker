@@ -78,16 +78,38 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
   const createCustomerMutation = useMutation({
     mutationFn: async (customerData: any) => {
       const response = await apiRequest("POST", "/api/customers", customerData);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to create customer");
+      }
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
+    },
+    onError: (error: any) => {
+      console.error("Customer creation error:", error);
+      let errorMessage = "Failed to create customer";
+      
+      if (error?.message) {
+        errorMessage = error.message;
+      }
+      
+      toast({
+        title: "Customer Creation Failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
     },
   });
 
   const createDeviceMutation = useMutation({
     mutationFn: async (deviceData: any) => {
       const response = await apiRequest("POST", "/api/devices", deviceData);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to register device");
+      }
       return response.json();
     },
     onSuccess: () => {
@@ -103,16 +125,37 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
     onError: (error: any) => {
       console.error("Device creation error:", error);
       let errorMessage = "Failed to register device";
+      let errorDetails = null;
       
-      if (error?.response?.data?.message) {
-        errorMessage = error.response.data.message;
-      } else if (error?.message) {
+      // Extract error from the response if it's an HTTP error
+      if (error?.message) {
         errorMessage = error.message;
       }
       
+      // Try to parse additional error details if available
+      try {
+        if (error?.response?.data) {
+          const errorData = error.response.data;
+          if (errorData.message) {
+            errorMessage = errorData.message;
+          }
+          if (errorData.errors) {
+            errorDetails = errorData.errors;
+          }
+        }
+      } catch (e) {
+        // If parsing fails, use the original error message
+      }
+      
+      // Create detailed error message
+      let displayMessage = errorMessage;
+      if (errorDetails && Array.isArray(errorDetails)) {
+        displayMessage = errorMessage + "\n\nDetails:\n" + errorDetails.join("\n");
+      }
+      
       toast({
-        title: "Error",
-        description: errorMessage,
+        title: "Registration Failed",
+        description: displayMessage,
         variant: "destructive",
       });
     },
@@ -144,7 +187,17 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
         receivedDate: new Date(data.receivedDate),
       });
     } catch (error) {
-      console.error("Error creating device:", error);
+      console.error("Error in onSubmit:", error);
+      
+      // Error handling is now done in the mutation's onError callback
+      // This catch block handles any unexpected errors not caught by mutations
+      if (!createCustomerMutation.error && !createDeviceMutation.error) {
+        toast({
+          title: "Unexpected Error",
+          description: "An unexpected error occurred. Please try again.",
+          variant: "destructive",
+        });
+      }
     }
   };
 

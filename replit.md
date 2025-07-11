@@ -26,6 +26,7 @@ Preferred communication style: Simple, everyday language.
 - **Role-Based Navigation**: Admin-only sections in sidebar for user management
 - **PDF Export Functionality**: Comprehensive PDF export with filtering by status and date range
 - **Advanced Export Options**: PDF exports include customer details, issue descriptions, and professional formatting
+- **Enhanced Error Handling**: Improved validation and database error messages with specific field-level feedback
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server

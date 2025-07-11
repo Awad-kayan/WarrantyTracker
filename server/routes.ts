@@ -11,6 +11,7 @@ import {
   createUserSchema,
   updateUserSchema,
 } from "@shared/schema";
+import { z } from "zod";
 
 function isAuthenticated(req: any, res: any, next: any) {
   // For now, mock authentication - in production would use proper auth
@@ -75,7 +76,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(customer);
     } catch (error) {
       console.error("Error creating customer:", error);
-      res.status(500).json({ message: "Failed to create customer" });
+      
+      // Handle Zod validation errors
+      if (error instanceof z.ZodError) {
+        const errorMessages = error.errors.map(err => {
+          const field = err.path.join('.');
+          return `${field}: ${err.message}`;
+        });
+        return res.status(400).json({ 
+          message: "Customer validation failed", 
+          errors: errorMessages,
+          details: error.errors 
+        });
+      }
+      
+      // Handle database errors
+      if (error instanceof Error) {
+        console.error("Error details:", error.message);
+        
+        // PostgreSQL unique constraint violations
+        if (error.message.includes('duplicate key value violates unique constraint')) {
+          if (error.message.includes('email')) {
+            return res.status(400).json({ 
+              message: "A customer with this email already exists",
+              field: "email"
+            });
+          }
+        }
+        
+        // PostgreSQL not null constraint violations
+        if (error.message.includes('violates not-null constraint')) {
+          const match = error.message.match(/column "([^"]+)"/);
+          const field = match ? match[1] : 'unknown field';
+          return res.status(400).json({ 
+            message: `${field} is required and cannot be empty`,
+            field: field
+          });
+        }
+        
+        // Database connection errors
+        if (error.message.includes('connection') || error.message.includes('ECONNREFUSED')) {
+          return res.status(503).json({ 
+            message: "Database connection failed. Please try again later." 
+          });
+        }
+      }
+      
+      res.status(500).json({ message: "Failed to create customer. Please check your input and try again." });
     }
   });
 
@@ -161,18 +208,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(device);
     } catch (error) {
       console.error("Error creating device:", error);
+      
+      // Handle Zod validation errors
+      if (error instanceof z.ZodError) {
+        const errorMessages = error.errors.map(err => {
+          const field = err.path.join('.');
+          return `${field}: ${err.message}`;
+        });
+        return res.status(400).json({ 
+          message: "Validation failed", 
+          errors: errorMessages,
+          details: error.errors 
+        });
+      }
+      
+      // Handle database errors
       if (error instanceof Error) {
         console.error("Error details:", error.message);
         console.error("Stack trace:", error.stack);
         
-        // Handle specific database errors
+        // PostgreSQL unique constraint violations
         if (error.message.includes('duplicate key value violates unique constraint')) {
           if (error.message.includes('serial_number')) {
-            return res.status(400).json({ message: "A device with this serial number already exists" });
+            return res.status(400).json({ 
+              message: "A device with this serial number already exists",
+              field: "serialNumber"
+            });
+          }
+          return res.status(400).json({ 
+            message: "A device with these details already exists" 
+          });
+        }
+        
+        // PostgreSQL foreign key constraint violations
+        if (error.message.includes('violates foreign key constraint')) {
+          if (error.message.includes('customerId')) {
+            return res.status(400).json({ 
+              message: "Invalid customer ID provided",
+              field: "customerId"
+            });
           }
         }
+        
+        // PostgreSQL not null constraint violations
+        if (error.message.includes('violates not-null constraint')) {
+          const match = error.message.match(/column "([^"]+)"/);
+          const field = match ? match[1] : 'unknown field';
+          return res.status(400).json({ 
+            message: `${field} is required and cannot be empty`,
+            field: field
+          });
+        }
+        
+        // PostgreSQL check constraint violations
+        if (error.message.includes('violates check constraint')) {
+          return res.status(400).json({ 
+            message: "One or more field values are invalid" 
+          });
+        }
+        
+        // Database connection errors
+        if (error.message.includes('connection') || error.message.includes('ECONNREFUSED')) {
+          return res.status(503).json({ 
+            message: "Database connection failed. Please try again later." 
+          });
+        }
       }
-      res.status(500).json({ message: "Failed to create device" });
+      
+      // If we get here, it's an unhandled error
+      res.status(500).json({ 
+        message: "An unexpected error occurred. Please try again or contact support if the issue persists." 
+      });
     }
   });
 
