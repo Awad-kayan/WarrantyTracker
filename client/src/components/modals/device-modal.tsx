@@ -100,10 +100,19 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
       onOpenChange(false);
       form.reset();
     },
-    onError: (error) => {
+    onError: (error: any) => {
+      console.error("Device creation error:", error);
+      let errorMessage = "Failed to register device";
+      
+      if (error?.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error?.message) {
+        errorMessage = error.message;
+      }
+      
       toast({
         title: "Error",
-        description: "Failed to register device",
+        description: errorMessage,
         variant: "destructive",
       });
     },

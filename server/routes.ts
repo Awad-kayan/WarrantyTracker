@@ -129,6 +129,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("Received device data:", req.body);
       const deviceData = insertDeviceSchema.parse(req.body);
       console.log("Parsed device data:", deviceData);
+      
+      // Ensure mock user exists
+      await storage.upsertUser({
+        id: req.user.id,
+        email: 'admin@example.com',
+        firstName: 'Admin',
+        lastName: 'User',
+        role: 'admin'
+      });
+      
       const device = await storage.createDevice(deviceData);
       
       // Create initial status log
@@ -145,6 +155,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof Error) {
         console.error("Error details:", error.message);
         console.error("Stack trace:", error.stack);
+        
+        // Handle specific database errors
+        if (error.message.includes('duplicate key value violates unique constraint')) {
+          if (error.message.includes('serial_number')) {
+            return res.status(400).json({ message: "A device with this serial number already exists" });
+          }
+        }
       }
       res.status(500).json({ message: "Failed to create device" });
     }
