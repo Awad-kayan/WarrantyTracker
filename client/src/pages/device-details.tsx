@@ -99,6 +99,7 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
   };
 
   const formatStatus = (status: string) => {
+    if (!status || typeof status !== 'string') return 'Unknown';
     return status.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
   };
 

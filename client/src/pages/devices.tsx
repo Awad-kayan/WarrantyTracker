@@ -473,7 +473,7 @@ export default function Devices() {
                       </td>
                       <td className="py-4 px-4">
                         <span className="text-sm text-gray-900 capitalize">
-                          {device.warrantyStatus?.replace('_', ' ') || 'Unknown'}
+                          {device.warrantyStatus ? device.warrantyStatus.replace(/_/g, ' ') : 'Unknown'}
                         </span>
                       </td>
                       <td className="py-4 px-4">
@@ -537,7 +537,7 @@ export default function Devices() {
               {deviceToDelete && (
                 <div className="mt-4 p-3 bg-gray-50 rounded-lg">
                   <p className="font-medium text-gray-900">{deviceToDelete.model}</p>
-                  <p className="text-sm text-gray-600">Status: {deviceToDelete.status.replace(/_/g, ' ')}</p>
+                  <p className="text-sm text-gray-600">Status: {deviceToDelete.status ? deviceToDelete.status.replace(/_/g, ' ') : 'Unknown'}</p>
                   <p className="text-sm text-gray-600">ID: #{deviceToDelete.id}</p>
                 </div>
               )}

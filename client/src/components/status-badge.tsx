@@ -27,15 +27,16 @@ const statusLabels = {
 };
 
 export function StatusBadge({ status, className }: StatusBadgeProps) {
+  const safeStatus = status || 'unknown';
   return (
     <Badge
       className={cn(
         "text-xs font-medium",
-        statusStyles[status as keyof typeof statusStyles] || "bg-gray-100 text-gray-800",
+        statusStyles[safeStatus as keyof typeof statusStyles] || "bg-gray-100 text-gray-800",
         className
       )}
     >
-      {statusLabels[status as keyof typeof statusLabels] || status}
+      {statusLabels[safeStatus as keyof typeof statusLabels] || safeStatus}
     </Badge>
   );
 }
