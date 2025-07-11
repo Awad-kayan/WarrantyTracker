@@ -24,6 +24,8 @@ Preferred communication style: Simple, everyday language.
 - **Enhanced Status Logging**: Status changes now automatically record which user made the change
 - **Audit Trail**: Full audit trail for all device status changes with user attribution
 - **Role-Based Navigation**: Admin-only sections in sidebar for user management
+- **PDF Export Functionality**: Comprehensive PDF export with filtering by status and date range
+- **Advanced Export Options**: PDF exports include customer details, issue descriptions, and professional formatting
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server
@@ -66,8 +68,9 @@ The system tracks devices through multiple status states:
 - **Customer Management**: Customer database with search functionality
 - **Ticket System**: Agent ticket tracking and management
 - **Delivery Tracking**: Delivery confirmation and signature capture
-- **Reports**: Analytics and export functionality
+- **Reports**: Analytics and export functionality (CSV and PDF)
 - **Settings**: User management and system configuration
+- **PDF Export**: Advanced PDF generation with filtering, date ranges, and customizable content
 
 ## Data Flow
 

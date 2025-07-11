@@ -7,14 +7,52 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { StatusBadge } from "@/components/status-badge";
 import DeviceModal from "@/components/modals/device-modal";
 import { exportDevicesCSV } from "@/lib/exports";
-import { Search, Plus, Download, Eye, Edit, Trash2 } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { exportDevicesPDF } from "@/lib/pdf-export";
+import { Search, Plus, Download, Eye, Edit, Trash2, FileDown, Settings, CalendarIcon } from "lucide-react";
+import { formatDistanceToNow, format } from "date-fns";
 import { Link } from "wouter";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { cn } from "@/lib/utils";
+
+// PDF Export form schema
+const pdfExportSchema = z.object({
+  statusFilter: z.string().optional(),
+  dateRange: z.object({
+    start: z.date().optional(),
+    end: z.date().optional(),
+  }).optional(),
+  includeCustomerDetails: z.boolean().default(false),
+  includeIssueDescription: z.boolean().default(false),
+});
+
+type PDFExportFormData = z.infer<typeof pdfExportSchema>;
 
 export default function Devices() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [isDeviceModalOpen, setIsDeviceModalOpen] = useState(false);
+  const [isPdfExportModalOpen, setIsPdfExportModalOpen] = useState(false);
 
   const { data: devices = [], isLoading } = useQuery({
     queryKey: ["/api/devices", searchTerm, statusFilter],
@@ -31,6 +69,30 @@ export default function Devices() {
     return matchesSearch && matchesStatus;
   });
 
+  // PDF Export form
+  const pdfExportForm = useForm<PDFExportFormData>({
+    resolver: zodResolver(pdfExportSchema),
+    defaultValues: {
+      statusFilter: "all",
+      includeCustomerDetails: false,
+      includeIssueDescription: false,
+    },
+  });
+
+  const handlePdfExport = (data: PDFExportFormData) => {
+    const exportOptions = {
+      statusFilter: data.statusFilter === "all" ? undefined : data.statusFilter,
+      dateRange: data.dateRange && data.dateRange.start && data.dateRange.end 
+        ? { start: data.dateRange.start, end: data.dateRange.end }
+        : undefined,
+      includeCustomerDetails: data.includeCustomerDetails,
+      includeIssueDescription: data.includeIssueDescription,
+    };
+
+    exportDevicesPDF(devices, exportOptions);
+    setIsPdfExportModalOpen(false);
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -46,6 +108,208 @@ export default function Devices() {
           >
             <Download className="w-4 h-4 mr-2" />
             Export CSV
+          </Button>
+          <Dialog open={isPdfExportModalOpen} onOpenChange={setIsPdfExportModalOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <FileDown className="w-4 h-4 mr-2" />
+                Export PDF
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>Export PDF Report</DialogTitle>
+                <DialogDescription>
+                  Configure your PDF export settings and filters
+                </DialogDescription>
+              </DialogHeader>
+              
+              <Form {...pdfExportForm}>
+                <form onSubmit={pdfExportForm.handleSubmit(handlePdfExport)} className="space-y-4">
+                  <FormField
+                    control={pdfExportForm.control}
+                    name="statusFilter"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Status Filter</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select status" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="all">All Statuses</SelectItem>
+                            <SelectItem value="under_review">Under Review</SelectItem>
+                            <SelectItem value="repair_in_progress">Repair In Progress</SelectItem>
+                            <SelectItem value="repaired_ready">Repaired - Ready</SelectItem>
+                            <SelectItem value="sent_to_agent">Sent to Agent</SelectItem>
+                            <SelectItem value="awaiting_replacement">Awaiting Replacement</SelectItem>
+                            <SelectItem value="replaced_ready">Replaced - Ready</SelectItem>
+                            <SelectItem value="delivered_to_customer">Delivered to Customer</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={pdfExportForm.control}
+                      name="dateRange.start"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                          <FormLabel>Start Date</FormLabel>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  variant={"outline"}
+                                  className={cn(
+                                    "w-full pl-3 text-left font-normal",
+                                    !field.value && "text-muted-foreground"
+                                  )}
+                                >
+                                  {field.value ? (
+                                    format(field.value, "PPP")
+                                  ) : (
+                                    <span>Pick a date</span>
+                                  )}
+                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar
+                                mode="single"
+                                selected={field.value}
+                                onSelect={field.onChange}
+                                disabled={(date) =>
+                                  date > new Date() || date < new Date("1900-01-01")
+                                }
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={pdfExportForm.control}
+                      name="dateRange.end"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                          <FormLabel>End Date</FormLabel>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  variant={"outline"}
+                                  className={cn(
+                                    "w-full pl-3 text-left font-normal",
+                                    !field.value && "text-muted-foreground"
+                                  )}
+                                >
+                                  {field.value ? (
+                                    format(field.value, "PPP")
+                                  ) : (
+                                    <span>Pick a date</span>
+                                  )}
+                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar
+                                mode="single"
+                                selected={field.value}
+                                onSelect={field.onChange}
+                                disabled={(date) =>
+                                  date > new Date() || date < new Date("1900-01-01")
+                                }
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="space-y-3">
+                    <FormField
+                      control={pdfExportForm.control}
+                      name="includeCustomerDetails"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <div className="space-y-1 leading-none">
+                            <FormLabel>Include Customer Details</FormLabel>
+                            <div className="text-sm text-gray-500">
+                              Add customer contact information to the report
+                            </div>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={pdfExportForm.control}
+                      name="includeIssueDescription"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <div className="space-y-1 leading-none">
+                            <FormLabel>Include Issue Descriptions</FormLabel>
+                            <div className="text-sm text-gray-500">
+                              Add detailed issue descriptions on separate pages
+                            </div>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="flex justify-end space-x-3 pt-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setIsPdfExportModalOpen(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button type="submit">
+                      <FileDown className="w-4 h-4 mr-2" />
+                      Export PDF
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+          <Button
+            variant="outline"
+            onClick={() => exportDevicesPDF(filteredDevices, { 
+              statusFilter: statusFilter === "all" ? undefined : statusFilter 
+            })}
+            disabled={filteredDevices.length === 0}
+          >
+            <FileDown className="w-4 h-4 mr-2" />
+            Quick PDF
           </Button>
           <Button
             onClick={() => setIsDeviceModalOpen(true)}
