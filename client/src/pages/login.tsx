@@ -67,8 +67,8 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
-            <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center p-2 shadow-md">
+          <div className="flex justify-center mb-6">
+            <div className="w-16 h-16 bg-white rounded-lg flex items-center justify-center p-2 shadow-md">
               <img 
                 src="/logo.png" 
                 alt="Company Logo" 

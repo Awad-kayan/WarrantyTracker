@@ -29,6 +29,10 @@ Preferred communication style: Simple, everyday language.
 - **Enhanced Error Handling**: Improved validation and database error messages with specific field-level feedback
 - **Advanced Role Management**: Admin users can edit user roles with immediate access updates and self-role change prevention
 - **Comprehensive Device Details**: Full device information page with status history, agent tickets, deliveries, and internal notes
+- **Custom Logo Integration**: Networks Sea logo integrated in header, sidebar, and login page with responsive design
+- **Device Registration Flow**: Fixed device modal API requests and customer creation process
+- **Cascading Deletes**: Fixed device deletion with proper cleanup of related records
+- **CSV Export**: Added CSV export functionality for devices with comprehensive data fields
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server

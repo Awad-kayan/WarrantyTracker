@@ -64,11 +64,11 @@ export default function Sidebar() {
   };
 
   return (
-    <div className="sidebar-dark w-64 min-h-screen flex flex-col">
+    <div className="sidebar-dark w-64 min-h-screen flex flex-col lg:w-64 md:w-56 sm:w-48">
       {/* Logo/Brand */}
       <div className="p-6 border-b border-gray-700">
         <div className="flex items-center">
-          <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center mr-3 p-1">
+          <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center mr-3 p-1.5 shadow-sm">
             <img 
               src="/logo.png" 
               alt="Company Logo" 
@@ -76,8 +76,8 @@ export default function Sidebar() {
             />
           </div>
           <div>
-            <h1 className="text-white font-semibold text-sm">Device Warranty</h1>
-            <p className="text-gray-300 text-xs">Management System</p>
+            <h1 className="text-white font-semibold text-sm">Networks Sea</h1>
+            <p className="text-gray-300 text-xs">Warranty System</p>
           </div>
         </div>
       </div>
