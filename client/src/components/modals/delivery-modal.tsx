@@ -2,6 +2,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
+import { useRef, useEffect } from "react";
+import SignatureCanvas from "react-signature-canvas";
 import {
   Dialog,
   DialogContent,
@@ -29,6 +31,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { Trash2 } from "lucide-react";
 
 const deliverySchema = z.object({
   deviceId: z.number().min(1, "Device is required"),
@@ -49,6 +52,7 @@ interface DeliveryModalProps {
 export default function DeliveryModal({ open, onOpenChange, delivery }: DeliveryModalProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const signatureRef = useRef<SignatureCanvas>(null);
 
   const form = useForm<DeliveryFormData>({
     resolver: zodResolver(deliverySchema),
@@ -61,9 +65,34 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
     },
   });
 
+  // Load existing signature if editing
+  const loadExistingSignature = () => {
+    if (delivery?.customerSignature && signatureRef.current) {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = signatureRef.current?.getCanvas();
+        if (canvas) {
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0);
+          }
+        }
+      };
+      img.src = delivery.customerSignature;
+    }
+  };
+
   const { data: devices = [] } = useQuery({
     queryKey: ["/api/devices"],
   });
+
+  // Load existing signature when modal opens
+  useEffect(() => {
+    if (open && delivery?.customerSignature) {
+      setTimeout(() => loadExistingSignature(), 100);
+    }
+  }, [open, delivery?.customerSignature]);
 
   const createDeliveryMutation = useMutation({
     mutationFn: async (deliveryData: any) => {
@@ -110,7 +139,25 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
     },
   });
 
+  const clearSignature = () => {
+    signatureRef.current?.clear();
+    form.setValue("customerSignature", "");
+  };
+
+  const saveSignature = () => {
+    if (signatureRef.current) {
+      const signatureData = signatureRef.current.toDataURL();
+      form.setValue("customerSignature", signatureData);
+    }
+  };
+
   const onSubmit = async (data: DeliveryFormData) => {
+    // Get signature data before submitting
+    if (signatureRef.current && !signatureRef.current.isEmpty()) {
+      const signatureData = signatureRef.current.toDataURL();
+      data.customerSignature = signatureData;
+    }
+
     const deliveryData = {
       ...data,
       deliveredDate: new Date(data.deliveredDate),
@@ -191,19 +238,57 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
                 )}
               />
               
+            </div>
+
+            {/* Customer Signature */}
+            <div>
               <FormField
                 control={form.control}
                 name="customerSignature"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Customer Signature</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Signature data (optional)" {...field} />
-                    </FormControl>
+                    <div className="space-y-4">
+                      <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 bg-gray-50">
+                        <SignatureCanvas
+                          ref={signatureRef}
+                          penColor="black"
+                          canvasProps={{
+                            width: 500,
+                            height: 200,
+                            className: "signature-canvas bg-white rounded border w-full",
+                            style: { width: '100%', height: '200px' }
+                          }}
+                          onEnd={saveSignature}
+                        />
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <p className="text-sm text-gray-600">
+                          Please sign above to confirm delivery
+                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={clearSignature}
+                        >
+                          <Trash2 className="w-4 h-4 mr-2" />
+                          Clear Signature
+                        </Button>
+                      </div>
+                      {field.value && (
+                        <div className="mt-2">
+                          <p className="text-sm text-green-600">✓ Signature captured</p>
+                        </div>
+                      )}
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+            </div>
+
+            <div className="grid grid-cols-1 gap-4">
             </div>
 
             <FormField

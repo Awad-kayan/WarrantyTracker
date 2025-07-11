@@ -118,4 +118,11 @@
   .status-delivered-to-customer {
     @apply bg-gray-100 text-gray-800;
   }
+
+  .signature-canvas {
+    max-width: 100%;
+    height: auto;
+    min-height: 200px;
+    touch-action: none;
+  }
 }
