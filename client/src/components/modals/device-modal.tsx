@@ -6,6 +6,7 @@ import { z } from "zod";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -143,6 +144,9 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Register New Device</DialogTitle>
+          <DialogDescription>
+            Register a new device under warranty by providing customer and device details.
+          </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>

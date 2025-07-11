@@ -5,6 +5,7 @@ import { z } from "zod";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -129,6 +130,9 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
           <DialogTitle>
             {delivery ? "Edit Delivery Record" : "Create Delivery Record"}
           </DialogTitle>
+          <DialogDescription>
+            {delivery ? "Update delivery record information and customer details." : "Record a new delivery confirmation with customer signature."}
+          </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>

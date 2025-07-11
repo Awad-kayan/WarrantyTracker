@@ -124,7 +124,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/devices", isAuthenticated, async (req, res) => {
+  app.post("/api/devices", isAuthenticated, async (req: any, res) => {
     try {
       const deviceData = insertDeviceSchema.parse(req.body);
       const device = await storage.createDevice(deviceData);
@@ -156,7 +156,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/devices/:id/status", isAuthenticated, async (req, res) => {
+  app.put("/api/devices/:id/status", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       const { newStatus, notes } = updateDeviceStatusSchema.parse({
@@ -233,7 +233,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/agent-tickets", isAuthenticated, async (req, res) => {
+  app.post("/api/agent-tickets", isAuthenticated, async (req: any, res) => {
     try {
       const ticketData = insertAgentTicketSchema.parse({
         ...req.body,
@@ -300,7 +300,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/deliveries", isAuthenticated, async (req, res) => {
+  app.post("/api/deliveries", isAuthenticated, async (req: any, res) => {
     try {
       const deliveryData = insertDeliverySchema.parse({
         ...req.body,

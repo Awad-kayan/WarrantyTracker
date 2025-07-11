@@ -25,7 +25,7 @@ export default function Devices() {
       device.serialNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
       device.customer?.name.toLowerCase().includes(searchTerm.toLowerCase());
     
-    const matchesStatus = !statusFilter || device.status === statusFilter;
+    const matchesStatus = !statusFilter || statusFilter === "all" || device.status === statusFilter;
     
     return matchesSearch && matchesStatus;
   });
@@ -80,7 +80,7 @@ export default function Devices() {
                   <SelectValue placeholder="Filter by status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Statuses</SelectItem>
+                  <SelectItem value="all">All Statuses</SelectItem>
                   <SelectItem value="under_review">Under Review</SelectItem>
                   <SelectItem value="repair_in_progress">Repair In Progress</SelectItem>
                   <SelectItem value="repaired_ready">Repaired - Ready</SelectItem>

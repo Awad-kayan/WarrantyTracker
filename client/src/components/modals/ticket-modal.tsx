@@ -5,6 +5,7 @@ import { z } from "zod";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -130,6 +131,9 @@ export default function TicketModal({ open, onOpenChange, ticket }: TicketModalP
           <DialogTitle>
             {ticket ? "Edit Agent Ticket" : "Create Agent Ticket"}
           </DialogTitle>
+          <DialogDescription>
+            {ticket ? "Update agent ticket information and response details." : "Create a new agent ticket to track external communications."}
+          </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>

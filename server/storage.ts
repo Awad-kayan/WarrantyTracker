@@ -127,7 +127,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteCustomer(id: number): Promise<boolean> {
     const result = await db.delete(customers).where(eq(customers.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount || 0) > 0;
   }
 
   // Device operations
@@ -278,7 +278,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteDevice(id: number): Promise<boolean> {
     const result = await db.delete(devices).where(eq(devices.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount || 0) > 0;
   }
 
   async getDevicesByStatus(): Promise<{ status: string; count: number }[]> {
@@ -363,7 +363,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteAgentTicket(id: number): Promise<boolean> {
     const result = await db.delete(agentTickets).where(eq(agentTickets.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount || 0) > 0;
   }
 
   // Delivery operations
@@ -412,7 +412,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteDelivery(id: number): Promise<boolean> {
     const result = await db.delete(deliveries).where(eq(deliveries.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount || 0) > 0;
   }
 
   // Dashboard operations
@@ -462,7 +462,7 @@ export class DatabaseStorage implements IStorage {
 
     const allActivity = [...recentStatusLogs, ...recentTickets, ...recentDeliveries];
     return allActivity
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+      .sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime())
       .slice(0, 10);
   }
 
