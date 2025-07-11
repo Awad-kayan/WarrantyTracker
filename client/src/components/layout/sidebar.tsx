@@ -53,7 +53,7 @@ export default function Sidebar() {
             return (
               <li key={item.path}>
                 <Link href={item.path}>
-                  <a
+                  <div
                     className={cn(
                       "sidebar-nav-item",
                       isActive && "active"
@@ -61,7 +61,7 @@ export default function Sidebar() {
                   >
                     <Icon className="w-4 h-4 mr-3" />
                     {item.label}
-                  </a>
+                  </div>
                 </Link>
               </li>
             );

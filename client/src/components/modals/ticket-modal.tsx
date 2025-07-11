@@ -159,7 +159,7 @@ export default function TicketModal({ open, onOpenChange, ticket }: TicketModalP
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Device</FormLabel>
-                    <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value.toString()}>
+                    <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value ? field.value.toString() : ""}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select device" />
