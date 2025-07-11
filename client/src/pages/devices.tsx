@@ -60,6 +60,10 @@ export default function Devices() {
 
   const { data: devices = [], isLoading } = useQuery({
     queryKey: ["/api/devices", filters],
+    queryFn: async () => {
+      const response = await apiRequest("GET", "/api/devices");
+      return response;
+    },
   });
 
   const filteredDevices = devices.filter((device: any) => {

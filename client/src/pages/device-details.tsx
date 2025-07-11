@@ -27,6 +27,7 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
       const response = await apiRequest("GET", `/api/devices/${deviceId}`);
       return response;
     },
+    enabled: !isNaN(deviceId) && deviceId > 0,
   });
 
   const { data: statusLogs = [], isLoading: logsLoading } = useQuery({
