@@ -42,10 +42,16 @@ export default function Deliveries() {
   });
 
   const filteredDeliveries = deliveries.filter((delivery: any) => {
-    return !searchTerm || 
-      delivery.device?.model.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      delivery.device?.customer?.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      delivery.deliveredBy.toLowerCase().includes(searchTerm.toLowerCase());
+    if (!searchTerm) return true;
+    
+    const searchLower = searchTerm.toLowerCase();
+    const deviceModel = delivery.device?.model || '';
+    const customerName = delivery.device?.customer?.name || '';
+    const deliveredBy = delivery.deliveredBy || '';
+    
+    return deviceModel.toLowerCase().includes(searchLower) ||
+           customerName.toLowerCase().includes(searchLower) ||
+           deliveredBy.toLowerCase().includes(searchLower);
   });
 
   const handleEditDelivery = (delivery: any) => {

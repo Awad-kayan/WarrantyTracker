@@ -414,51 +414,6 @@ function UserManagement() {
     </div>
   );
 }
-                    <Label htmlFor="sms-notifications">SMS Notifications</Label>
-                    <p className="text-sm text-gray-500">Receive notifications via SMS</p>
-                  </div>
-                  <Switch
-                    id="sms-notifications"
-                    checked={notifications.sms}
-                    onCheckedChange={(checked) => 
-                      setNotifications(prev => ({ ...prev, sms: checked }))
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="push-notifications">Push Notifications</Label>
-                    <p className="text-sm text-gray-500">Receive browser push notifications</p>
-                  </div>
-                  <Switch
-                    id="push-notifications"
-                    checked={notifications.push}
-                    onCheckedChange={(checked) => 
-                      setNotifications(prev => ({ ...prev, push: checked }))
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="status-updates">Status Updates</Label>
-                    <p className="text-sm text-gray-500">Notify when device status changes</p>
-                  </div>
-                  <Switch
-                    id="status-updates"
-                    checked={notifications.statusUpdates}
-                    onCheckedChange={(checked) => 
-                      setNotifications(prev => ({ ...prev, statusUpdates: checked }))
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="delivery-alerts">Delivery Alerts</Label>
-                    <p className="text-sm text-gray-500">Notify when deliveries are made</p>
-                  </div>
                   <Switch
                     id="delivery-alerts"
                     checked={notifications.deliveryAlerts}

@@ -42,10 +42,16 @@ export default function Tickets() {
   });
 
   const filteredTickets = tickets.filter((ticket: any) => {
-    return !searchTerm || 
-      ticket.ticketNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      ticket.device?.model.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      ticket.device?.customer?.name.toLowerCase().includes(searchTerm.toLowerCase());
+    if (!searchTerm) return true;
+    
+    const searchLower = searchTerm.toLowerCase();
+    const ticketNumber = ticket.ticketNumber || '';
+    const deviceModel = ticket.device?.model || '';
+    const customerName = ticket.device?.customer?.name || '';
+    
+    return ticketNumber.toLowerCase().includes(searchLower) ||
+           deviceModel.toLowerCase().includes(searchLower) ||
+           customerName.toLowerCase().includes(searchLower);
   });
 
   const handleEditTicket = (ticket: any) => {

@@ -14,7 +14,9 @@ import DeviceDetails from "@/pages/device-details";
 import DeviceEdit from "@/pages/device-edit";
 import Customers from "@/pages/customers";
 import Tickets from "@/pages/tickets";
+import TicketsNew from "@/pages/tickets-new";
 import Deliveries from "@/pages/deliveries";
+import DeliveriesNew from "@/pages/deliveries-new";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
 import SettingsNew from "@/pages/settings-new";
@@ -57,8 +59,8 @@ function Router() {
         <Route path="/devices/:id" component={DeviceDetailsNew} />
         <Route path="/devices/:id/edit" component={DeviceEdit} />
         <Route path="/customers" component={Customers} />
-        <Route path="/tickets" component={Tickets} />
-        <Route path="/deliveries" component={Deliveries} />
+        <Route path="/tickets" component={TicketsNew} />
+        <Route path="/deliveries" component={DeliveriesNew} />
         <Route path="/reports" component={Reports} />
         <Route path="/settings" component={SettingsNew} />
         <Route path="/users" component={Users} />
