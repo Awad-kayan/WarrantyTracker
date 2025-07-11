@@ -39,7 +39,7 @@ export interface DeviceFilters {
 export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersProps) {
   const [filters, setFilters] = useState<DeviceFilters>({
     search: "",
-    status: "",
+    status: "all",
     serialNumber: "",
     customerName: "",
     dateRange: {
@@ -77,7 +77,7 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
   const clearAllFilters = () => {
     const clearedFilters: DeviceFilters = {
       search: "",
-      status: "",
+      status: "all",
       serialNumber: "",
       customerName: "",
       dateRange: {
@@ -90,7 +90,7 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
   };
 
   const statusOptions = [
-    { value: "", label: "جميع الحالات" },
+    { value: "all", label: "جميع الحالات" },
     { value: "under_review", label: "تحت المراجعة" },
     { value: "repair_in_progress", label: "قيد الإصلاح" },
     { value: "repaired_ready", label: "تم الإصلاح - جاهز" },
