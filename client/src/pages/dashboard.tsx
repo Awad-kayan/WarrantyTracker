@@ -2,8 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusBadge } from "@/components/status-badge";
 import { exportDevicesCSV } from "@/lib/exports";
+import { AdvancedDashboard } from "@/components/advanced-dashboard";
+import { DataBackup } from "@/components/data-backup";
 import { 
   Search, 
   Wrench, 
@@ -14,7 +17,9 @@ import {
   Plus,
   Ticket,
   FileText,
-  CheckCircle2
+  CheckCircle2,
+  BarChart3,
+  Database
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
@@ -33,6 +38,53 @@ const statusColors = {
 };
 
 export default function Dashboard() {
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">لوحة التحكم</h1>
+          <p className="text-gray-600">نظرة شاملة على حالة النظام</p>
+        </div>
+      </div>
+
+      <Tabs defaultValue="overview" className="w-full">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="overview">نظرة عامة</TabsTrigger>
+          <TabsTrigger value="analytics">التحليلات المتقدمة</TabsTrigger>
+          <TabsTrigger value="backup">النسخ الاحتياطية</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-6">
+          <DashboardOverview />
+        </TabsContent>
+
+        <TabsContent value="analytics" className="space-y-6">
+          <AdvancedDashboard />
+        </TabsContent>
+
+        <TabsContent value="backup" className="space-y-6">
+          <DataBackup />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function DashboardOverview() {
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">النظرة العامة</h2>
+          <p className="text-gray-600">الإحصائيات والأنشطة الحديثة</p>
+        </div>
+      </div>
+      <DashboardContent />
+    </div>
+  );
+}
+
+function DashboardContent() {
   const { data: statusCounts = [], isLoading: isLoadingCounts } = useQuery({
     queryKey: ["/api/dashboard/status-counts"],
   });
