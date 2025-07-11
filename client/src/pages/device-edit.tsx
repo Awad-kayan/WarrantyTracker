@@ -51,7 +51,7 @@ export default function DeviceEdit({ params }: DeviceEditProps) {
   const { data: device, isLoading: isLoadingDevice } = useQuery({
     queryKey: ["/api/devices", deviceId],
     queryFn: async () => {
-      const response = await apiRequest(`/api/devices/${deviceId}`);
+      const response = await apiRequest("GET", `/api/devices/${deviceId}`);
       return response;
     },
   });

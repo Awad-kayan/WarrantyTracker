@@ -400,6 +400,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Device logs endpoint
+  app.get("/api/devices/:id/logs", isAuthenticated, async (req, res) => {
+    try {
+      const deviceId = parseInt(req.params.id);
+      const logs = await storage.getStatusLogs(deviceId);
+      res.json(logs);
+    } catch (error) {
+      console.error("Error fetching device logs:", error);
+      res.status(500).json({ message: "Failed to fetch device logs" });
+    }
+  });
+
   app.delete("/api/devices/:id", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const id = parseInt(req.params.id);

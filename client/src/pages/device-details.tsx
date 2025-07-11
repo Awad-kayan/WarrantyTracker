@@ -11,45 +11,45 @@ import { ArrowLeft, Calendar, Clock, User, FileText, Truck, MessageSquare, Packa
 import { formatDistanceToNow, format } from "date-fns";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
+import { apiRequest } from "@/lib/queryClient";
 
-export default function DeviceDetails() {
-  const { id } = useParams<{ id: string }>();
-  const deviceId = parseInt(id || "0");
+interface DeviceDetailsProps {
+  params: { id: string };
+}
+
+export default function DeviceDetails({ params }: DeviceDetailsProps) {
+  const deviceId = parseInt(params.id);
   const { user } = useAuth();
 
   const { data: device, isLoading: deviceLoading } = useQuery({
     queryKey: ["/api/devices", deviceId],
     queryFn: async () => {
-      const response = await fetch(`/api/devices/${deviceId}`);
-      if (!response.ok) throw new Error("Failed to fetch device");
-      return response.json();
+      const response = await apiRequest("GET", `/api/devices/${deviceId}`);
+      return response;
     },
   });
 
   const { data: statusLogs = [], isLoading: logsLoading } = useQuery({
-    queryKey: ["/api/devices", deviceId, "status-logs"],
+    queryKey: ["/api/devices", deviceId, "logs"],
     queryFn: async () => {
-      const response = await fetch(`/api/devices/${deviceId}/status-logs`);
-      if (!response.ok) throw new Error("Failed to fetch status logs");
-      return response.json();
+      const response = await apiRequest("GET", `/api/devices/${deviceId}/logs`);
+      return response;
     },
   });
 
   const { data: agentTickets = [], isLoading: ticketsLoading } = useQuery({
     queryKey: ["/api/agent-tickets", { deviceId }],
     queryFn: async () => {
-      const response = await fetch(`/api/agent-tickets?deviceId=${deviceId}`);
-      if (!response.ok) throw new Error("Failed to fetch agent tickets");
-      return response.json();
+      const response = await apiRequest("GET", `/api/agent-tickets?deviceId=${deviceId}`);
+      return response;
     },
   });
 
   const { data: deliveries = [], isLoading: deliveriesLoading } = useQuery({
     queryKey: ["/api/deliveries", { deviceId }],
     queryFn: async () => {
-      const response = await fetch(`/api/deliveries?deviceId=${deviceId}`);
-      if (!response.ok) throw new Error("Failed to fetch deliveries");
-      return response.json();
+      const response = await apiRequest("GET", `/api/deliveries?deviceId=${deviceId}`);
+      return response;
     },
   });
 
