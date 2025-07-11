@@ -59,31 +59,31 @@ export default function Devices() {
   const queryClient = useQueryClient();
 
   const { data: devices = [], isLoading } = useQuery({
-    queryKey: ["/api/devices", filters],
+    queryKey: ["/api/devices"],
     queryFn: async () => {
       const response = await apiRequest("GET", "/api/devices");
-      return response;
+      return Array.isArray(response) ? response : [];
     },
   });
 
-  const filteredDevices = devices.filter((device: any) => {
+  const filteredDevices = (devices || []).filter((device: any) => {
     // Basic search filter
     const matchesSearch = !filters.search || 
-      device.model.toLowerCase().includes(filters.search.toLowerCase()) ||
-      device.serialNumber.toLowerCase().includes(filters.search.toLowerCase()) ||
-      device.customer?.name.toLowerCase().includes(filters.search.toLowerCase()) ||
-      device.issueDescription.toLowerCase().includes(filters.search.toLowerCase());
+      (device.model || '').toLowerCase().includes(filters.search.toLowerCase()) ||
+      (device.serialNumber || '').toLowerCase().includes(filters.search.toLowerCase()) ||
+      (device.customer?.name || '').toLowerCase().includes(filters.search.toLowerCase()) ||
+      (device.issueDescription || '').toLowerCase().includes(filters.search.toLowerCase());
     
     // Status filter
     const matchesStatus = !filters.status || device.status === filters.status;
     
     // Serial number filter
     const matchesSerial = !filters.serialNumber || 
-      device.serialNumber.toLowerCase().includes(filters.serialNumber.toLowerCase());
+      (device.serialNumber || '').toLowerCase().includes(filters.serialNumber.toLowerCase());
     
     // Customer name filter
     const matchesCustomer = !filters.customerName || 
-      device.customer?.name.toLowerCase().includes(filters.customerName.toLowerCase());
+      (device.customer?.name || '').toLowerCase().includes(filters.customerName.toLowerCase());
     
     // Date range filter
     const matchesDateRange = (!filters.dateRange.start && !filters.dateRange.end) || 
