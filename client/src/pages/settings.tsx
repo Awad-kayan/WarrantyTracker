@@ -21,7 +21,8 @@ import {
   Trash2,
   User,
   Mail,
-  Phone
+  Phone,
+  Download
 } from "lucide-react";
 
 export default function Settings() {
