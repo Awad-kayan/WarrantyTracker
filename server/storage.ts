@@ -291,7 +291,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateDeviceStatus(update: UpdateDeviceStatus): Promise<Device> {
-    const { deviceId, newStatus, notes } = update;
+    const { deviceId, newStatus, notes, technicianId } = update;
     
     // Get current device
     const [currentDevice] = await db
@@ -309,6 +309,15 @@ export class DatabaseStorage implements IStorage {
       .set({ status: newStatus, updatedAt: new Date() })
       .where(eq(devices.id, deviceId))
       .returning();
+
+    // Create status log entry
+    await this.createStatusLog({
+      deviceId,
+      oldStatus: currentDevice.status,
+      newStatus,
+      notes,
+      technicianId,
+    });
 
     return updatedDevice;
   }

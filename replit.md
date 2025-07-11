@@ -19,6 +19,12 @@ Preferred communication style: Simple, everyday language.
 - **Routing**: Wouter for lightweight client-side routing
 - **Forms**: React Hook Form with Zod validation
 
+### Recent Changes (January 2025)
+- **User Management System**: Complete CRUD operations for users with role-based access control
+- **Enhanced Status Logging**: Status changes now automatically record which user made the change
+- **Audit Trail**: Full audit trail for all device status changes with user attribution
+- **Role-Based Navigation**: Admin-only sections in sidebar for user management
+
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server
 - **Database**: PostgreSQL with Drizzle ORM

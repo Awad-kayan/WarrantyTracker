@@ -241,6 +241,7 @@ export const updateDeviceStatusSchema = z.object({
     "delivered_to_customer"
   ]),
   notes: z.string().optional(),
+  technicianId: z.string(),
 });
 
 export type UpdateDeviceStatus = z.infer<typeof updateDeviceStatusSchema>;

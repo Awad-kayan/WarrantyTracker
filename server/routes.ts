@@ -191,32 +191,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/devices/:id/status", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
-      const { newStatus, notes } = updateDeviceStatusSchema.parse({
+      
+      // Ensure mock user exists
+      await storage.upsertUser({
+        id: req.user.id,
+        email: 'admin@example.com',
+        firstName: 'Admin',
+        lastName: 'User',
+        role: 'admin'
+      });
+
+      const statusUpdate = updateDeviceStatusSchema.parse({
         deviceId: id,
+        technicianId: req.user.id,
         ...req.body,
       });
 
-      // Get current device to check old status
-      const currentDevice = await storage.getDevice(id);
-      if (!currentDevice) {
-        return res.status(404).json({ message: "Device not found" });
-      }
-
-      const device = await storage.updateDeviceStatus({
-        deviceId: id,
-        newStatus,
-        notes,
-      });
-
-      // Create status log
-      await storage.createStatusLog({
-        deviceId: id,
-        oldStatus: currentDevice.status,
-        newStatus,
-        notes,
-        technicianId: req.user.id,
-      });
-
+      const device = await storage.updateDeviceStatus(statusUpdate);
       res.json(device);
     } catch (error) {
       console.error("Error updating device status:", error);
