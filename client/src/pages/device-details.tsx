@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusBadge } from "@/components/status-badge";
-import { ArrowLeft, Calendar, Clock, User, FileText, Truck, MessageSquare } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, User, FileText, Truck, MessageSquare, Package, CheckCircle, AlertCircle, Mail, Phone } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import { Link } from "wouter";
 
@@ -27,6 +27,24 @@ export default function DeviceDetails() {
     queryFn: async () => {
       const response = await fetch(`/api/devices/${deviceId}/status-logs`);
       if (!response.ok) throw new Error("Failed to fetch status logs");
+      return response.json();
+    },
+  });
+
+  const { data: agentTickets = [], isLoading: ticketsLoading } = useQuery({
+    queryKey: ["/api/agent-tickets", { deviceId }],
+    queryFn: async () => {
+      const response = await fetch(`/api/agent-tickets?deviceId=${deviceId}`);
+      if (!response.ok) throw new Error("Failed to fetch agent tickets");
+      return response.json();
+    },
+  });
+
+  const { data: deliveries = [], isLoading: deliveriesLoading } = useQuery({
+    queryKey: ["/api/deliveries", { deviceId }],
+    queryFn: async () => {
+      const response = await fetch(`/api/deliveries?deviceId=${deviceId}`);
+      if (!response.ok) throw new Error("Failed to fetch deliveries");
       return response.json();
     },
   });
@@ -142,12 +160,22 @@ export default function DeviceDetails() {
                     </div>
                     <div className="flex items-center">
                       <span className="text-sm font-medium text-gray-500 w-20">Email:</span>
-                      <span className="text-sm text-gray-900">{device.customer?.email}</span>
+                      <div className="flex items-center">
+                        <span className="text-sm text-gray-900">{device.customer?.email}</span>
+                        <a href={`mailto:${device.customer?.email}`} className="ml-2 text-blue-600 hover:text-blue-800">
+                          <Mail className="w-4 h-4" />
+                        </a>
+                      </div>
                     </div>
                     {device.customer?.phone && (
                       <div className="flex items-center">
                         <span className="text-sm font-medium text-gray-500 w-20">Phone:</span>
-                        <span className="text-sm text-gray-900">{device.customer.phone}</span>
+                        <div className="flex items-center">
+                          <span className="text-sm text-gray-900">{device.customer.phone}</span>
+                          <a href={`tel:${device.customer.phone}`} className="ml-2 text-blue-600 hover:text-blue-800">
+                            <Phone className="w-4 h-4" />
+                          </a>
+                        </div>
                       </div>
                     )}
                     {device.customer?.company && (
@@ -156,6 +184,10 @@ export default function DeviceDetails() {
                         <span className="text-sm text-gray-900">{device.customer.company}</span>
                       </div>
                     )}
+                    <div className="flex items-center">
+                      <span className="text-sm font-medium text-gray-500 w-20">Customer ID:</span>
+                      <span className="text-sm text-gray-900">#{device.customer?.id}</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -195,6 +227,20 @@ export default function DeviceDetails() {
                   </div>
                   <span className="text-sm font-medium">{statusLogs.length}</span>
                 </div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <MessageSquare className="w-4 h-4 text-gray-400 mr-2" />
+                    <span className="text-sm text-gray-600">Agent tickets</span>
+                  </div>
+                  <span className="text-sm font-medium">{agentTickets.length}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <Truck className="w-4 h-4 text-gray-400 mr-2" />
+                    <span className="text-sm text-gray-600">Deliveries</span>
+                  </div>
+                  <span className="text-sm font-medium">{deliveries.length}</span>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -213,10 +259,11 @@ export default function DeviceDetails() {
 
       {/* Tabs for detailed information */}
       <Tabs defaultValue="status-history" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="status-history">Status History</TabsTrigger>
-          <TabsTrigger value="tickets">Agent Tickets</TabsTrigger>
-          <TabsTrigger value="deliveries">Deliveries</TabsTrigger>
+          <TabsTrigger value="tickets">Agent Tickets ({agentTickets.length})</TabsTrigger>
+          <TabsTrigger value="deliveries">Deliveries ({deliveries.length})</TabsTrigger>
+          <TabsTrigger value="notes">Internal Notes</TabsTrigger>
         </TabsList>
         
         <TabsContent value="status-history" className="space-y-4">
@@ -294,10 +341,65 @@ export default function DeviceDetails() {
               <CardDescription>Communication history with external agents</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-center py-8">
-                <MessageSquare className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                <p className="text-gray-500">No agent tickets found for this device.</p>
-              </div>
+              {ticketsLoading ? (
+                <div className="text-center py-4">
+                  <div className="text-gray-500">Loading agent tickets...</div>
+                </div>
+              ) : agentTickets.length === 0 ? (
+                <div className="text-center py-8">
+                  <MessageSquare className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-500">No agent tickets found for this device.</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {agentTickets.map((ticket: any) => (
+                    <div key={ticket.id} className="border rounded-lg p-4 bg-gray-50">
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex items-center space-x-3">
+                          <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                            <MessageSquare className="w-5 h-5 text-blue-600" />
+                          </div>
+                          <div>
+                            <h4 className="font-medium text-gray-900">{ticket.subject}</h4>
+                            <p className="text-sm text-gray-500">
+                              Ticket #{ticket.id} • {ticket.agentName}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <Badge variant={ticket.priority === 'high' ? 'destructive' : ticket.priority === 'medium' ? 'default' : 'secondary'}>
+                            {ticket.priority} priority
+                          </Badge>
+                          <p className="text-sm text-gray-500 mt-1">
+                            {format(new Date(ticket.createdAt), "MMM d, yyyy 'at' h:mm a")}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="bg-white p-3 rounded border">
+                        <p className="text-sm text-gray-700 whitespace-pre-wrap">{ticket.description}</p>
+                      </div>
+                      <div className="flex items-center justify-between mt-3 pt-3 border-t">
+                        <div className="flex items-center space-x-4">
+                          <div className="flex items-center text-sm text-gray-500">
+                            <User className="w-4 h-4 mr-1" />
+                            Created by {ticket.createdBy?.firstName} {ticket.createdBy?.lastName}
+                          </div>
+                          <div className="flex items-center text-sm text-gray-500">
+                            <Clock className="w-4 h-4 mr-1" />
+                            {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })}
+                          </div>
+                        </div>
+                        {ticket.contactEmail && (
+                          <div className="flex items-center text-sm text-gray-500">
+                            <Mail className="w-4 h-4 mr-1" />
+                            {ticket.contactEmail}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -309,10 +411,169 @@ export default function DeviceDetails() {
               <CardDescription>Delivery records and confirmations</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-center py-8">
-                <Truck className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                <p className="text-gray-500">No deliveries recorded for this device.</p>
-              </div>
+              {deliveriesLoading ? (
+                <div className="text-center py-4">
+                  <div className="text-gray-500">Loading deliveries...</div>
+                </div>
+              ) : deliveries.length === 0 ? (
+                <div className="text-center py-8">
+                  <Truck className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-500">No deliveries recorded for this device.</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {deliveries.map((delivery: any) => (
+                    <div key={delivery.id} className="border rounded-lg p-4 bg-gray-50">
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex items-center space-x-3">
+                          <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                            {delivery.deliveredAt ? (
+                              <CheckCircle className="w-5 h-5 text-green-600" />
+                            ) : (
+                              <Truck className="w-5 h-5 text-yellow-600" />
+                            )}
+                          </div>
+                          <div>
+                            <h4 className="font-medium text-gray-900">
+                              {delivery.deliveredAt ? 'Delivered' : 'In Transit'}
+                            </h4>
+                            <p className="text-sm text-gray-500">
+                              Delivery #{delivery.id} • {delivery.deliveryMethod}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <Badge variant={delivery.deliveredAt ? 'default' : 'secondary'}>
+                            {delivery.deliveredAt ? 'Completed' : 'Pending'}
+                          </Badge>
+                          <p className="text-sm text-gray-500 mt-1">
+                            {delivery.deliveredAt ? 
+                              format(new Date(delivery.deliveredAt), "MMM d, yyyy 'at' h:mm a") :
+                              format(new Date(delivery.createdAt), "MMM d, yyyy 'at' h:mm a")
+                            }
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
+                        <div className="space-y-2">
+                          <h5 className="font-medium text-gray-900">Delivery Address</h5>
+                          <div className="text-sm text-gray-700 bg-white p-2 rounded border">
+                            {delivery.deliveryAddress}
+                          </div>
+                        </div>
+                        {delivery.trackingNumber && (
+                          <div className="space-y-2">
+                            <h5 className="font-medium text-gray-900">Tracking Information</h5>
+                            <div className="text-sm text-gray-700 bg-white p-2 rounded border">
+                              <div className="flex items-center">
+                                <Package className="w-4 h-4 mr-1" />
+                                {delivery.trackingNumber}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {delivery.recipientName && (
+                        <div className="bg-white p-3 rounded border mb-3">
+                          <h5 className="font-medium text-gray-900 mb-2">Recipient Information</h5>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                              <span className="text-sm font-medium text-gray-500">Name:</span>
+                              <span className="text-sm text-gray-900 ml-2">{delivery.recipientName}</span>
+                            </div>
+                            {delivery.recipientPhone && (
+                              <div>
+                                <span className="text-sm font-medium text-gray-500">Phone:</span>
+                                <span className="text-sm text-gray-900 ml-2">{delivery.recipientPhone}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {delivery.notes && (
+                        <div className="bg-white p-3 rounded border mb-3">
+                          <h5 className="font-medium text-gray-900 mb-2">Delivery Notes</h5>
+                          <p className="text-sm text-gray-700 whitespace-pre-wrap">{delivery.notes}</p>
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between pt-3 border-t">
+                        <div className="flex items-center space-x-4">
+                          <div className="flex items-center text-sm text-gray-500">
+                            <User className="w-4 h-4 mr-1" />
+                            Processed by {delivery.createdBy?.firstName} {delivery.createdBy?.lastName}
+                          </div>
+                          <div className="flex items-center text-sm text-gray-500">
+                            <Clock className="w-4 h-4 mr-1" />
+                            {formatDistanceToNow(new Date(delivery.createdAt), { addSuffix: true })}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="notes" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Internal Notes</CardTitle>
+              <CardDescription>Internal notes and observations from status changes</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {logsLoading ? (
+                <div className="text-center py-4">
+                  <div className="text-gray-500">Loading internal notes...</div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {statusLogs.filter((log: any) => log.notes).length === 0 ? (
+                    <div className="text-center py-8">
+                      <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                      <p className="text-gray-500">No internal notes recorded for this device.</p>
+                    </div>
+                  ) : (
+                    statusLogs
+                      .filter((log: any) => log.notes)
+                      .map((log: any, index: number) => (
+                        <div key={log.id} className="border rounded-lg p-4 bg-gray-50">
+                          <div className="flex items-start justify-between mb-3">
+                            <div className="flex items-center space-x-3">
+                              <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                                <FileText className="w-5 h-5 text-blue-600" />
+                              </div>
+                              <div>
+                                <h4 className="font-medium text-gray-900">
+                                  Status Change: {formatStatus(log.newStatus)}
+                                </h4>
+                                <p className="text-sm text-gray-500">
+                                  {log.technician?.firstName} {log.technician?.lastName}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-sm text-gray-500">
+                                {format(new Date(log.createdAt), "MMM d, yyyy 'at' h:mm a")}
+                              </p>
+                              <p className="text-sm text-gray-400">
+                                {formatDistanceToNow(new Date(log.createdAt), { addSuffix: true })}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="bg-white p-3 rounded border">
+                            <p className="text-sm text-gray-700 whitespace-pre-wrap">{log.notes}</p>
+                          </div>
+                        </div>
+                      ))
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
