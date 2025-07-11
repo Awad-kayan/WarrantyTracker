@@ -478,12 +478,12 @@ export default function Devices() {
                       </td>
                       <td className="py-4 px-4">
                         <span className="text-sm text-gray-900">
-                          {new Date(device.receivedDate).toLocaleDateString()}
+                          {device.receivedDate ? new Date(device.receivedDate).toLocaleDateString() : 'Unknown'}
                         </span>
                       </td>
                       <td className="py-4 px-4">
                         <span className="text-sm text-gray-900">
-                          {formatDistanceToNow(new Date(device.updatedAt || device.createdAt), { addSuffix: true })}
+                          {(device.updatedAt || device.createdAt) ? formatDistanceToNow(new Date(device.updatedAt || device.createdAt), { addSuffix: true }) : 'Unknown'}
                         </span>
                       </td>
                       <td className="py-4 px-4">

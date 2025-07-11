@@ -226,7 +226,7 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
                     <span className="text-sm text-gray-600">Received</span>
                   </div>
                   <span className="text-sm font-medium">
-                    {format(new Date(device.receivedDate), "MMM d, yyyy")}
+                    {device.receivedDate ? format(new Date(device.receivedDate), "MMM d, yyyy") : 'Unknown'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -235,7 +235,7 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
                     <span className="text-sm text-gray-600">Time in system</span>
                   </div>
                   <span className="text-sm font-medium">
-                    {formatDistanceToNow(new Date(device.createdAt), { addSuffix: true })}
+                    {device.createdAt ? formatDistanceToNow(new Date(device.createdAt), { addSuffix: true }) : 'Unknown'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
