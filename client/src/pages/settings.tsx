@@ -22,7 +22,7 @@ import {
   User,
   Mail,
   Phone,
-  Download as DownloadIcon
+  Download
 } from "lucide-react";
 
 export default function Settings() {
@@ -462,7 +462,7 @@ export default function Settings() {
                   Create Backup Now
                 </Button>
                 <Button variant="outline">
-                  <DownloadIcon className="w-4 h-4 mr-2" />
+                  <Download className="w-4 h-4 mr-2" />
                   Download Backup
                 </Button>
               </div>

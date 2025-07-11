@@ -77,12 +77,11 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
 
   const createCustomerMutation = useMutation({
     mutationFn: async (customerData: any) => {
-      const response = await apiRequest("POST", "/api/customers", customerData);
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to create customer");
-      }
-      return response.json();
+      return await apiRequest("/api/customers", {
+        method: "POST",
+        body: JSON.stringify(customerData),
+        headers: { "Content-Type": "application/json" },
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
@@ -105,12 +104,11 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
 
   const createDeviceMutation = useMutation({
     mutationFn: async (deviceData: any) => {
-      const response = await apiRequest("POST", "/api/devices", deviceData);
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to register device");
-      }
-      return response.json();
+      return await apiRequest("/api/devices", {
+        method: "POST",
+        body: JSON.stringify(deviceData),
+        headers: { "Content-Type": "application/json" },
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/devices"] });

@@ -347,8 +347,19 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteDevice(id: number): Promise<boolean> {
-    const result = await db.delete(devices).where(eq(devices.id, id));
-    return (result.rowCount || 0) > 0;
+    try {
+      // Delete related records first (foreign key constraints)
+      await db.delete(deliveries).where(eq(deliveries.deviceId, id));
+      await db.delete(agentTickets).where(eq(agentTickets.deviceId, id));
+      await db.delete(statusLogs).where(eq(statusLogs.deviceId, id));
+      
+      // Then delete the device
+      const result = await db.delete(devices).where(eq(devices.id, id));
+      return (result.rowCount || 0) > 0;
+    } catch (error) {
+      console.error("Error deleting device:", error);
+      throw error;
+    }
   }
 
   async getDevicesByStatus(): Promise<{ status: string; count: number }[]> {

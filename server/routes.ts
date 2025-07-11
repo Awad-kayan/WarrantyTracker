@@ -710,6 +710,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Export routes
+  app.get("/api/export/devices", isAuthenticated, async (req, res) => {
+    try {
+      const devices = await storage.getDevices();
+      
+      // Create CSV content
+      const csvHeaders = ["ID", "Customer", "Model", "Serial Number", "Status", "Warranty Status", "Received Date", "Issue Description"];
+      const csvRows = devices.map(device => [
+        device.id,
+        device.customer?.name || "Unknown",
+        device.model,
+        device.serialNumber,
+        device.status,
+        device.warrantyStatus,
+        new Date(device.receivedDate).toLocaleDateString(),
+        device.issueDescription
+      ]);
+      
+      const csvContent = [csvHeaders, ...csvRows]
+        .map(row => row.map(field => `"${field}"`).join(","))
+        .join("\n");
+      
+      res.setHeader("Content-Type", "text/csv");
+      res.setHeader("Content-Disposition", `attachment; filename="devices-${new Date().toISOString().split('T')[0]}.csv"`);
+      res.send(csvContent);
+    } catch (error) {
+      console.error("Error exporting devices:", error);
+      res.status(500).json({ message: "Failed to export devices" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
