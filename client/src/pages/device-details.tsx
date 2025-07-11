@@ -298,13 +298,13 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
                 <div className="text-center py-4">
                   <div className="text-gray-500">Loading status history...</div>
                 </div>
-              ) : statusLogs.length === 0 ? (
+              ) : !Array.isArray(statusLogs) || statusLogs.length === 0 ? (
                 <div className="text-center py-8">
                   <p className="text-gray-500">No status changes recorded yet.</p>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {statusLogs.map((log: any, index: number) => (
+                  {Array.isArray(statusLogs) && statusLogs.map((log: any, index: number) => (
                     <div key={log.id} className="flex items-start space-x-4 p-4 rounded-lg border bg-gray-50">
                       <div className="flex-shrink-0">
                         <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
@@ -366,14 +366,14 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
                 <div className="text-center py-4">
                   <div className="text-gray-500">Loading agent tickets...</div>
                 </div>
-              ) : agentTickets.length === 0 ? (
+              ) : !Array.isArray(agentTickets) || agentTickets.length === 0 ? (
                 <div className="text-center py-8">
                   <MessageSquare className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                   <p className="text-gray-500">No agent tickets found for this device.</p>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {agentTickets.map((ticket: any) => (
+                  {Array.isArray(agentTickets) && agentTickets.map((ticket: any) => (
                     <div key={ticket.id} className="border rounded-lg p-4 bg-gray-50">
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex items-center space-x-3">
@@ -436,14 +436,14 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
                 <div className="text-center py-4">
                   <div className="text-gray-500">Loading deliveries...</div>
                 </div>
-              ) : deliveries.length === 0 ? (
+              ) : !Array.isArray(deliveries) || deliveries.length === 0 ? (
                 <div className="text-center py-8">
                   <Truck className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                   <p className="text-gray-500">No deliveries recorded for this device.</p>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {deliveries.map((delivery: any) => (
+                  {Array.isArray(deliveries) && deliveries.map((delivery: any) => (
                     <div key={delivery.id} className="border rounded-lg p-4 bg-gray-50">
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex items-center space-x-3">
