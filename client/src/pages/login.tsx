@@ -38,7 +38,7 @@ export default function Login() {
   const loginMutation = useMutation({
     mutationFn: async (data: LoginFormData) => {
       const response = await apiRequest("POST", "/api/auth/login", data);
-      return await response.json();
+      return response;
     },
     onSuccess: (data) => {
       toast({
@@ -46,9 +46,8 @@ export default function Login() {
         description: `Welcome back, ${data.user.firstName}!`,
       });
       
-      // Redirect to dashboard or intended page
-      const redirectTo = new URLSearchParams(window.location.search).get("redirect") || "/";
-      setLocation(redirectTo);
+      // Force a page refresh to update authentication state
+      window.location.href = "/";
     },
     onError: (error: Error) => {
       setError(error.message || "Login failed. Please try again.");
