@@ -126,7 +126,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/devices", isAuthenticated, async (req: any, res) => {
     try {
+      console.log("Received device data:", req.body);
       const deviceData = insertDeviceSchema.parse(req.body);
+      console.log("Parsed device data:", deviceData);
       const device = await storage.createDevice(deviceData);
       
       // Create initial status log
@@ -140,6 +142,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(device);
     } catch (error) {
       console.error("Error creating device:", error);
+      if (error instanceof Error) {
+        console.error("Error details:", error.message);
+        console.error("Stack trace:", error.stack);
+      }
       res.status(500).json({ message: "Failed to create device" });
     }
   });

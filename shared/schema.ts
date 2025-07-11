@@ -180,6 +180,8 @@ export const insertDeviceSchema = createInsertSchema(devices).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  receivedDate: z.coerce.date(),
 });
 
 export const insertStatusLogSchema = createInsertSchema(statusLogs).omit({
