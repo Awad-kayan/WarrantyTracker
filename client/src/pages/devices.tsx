@@ -9,6 +9,7 @@ import DeviceModal from "@/components/modals/device-modal";
 import { exportDevicesCSV } from "@/lib/exports";
 import { Search, Plus, Download, Eye, Edit, Trash2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { Link } from "wouter";
 
 export default function Devices() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -183,9 +184,11 @@ export default function Devices() {
                       </td>
                       <td className="py-4 px-4">
                         <div className="flex items-center space-x-2">
-                          <Button variant="ghost" size="sm">
-                            <Eye className="w-4 h-4" />
-                          </Button>
+                          <Link href={`/devices/${device.id}`}>
+                            <Button variant="ghost" size="sm">
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                          </Link>
                           <Button variant="ghost" size="sm">
                             <Edit className="w-4 h-4" />
                           </Button>

@@ -230,6 +230,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Status log routes
+  app.get("/api/devices/:id/status-logs", isAuthenticated, async (req, res) => {
+    try {
+      const deviceId = parseInt(req.params.id);
+      const statusLogs = await storage.getStatusLogs(deviceId);
+      res.json(statusLogs);
+    } catch (error) {
+      console.error("Error fetching status logs:", error);
+      res.status(500).json({ message: "Failed to fetch status logs" });
+    }
+  });
+
   // Agent ticket routes
   app.get("/api/agent-tickets", isAuthenticated, async (req, res) => {
     try {
