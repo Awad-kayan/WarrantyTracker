@@ -532,15 +532,17 @@ export default function Devices() {
                               <Edit className="w-4 h-4" />
                             </Button>
                           </Link>
-                          <Button 
-                            variant="ghost" 
-                            size="sm"
-                            onClick={() => handleDeleteDevice(device.id, device.status)}
-                            disabled={device.status === 'delivered_to_customer'}
-                            className={device.status === 'delivered_to_customer' ? 'opacity-50 cursor-not-allowed' : ''}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
+                          {user?.role === 'admin' && (
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => handleDeleteDevice(device.id, device.status)}
+                              disabled={device.status === 'delivered_to_customer'}
+                              className={device.status === 'delivered_to_customer' ? 'opacity-50 cursor-not-allowed' : ''}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          )}
                         </div>
                       </td>
                     </tr>

@@ -16,6 +16,7 @@ import {
   Network,
   LogOut
 } from "lucide-react";
+// Logo will be served from public folder
 
 const navigationItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -67,8 +68,12 @@ export default function Sidebar() {
       {/* Logo/Brand */}
       <div className="p-6 border-b border-gray-700">
         <div className="flex items-center">
-          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center mr-3">
-            <Network className="w-4 h-4 text-white" />
+          <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center mr-3 p-1">
+            <img 
+              src="/logo.png" 
+              alt="Company Logo" 
+              className="w-full h-full object-contain"
+            />
           </div>
           <div>
             <h1 className="text-white font-semibold text-sm">Device Warranty</h1>

@@ -13,6 +13,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { LogIn, User, Lock, AlertCircle } from "lucide-react";
+// Logo will be served from public folder
 
 const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -67,8 +68,12 @@ export default function Login() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
-            <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center">
-              <LogIn className="w-6 h-6 text-white" />
+            <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center p-2 shadow-md">
+              <img 
+                src="/logo.png" 
+                alt="Company Logo" 
+                className="w-full h-full object-contain"
+              />
             </div>
           </div>
           <CardTitle className="text-2xl">Welcome Back</CardTitle>

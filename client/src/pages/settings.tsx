@@ -462,7 +462,7 @@ export default function Settings() {
                   Create Backup Now
                 </Button>
                 <Button variant="outline">
-                  <Download className="w-4 h-4 mr-2" />
+                  <DownloadIcon className="w-4 h-4 mr-2" />
                   Download Backup
                 </Button>
               </div>
