@@ -67,6 +67,10 @@ Interface language: English (complete system conversion from Arabic to English c
 - **Complete English Interface Conversion (January 2025)**: Successfully converted entire system from Arabic to English interface
 - **Comprehensive Language Update**: All pages, components, navigation, buttons, labels, status messages, and error messages now display in English
 - **Database Schema Synchronization**: Updated and synchronized database schema using Drizzle ORM with successful migration
+- **Authentication System Fixes (January 2025)**: Fixed critical authentication issues causing firstName errors and login redirect problems
+- **API Request Parameter Fix**: Corrected apiRequest function calls throughout the application to use proper parameter order
+- **Delayed Devices Business Intelligence**: Added business day calculation for delayed device tracking with 10+ business day threshold
+- **Dashboard Enhancement**: Implemented delayed devices alert card with proper orange warning styling and real-time count display
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server

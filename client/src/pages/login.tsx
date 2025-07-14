@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { LogIn, User, Lock, AlertCircle } from "lucide-react";
 // Logo will be served from public folder
 
@@ -38,18 +38,26 @@ export default function Login() {
   const loginMutation = useMutation({
     mutationFn: async (data: LoginFormData) => {
       const response = await apiRequest("POST", "/api/auth/login", data);
-      return response;
+      return response.json();
     },
     onSuccess: (data) => {
+      console.log("Login response:", data);
+      const userName = data?.user?.firstName || data?.user?.email || "User";
       toast({
         title: "Login successful",
-        description: `Welcome back, ${data.user.firstName}!`,
+        description: `Welcome back, ${userName}!`,
       });
       
-      // Force a page refresh to update authentication state
-      window.location.href = "/";
+      // Invalidate auth queries to refresh user data
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      
+      // Navigate to dashboard
+      setTimeout(() => {
+        setLocation("/");
+      }, 500);
     },
     onError: (error: Error) => {
+      console.error("Login error:", error);
       setError(error.message || "Login failed. Please try again.");
     },
   });

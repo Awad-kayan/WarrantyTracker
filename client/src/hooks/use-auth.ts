@@ -1,5 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { User } from "@/types";
+
+interface User {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+  profileImageUrl?: string;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export function useAuth() {
   const { data: user, isLoading } = useQuery<User>({
