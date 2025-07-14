@@ -31,11 +31,18 @@ export default function DevicesNew() {
 
   // Handle URL parameters for status filtering and delayed filter
   useEffect(() => {
-    const urlParams = new URLSearchParams(location.split('?')[1] || '');
+    // Use both wouter location and browser location to handle URL parameters
+    const browserLocation = window.location.search;
+    const urlParams = new URLSearchParams(browserLocation);
     const statusParam = urlParams.get('status');
     const filterParam = urlParams.get('filter');
     
-    console.log('URL params:', { statusParam, filterParam, location });
+    console.log('URL parsing:', { 
+      wouterLocation: location, 
+      browserSearch: browserLocation,
+      statusParam, 
+      filterParam 
+    });
     
     if (statusParam) {
       // Convert from display format back to database format
@@ -59,7 +66,47 @@ export default function DevicesNew() {
       console.log('Setting delayed filter');
       setFilters(prev => ({ ...prev, delayed: true }));
     }
+    
+    // Reset filters if no parameters
+    if (!statusParam && !filterParam) {
+      console.log('No query parameters, resetting filters');
+      setFilters(prev => ({ ...prev, status: "", delayed: false }));
+    }
   }, [location]);
+  
+  // Also listen for popstate events to handle URL changes
+  useEffect(() => {
+    const handlePopState = () => {
+      const browserLocation = window.location.search;
+      const urlParams = new URLSearchParams(browserLocation);
+      const statusParam = urlParams.get('status');
+      const filterParam = urlParams.get('filter');
+      
+      console.log('PopState event:', { browserLocation, statusParam, filterParam });
+      
+      if (statusParam) {
+        const statusMap: { [key: string]: string } = {
+          'Under Review': 'under_review',
+          'Repair In Progress': 'repair_in_progress',
+          'Repaired Ready': 'repaired_ready',
+          'Sent To Agent': 'sent_to_agent',
+          'Awaiting Replacement': 'awaiting_replacement',
+          'Replaced Ready': 'replaced_ready',
+          'Delivered To Customer': 'delivered_to_customer'
+        };
+        
+        const dbStatus = statusMap[statusParam] || statusParam;
+        setFilters(prev => ({ ...prev, status: dbStatus }));
+      } else if (filterParam === 'delayed') {
+        setFilters(prev => ({ ...prev, delayed: true }));
+      } else {
+        setFilters(prev => ({ ...prev, status: "", delayed: false }));
+      }
+    };
+    
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const handleFiltersChange = (newFilters: DeviceFilters) => {
     setFilters(newFilters);
@@ -86,6 +133,7 @@ export default function DevicesNew() {
   };
 
   // Filter devices based on current filters
+  console.log('Filtering devices with filters:', filters);
   const filteredDevices = safeArray(devices).filter((device: any) => {
     const deviceData = {
       id: safeNumber(device.id),
@@ -107,6 +155,12 @@ export default function DevicesNew() {
 
     // Apply status filter
     if (filters.status && deviceData.status !== filters.status) {
+      console.log('Status filter applied:', {
+        deviceId: deviceData.id,
+        deviceStatus: deviceData.status,
+        filterStatus: filters.status,
+        matches: deviceData.status === filters.status
+      });
       return false;
     }
 
