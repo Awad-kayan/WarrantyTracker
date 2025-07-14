@@ -71,6 +71,7 @@ export interface IStorage {
   // Dashboard operations
   getRecentActivity(): Promise<any[]>;
   getStatusCounts(): Promise<{ status: string; count: number; description: string }[]>;
+  getDelayedDevicesCount(): Promise<number>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -598,6 +599,56 @@ export class DatabaseStorage implements IStorage {
       count: item.count,
       description: statusDescriptions[item.status] || "Unknown status",
     }));
+  }
+
+  // Helper function to calculate business days between two dates
+  private getBusinessDaysDifference(startDate: Date, endDate: Date): number {
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    
+    // Ensure start is before end
+    if (start > end) {
+      return 0;
+    }
+    
+    let businessDays = 0;
+    const currentDate = new Date(start);
+    
+    while (currentDate <= end) {
+      const dayOfWeek = currentDate.getDay();
+      // Monday = 1, Tuesday = 2, ..., Friday = 5, Saturday = 6, Sunday = 0
+      if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+        businessDays++;
+      }
+      currentDate.setDate(currentDate.getDate() + 1);
+    }
+    
+    return businessDays;
+  }
+
+  async getDelayedDevicesCount(): Promise<number> {
+    const allDevices = await db
+      .select({
+        id: devices.id,
+        updatedAt: devices.updatedAt,
+      })
+      .from(devices);
+
+    const currentDate = new Date();
+    let delayedCount = 0;
+
+    for (const device of allDevices) {
+      const businessDaysDiff = this.getBusinessDaysDifference(
+        new Date(device.updatedAt),
+        currentDate
+      );
+      
+      if (businessDaysDiff > 10) {
+        delayedCount++;
+      }
+    }
+
+    return delayedCount;
   }
 }
 

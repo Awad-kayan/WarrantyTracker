@@ -666,6 +666,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/dashboard/delayed-devices-count", isAuthenticated, async (req, res) => {
+    try {
+      const count = await storage.getDelayedDevicesCount();
+      res.json({ count });
+    } catch (error) {
+      console.error("Error fetching delayed devices count:", error);
+      res.status(500).json({ message: "Failed to fetch delayed devices count" });
+    }
+  });
+
   // Status logs
   app.get("/api/status-logs", isAuthenticated, async (req, res) => {
     try {

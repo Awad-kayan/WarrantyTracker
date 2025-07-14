@@ -19,7 +19,9 @@ import {
   FileText,
   CheckCircle2,
   BarChart3,
-  Database
+  Database,
+  Clock,
+  AlertTriangle
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
@@ -97,6 +99,10 @@ function DashboardContent() {
     queryKey: ["/api/devices"],
   });
 
+  const { data: delayedDevicesData, isLoading: isLoadingDelayed } = useQuery({
+    queryKey: ["/api/dashboard/delayed-devices-count"],
+  });
+
   const getActivityIcon = (type: string) => {
     switch (type) {
       case 'status_change':
@@ -153,6 +159,30 @@ function DashboardContent() {
           );
         })}
       </div>
+
+      {/* Delayed Devices Alert Card */}
+      <Card className="border-orange-200 bg-orange-50">
+        <CardContent className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-orange-100 text-orange-600">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <span className="text-2xl font-semibold text-orange-900">
+              {isLoadingDelayed ? (
+                <span className="animate-pulse">...</span>
+              ) : (
+                delayedDevicesData?.count || 0
+              )}
+            </span>
+          </div>
+          <h3 className="text-sm font-medium text-orange-800 mb-1">
+            Delayed Devices
+          </h3>
+          <p className="text-xs text-orange-600">
+            Devices pending update for over 10 business days
+          </p>
+        </CardContent>
+      </Card>
 
       {/* Main Content Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
