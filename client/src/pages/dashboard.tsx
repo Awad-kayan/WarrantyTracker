@@ -115,6 +115,10 @@ function DashboardContent() {
     setLocation(`/devices?status=${encodeURIComponent(statusLabel)}`);
   };
 
+  const handleDelayedDevicesClick = () => {
+    setLocation('/devices?filter=delayed');
+  };
+
   const getActivityIcon = (type: string) => {
     switch (type) {
       case 'status_change':
@@ -180,7 +184,10 @@ function DashboardContent() {
       </div>
 
       {/* Delayed Devices Alert Card */}
-      <Card className="border-orange-200 bg-orange-50">
+      <Card 
+        className="border-orange-200 bg-orange-50 cursor-pointer hover:bg-orange-100 transition-colors duration-200"
+        onClick={handleDelayedDevicesClick}
+      >
         <CardContent className="p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-orange-100 text-orange-600">
@@ -200,6 +207,9 @@ function DashboardContent() {
           <p className="text-xs text-orange-600">
             Devices pending update for over 10 business days
           </p>
+          <div className="mt-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+            <p className="text-xs text-orange-700">Click to view delayed devices</p>
+          </div>
         </CardContent>
       </Card>
 

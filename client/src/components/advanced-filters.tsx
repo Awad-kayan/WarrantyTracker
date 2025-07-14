@@ -34,6 +34,7 @@ export interface DeviceFilters {
     start: Date | null;
     end: Date | null;
   };
+  delayed?: boolean;
 }
 
 export function AdvancedFilters({ onFiltersChange, isLoading, initialFilters }: AdvancedFiltersProps) {

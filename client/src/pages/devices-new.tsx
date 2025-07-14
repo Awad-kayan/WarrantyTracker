@@ -21,17 +21,19 @@ export default function DevicesNew() {
     status: "",
     serialNumber: "",
     customerName: "",
-    dateRange: { start: null, end: null }
+    dateRange: { start: null, end: null },
+    delayed: false
   });
 
   const { data: devices = [], isLoading, error } = useQuery({
     queryKey: ["/api/devices"],
   });
 
-  // Handle URL parameters for status filtering
+  // Handle URL parameters for status filtering and delayed filter
   useEffect(() => {
     const urlParams = new URLSearchParams(location.split('?')[1] || '');
     const statusParam = urlParams.get('status');
+    const filterParam = urlParams.get('filter');
     
     if (statusParam) {
       // Convert from display format back to database format
@@ -48,10 +50,31 @@ export default function DevicesNew() {
       const dbStatus = statusMap[statusParam] || statusParam;
       setFilters(prev => ({ ...prev, status: dbStatus }));
     }
+    
+    // Handle delayed filter
+    if (filterParam === 'delayed') {
+      setFilters(prev => ({ ...prev, delayed: true }));
+    }
   }, [location]);
 
   const handleFiltersChange = (newFilters: DeviceFilters) => {
     setFilters(newFilters);
+  };
+
+  // Business day calculation (same logic as in dashboard)
+  const getBusinessDaysDifference = (startDate: Date, endDate: Date): number => {
+    let count = 0;
+    let currentDate = new Date(startDate);
+    
+    while (currentDate <= endDate) {
+      const dayOfWeek = currentDate.getDay();
+      if (dayOfWeek !== 0 && dayOfWeek !== 6) { // Not Sunday (0) or Saturday (6)
+        count++;
+      }
+      currentDate.setDate(currentDate.getDate() + 1);
+    }
+    
+    return count;
   };
 
   const handleExportCSV = () => {
@@ -101,6 +124,18 @@ export default function DevicesNew() {
       return false;
     }
 
+    // Apply delayed filter
+    if (filters.delayed) {
+      const lastUpdate = device.updatedAt ? new Date(device.updatedAt) : new Date(device.createdAt);
+      const now = new Date();
+      const businessDaysDiff = getBusinessDaysDifference(lastUpdate, now);
+      
+      // Only show devices that have been delayed for more than 10 business days
+      if (businessDaysDiff <= 10) {
+        return false;
+      }
+    }
+
     return true;
   });
 
@@ -125,6 +160,11 @@ export default function DevicesNew() {
             {filters.status && (
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                 Filtered by: {filters.status.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}
+              </span>
+            )}
+            {filters.delayed && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
+                Showing delayed devices (10+ business days)
               </span>
             )}
           </div>
