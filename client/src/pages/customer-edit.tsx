@@ -67,10 +67,16 @@ export default function CustomerEdit({ params }: CustomerEditProps) {
 
   const updateCustomerMutation = useMutation({
     mutationFn: async (data: EditCustomerFormData) => {
-      await apiRequest(`/api/customers/${customerId}`, {
-        method: "PUT",
-        body: JSON.stringify(data),
-      });
+      console.log('Updating customer with ID:', customerId);
+      console.log('Update data:', data);
+      try {
+        const response = await apiRequest("PUT", `/api/customers/${customerId}`, data);
+        console.log('Update response:', response);
+        return response;
+      } catch (error) {
+        console.error('Update error:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/customers"] });

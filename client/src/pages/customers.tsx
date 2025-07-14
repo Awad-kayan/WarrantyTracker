@@ -23,9 +23,8 @@ export default function Customers() {
   // Delete customer mutation
   const deleteCustomerMutation = useMutation({
     mutationFn: async (customerId: number) => {
-      await apiRequest(`/api/customers/${customerId}`, {
-        method: "DELETE",
-      });
+      console.log('Deleting customer with ID:', customerId);
+      await apiRequest("DELETE", `/api/customers/${customerId}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
