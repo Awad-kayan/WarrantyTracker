@@ -34,11 +34,12 @@ export default function CustomerEdit({ params }: CustomerEditProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: customer, isLoading } = useQuery({
-    queryKey: ["/api/customers", customerId],
-    queryFn: () => apiRequest(`/api/customers/${customerId}`),
+  const { data: customer, isLoading, error } = useQuery({
+    queryKey: [`/api/customers/${customerId}`],
     enabled: !!customerId,
   });
+
+  console.log('Customer edit page - customerId:', customerId, 'customer:', customer, 'isLoading:', isLoading, 'error:', error);
 
   const form = useForm<EditCustomerFormData>({
     resolver: zodResolver(editCustomerSchema),
@@ -73,6 +74,7 @@ export default function CustomerEdit({ params }: CustomerEditProps) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/customers/${customerId}`] });
       toast({
         title: "Customer updated",
         description: "The customer has been successfully updated.",

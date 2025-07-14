@@ -56,11 +56,29 @@ export default function Customers() {
 
   // Handle edit customer
   const handleEdit = (customerId: number) => {
+    console.log('Edit customer clicked, ID:', customerId);
+    if (!customerId) {
+      toast({
+        title: "Error",
+        description: "Customer ID is missing",
+        variant: "destructive",
+      });
+      return;
+    }
     setLocation(`/customers/edit/${customerId}`);
   };
 
   // Handle delete customer
   const handleDelete = (customerId: number, customerName: string) => {
+    console.log('Delete customer clicked, ID:', customerId, 'Name:', customerName);
+    if (!customerId) {
+      toast({
+        title: "Error",
+        description: "Customer ID is missing",
+        variant: "destructive",
+      });
+      return;
+    }
     if (window.confirm(`Are you sure you want to delete customer "${customerName}"? This action cannot be undone.`)) {
       deleteCustomerMutation.mutate(customerId);
     }
@@ -72,6 +90,9 @@ export default function Customers() {
       customer.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       customer.company?.toLowerCase().includes(searchTerm.toLowerCase());
   });
+
+  console.log('Customers data:', customers);
+  console.log('Filtered customers:', filteredCustomers);
 
   return (
     <div className="space-y-6">
