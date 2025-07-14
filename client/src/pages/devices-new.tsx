@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { AdvancedFilters, type DeviceFilters } from "@/components/advanced-filte
 import { exportDevicesCSV } from "@/lib/exports";
 import { Search, Plus, Download, Eye, Edit, Trash2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 
 // Helper functions for safe data handling
 const safeArray = (arr: any): any[] => Array.isArray(arr) ? arr : [];
@@ -15,6 +15,7 @@ const safeString = (str: any): string => typeof str === 'string' ? str : '';
 const safeNumber = (num: any): number => typeof num === 'number' ? num : 0;
 
 export default function DevicesNew() {
+  const [location] = useLocation();
   const [filters, setFilters] = useState<DeviceFilters>({
     search: "",
     status: "",
@@ -26,6 +27,28 @@ export default function DevicesNew() {
   const { data: devices = [], isLoading, error } = useQuery({
     queryKey: ["/api/devices"],
   });
+
+  // Handle URL parameters for status filtering
+  useEffect(() => {
+    const urlParams = new URLSearchParams(location.split('?')[1] || '');
+    const statusParam = urlParams.get('status');
+    
+    if (statusParam) {
+      // Convert from display format back to database format
+      const statusMap: { [key: string]: string } = {
+        'Under Review': 'under_review',
+        'Repair In Progress': 'repair_in_progress',
+        'Repaired Ready': 'repaired_ready',
+        'Sent To Agent': 'sent_to_agent',
+        'Awaiting Replacement': 'awaiting_replacement',
+        'Replaced Ready': 'replaced_ready',
+        'Delivered To Customer': 'delivered_to_customer'
+      };
+      
+      const dbStatus = statusMap[statusParam] || statusParam;
+      setFilters(prev => ({ ...prev, status: dbStatus }));
+    }
+  }, [location]);
 
   const handleFiltersChange = (newFilters: DeviceFilters) => {
     setFilters(newFilters);
@@ -97,7 +120,14 @@ export default function DevicesNew() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Devices</h1>
-          <p className="text-gray-600">Manage and track all devices</p>
+          <div className="flex items-center space-x-2">
+            <p className="text-gray-600">Manage and track all devices</p>
+            {filters.status && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                Filtered by: {filters.status.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}
+              </span>
+            )}
+          </div>
         </div>
         <div className="flex items-center space-x-2">
           <Button onClick={handleExportCSV} variant="outline">
@@ -116,6 +146,7 @@ export default function DevicesNew() {
       <AdvancedFilters 
         onFiltersChange={handleFiltersChange}
         isLoading={isLoading}
+        initialFilters={filters}
       />
 
       <Card>

@@ -22,6 +22,7 @@ import { format } from "date-fns";
 interface AdvancedFiltersProps {
   onFiltersChange: (filters: DeviceFilters) => void;
   isLoading?: boolean;
+  initialFilters?: DeviceFilters;
 }
 
 export interface DeviceFilters {
@@ -35,7 +36,7 @@ export interface DeviceFilters {
   };
 }
 
-export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersProps) {
+export function AdvancedFilters({ onFiltersChange, isLoading, initialFilters }: AdvancedFiltersProps) {
   const [filters, setFilters] = useState<DeviceFilters>({
     search: "",
     status: "all",
@@ -46,6 +47,13 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
       end: null,
     },
   });
+
+  // Update filters when initialFilters changes
+  useEffect(() => {
+    if (initialFilters) {
+      setFilters(initialFilters);
+    }
+  }, [initialFilters]);
 
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [activeFiltersCount, setActiveFiltersCount] = useState(0);

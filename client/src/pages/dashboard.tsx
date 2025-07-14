@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { exportDevicesCSV } from "@/lib/exports";
 import { AdvancedDashboard } from "@/components/advanced-dashboard";
 import { DataBackup } from "@/components/data-backup";
+import { useLocation } from "wouter";
 import { 
   Search, 
   Wrench, 
@@ -87,6 +88,8 @@ function DashboardOverview() {
 }
 
 function DashboardContent() {
+  const [, setLocation] = useLocation();
+  
   const { data: statusCounts = [], isLoading: isLoadingCounts } = useQuery({
     queryKey: ["/api/dashboard/status-counts"],
   });
@@ -102,6 +105,15 @@ function DashboardContent() {
   const { data: delayedDevicesData, isLoading: isLoadingDelayed } = useQuery({
     queryKey: ["/api/dashboard/delayed-devices-count"],
   });
+
+  const handleStatusClick = (status: string) => {
+    // Convert status to proper format for URL
+    const statusLabel = status.split('_').map((word: string) => 
+      word.charAt(0).toUpperCase() + word.slice(1)
+    ).join(' ');
+    
+    setLocation(`/devices?status=${encodeURIComponent(statusLabel)}`);
+  };
 
   const getActivityIcon = (type: string) => {
     switch (type) {
@@ -138,7 +150,11 @@ function DashboardContent() {
           const colorClass = statusColors[status.status as keyof typeof statusColors];
           
           return (
-            <Card key={status.status}>
+            <Card 
+              key={status.status} 
+              className="cursor-pointer hover:bg-gray-50 transition-colors duration-200"
+              onClick={() => handleStatusClick(status.status)}
+            >
               <CardContent className="p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${colorClass}`}>
@@ -154,6 +170,9 @@ function DashboardContent() {
                   ).join(' ')}
                 </h3>
                 <p className="text-xs text-gray-500">{status.description}</p>
+                <div className="mt-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                  <p className="text-xs text-blue-600">Click to view devices</p>
+                </div>
               </CardContent>
             </Card>
           );

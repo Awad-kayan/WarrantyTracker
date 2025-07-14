@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { exportDevicesCSV } from "@/lib/exports";
 import { exportDevicesPDF } from "@/lib/pdf-export";
 import { Search, Plus, Download, Eye, Edit, Trash2, FileDown, Settings, CalendarIcon, AlertTriangle } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -40,6 +40,7 @@ const pdfExportSchema = z.object({
 type PDFExportFormData = z.infer<typeof pdfExportSchema>;
 
 export default function Devices() {
+  const [location] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [filters, setFilters] = useState<DeviceFilters>({
@@ -57,6 +58,29 @@ export default function Devices() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Handle URL parameters for status filtering
+  useEffect(() => {
+    const urlParams = new URLSearchParams(location.split('?')[1] || '');
+    const statusParam = urlParams.get('status');
+    
+    if (statusParam) {
+      // Convert from display format back to database format
+      const statusMap: { [key: string]: string } = {
+        'Under Review': 'under_review',
+        'Repair In Progress': 'repair_in_progress',
+        'Repaired Ready': 'repaired_ready',
+        'Sent To Agent': 'sent_to_agent',
+        'Awaiting Replacement': 'awaiting_replacement',
+        'Replaced Ready': 'replaced_ready',
+        'Delivered To Customer': 'delivered_to_customer'
+      };
+      
+      const dbStatus = statusMap[statusParam] || statusParam;
+      setFilters(prev => ({ ...prev, status: dbStatus }));
+      setStatusFilter(dbStatus);
+    }
+  }, [location]);
 
   const { data: devices = [], isLoading } = useQuery({
     queryKey: ["/api/devices"],
