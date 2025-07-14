@@ -208,12 +208,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/customers/:id", isAuthenticated, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      console.log('PUT /api/customers/:id - Customer ID:', id);
+      console.log('PUT /api/customers/:id - Request body:', req.body);
+      
+      if (!id || isNaN(id)) {
+        return res.status(400).json({ message: "Invalid customer ID" });
+      }
+      
       const customerData = insertCustomerSchema.partial().parse(req.body);
+      console.log('PUT /api/customers/:id - Parsed customer data:', customerData);
+      
       const customer = await storage.updateCustomer(id, customerData);
+      console.log('PUT /api/customers/:id - Updated customer:', customer);
+      
       res.json(customer);
     } catch (error) {
       console.error("Error updating customer:", error);
-      res.status(500).json({ message: "Failed to update customer" });
+      console.error("Error details:", error instanceof Error ? error.message : error);
+      console.error("Error stack:", error instanceof Error ? error.stack : 'No stack available');
+      
+      // Handle Zod validation errors
+      if (error instanceof z.ZodError) {
+        const errorMessages = error.errors.map(err => {
+          const field = err.path.join('.');
+          return `${field}: ${err.message}`;
+        });
+        return res.status(400).json({ 
+          message: "Customer validation failed", 
+          errors: errorMessages,
+          details: error.errors 
+        });
+      }
+      
+      // Handle database errors
+      if (error instanceof Error) {
+        // PostgreSQL unique constraint violations
+        if (error.message.includes('duplicate key value violates unique constraint')) {
+          if (error.message.includes('email')) {
+            return res.status(400).json({ 
+              message: "A customer with this email already exists",
+              field: "email"
+            });
+          }
+        }
+        
+        // PostgreSQL not null constraint violations
+        if (error.message.includes('violates not-null constraint')) {
+          const match = error.message.match(/column "([^"]+)"/);
+          const field = match ? match[1] : 'unknown field';
+          return res.status(400).json({ 
+            message: `${field} is required and cannot be empty`,
+            field: field
+          });
+        }
+        
+        // Database connection errors
+        if (error.message.includes('connection') || error.message.includes('ECONNREFUSED')) {
+          return res.status(503).json({ 
+            message: "Database connection failed. Please try again later." 
+          });
+        }
+      }
+      
+      res.status(500).json({ message: "Failed to update customer. Please check your input and try again." });
     }
   });
 

@@ -178,11 +178,24 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateCustomer(id: number, customer: Partial<InsertCustomer>): Promise<Customer> {
+    console.log('Storage.updateCustomer - ID:', id);
+    console.log('Storage.updateCustomer - Customer data:', customer);
+    
+    const updateData = { ...customer, updatedAt: new Date() };
+    console.log('Storage.updateCustomer - Update data:', updateData);
+    
     const [updatedCustomer] = await db
       .update(customers)
-      .set({ ...customer, updatedAt: new Date() })
+      .set(updateData)
       .where(eq(customers.id, id))
       .returning();
+    
+    console.log('Storage.updateCustomer - Updated customer:', updatedCustomer);
+    
+    if (!updatedCustomer) {
+      throw new Error(`Customer with ID ${id} not found`);
+    }
+    
     return updatedCustomer;
   }
 
