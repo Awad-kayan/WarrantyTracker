@@ -18,7 +18,6 @@ import {
   Settings
 } from "lucide-react";
 import { format } from "date-fns";
-import { ar } from "date-fns/locale";
 
 interface AdvancedFiltersProps {
   onFiltersChange: (filters: DeviceFilters) => void;
@@ -90,14 +89,14 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
   };
 
   const statusOptions = [
-    { value: "all", label: "جميع الحالات" },
-    { value: "under_review", label: "تحت المراجعة" },
-    { value: "repair_in_progress", label: "قيد الإصلاح" },
-    { value: "repaired_ready", label: "تم الإصلاح - جاهز" },
-    { value: "sent_to_agent", label: "مرسل للوكيل" },
-    { value: "awaiting_replacement", label: "في انتظار الاستبدال" },
-    { value: "replaced_ready", label: "تم الاستبدال - جاهز" },
-    { value: "delivered_to_customer", label: "تم التسليم للعميل" },
+    { value: "all", label: "All Statuses" },
+    { value: "under_review", label: "Under Review" },
+    { value: "repair_in_progress", label: "Repair In Progress" },
+    { value: "repaired_ready", label: "Repaired - Ready" },
+    { value: "sent_to_agent", label: "Sent to Agent" },
+    { value: "awaiting_replacement", label: "Awaiting Replacement" },
+    { value: "replaced_ready", label: "Replaced - Ready" },
+    { value: "delivered_to_customer", label: "Delivered to Customer" },
   ];
 
   return (
@@ -106,7 +105,7 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center">
             <Filter className="w-5 h-5 mr-2" />
-            الفلاتر المتقدمة
+            Advanced Filters
             {activeFiltersCount > 0 && (
               <Badge variant="secondary" className="ml-2">
                 {activeFiltersCount}
@@ -120,7 +119,7 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
               onClick={() => setShowAdvanced(!showAdvanced)}
             >
               <Settings className="w-4 h-4 mr-1" />
-              {showAdvanced ? 'إخفاء' : 'إظهار'} المتقدم
+              {showAdvanced ? 'Hide' : 'Show'} Advanced
             </Button>
             {activeFiltersCount > 0 && (
               <Button
@@ -130,7 +129,7 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
                 disabled={isLoading}
               >
                 <X className="w-4 h-4 mr-1" />
-                مسح الكل
+                Clear All
               </Button>
             )}
           </div>
@@ -140,12 +139,12 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
         {/* Basic Search */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="search">البحث العام</Label>
+            <Label htmlFor="search">General Search</Label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
               <Input
                 id="search"
-                placeholder="بحث في جميع الحقول..."
+                placeholder="Search in all fields..."
                 value={filters.search}
                 onChange={(e) => handleFilterChange('search', e.target.value)}
                 className="pl-10"
@@ -155,14 +154,14 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="status">الحالة</Label>
+            <Label htmlFor="status">Status</Label>
             <Select 
               value={filters.status} 
               onValueChange={(value) => handleFilterChange('status', value)}
               disabled={isLoading}
             >
               <SelectTrigger>
-                <SelectValue placeholder="اختر الحالة" />
+                <SelectValue placeholder="Select status" />
               </SelectTrigger>
               <SelectContent>
                 {statusOptions.map((option) => (
@@ -179,15 +178,15 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
           <>
             <Separator />
             <div className="space-y-4">
-              <h4 className="font-semibold text-gray-900">الفلاتر المتقدمة</h4>
+              <h4 className="font-semibold text-gray-900">Advanced Filters</h4>
               
               {/* Advanced Filters */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="serialNumber">الرقم التسلسلي</Label>
+                  <Label htmlFor="serialNumber">Serial Number</Label>
                   <Input
                     id="serialNumber"
-                    placeholder="البحث بالرقم التسلسلي..."
+                    placeholder="Search by serial number..."
                     value={filters.serialNumber}
                     onChange={(e) => handleFilterChange('serialNumber', e.target.value)}
                     disabled={isLoading}
@@ -195,10 +194,10 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="customerName">اسم العميل</Label>
+                  <Label htmlFor="customerName">Customer Name</Label>
                   <Input
                     id="customerName"
-                    placeholder="البحث باسم العميل..."
+                    placeholder="Search by customer name..."
                     value={filters.customerName}
                     onChange={(e) => handleFilterChange('customerName', e.target.value)}
                     disabled={isLoading}
@@ -208,10 +207,10 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
 
               {/* Date Range */}
               <div className="space-y-2">
-                <Label>نطاق التاريخ</Label>
+                <Label>Date Range</Label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-sm text-gray-600">من تاريخ</Label>
+                    <Label className="text-sm text-gray-600">From Date</Label>
                     <Popover>
                       <PopoverTrigger asChild>
                         <Button
@@ -221,8 +220,8 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
                           {filters.dateRange.start ? 
-                            format(filters.dateRange.start, "PPP", { locale: ar }) : 
-                            "اختر التاريخ"
+                            format(filters.dateRange.start, "PPP") : 
+                            "Select date"
                           }
                         </Button>
                       </PopoverTrigger>
@@ -238,7 +237,7 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-sm text-gray-600">إلى تاريخ</Label>
+                    <Label className="text-sm text-gray-600">To Date</Label>
                     <Popover>
                       <PopoverTrigger asChild>
                         <Button
@@ -248,8 +247,8 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
                           {filters.dateRange.end ? 
-                            format(filters.dateRange.end, "PPP", { locale: ar }) : 
-                            "اختر التاريخ"
+                            format(filters.dateRange.end, "PPP") : 
+                            "Select date"
                           }
                         </Button>
                       </PopoverTrigger>
@@ -274,29 +273,29 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
           <>
             <Separator />
             <div className="space-y-2">
-              <Label className="text-sm font-medium">الفلاتر النشطة:</Label>
+              <Label className="text-sm font-medium">Active Filters:</Label>
               <div className="flex flex-wrap gap-2">
                 {filters.search && (
                   <Badge variant="outline" className="flex items-center gap-1">
-                    بحث: {filters.search}
+                    Search: {filters.search}
                     <X 
                       className="w-3 h-3 cursor-pointer" 
                       onClick={() => handleFilterChange('search', '')}
                     />
                   </Badge>
                 )}
-                {filters.status && (
+                {filters.status && filters.status !== 'all' && (
                   <Badge variant="outline" className="flex items-center gap-1">
-                    حالة: {statusOptions.find(s => s.value === filters.status)?.label}
+                    Status: {statusOptions.find(s => s.value === filters.status)?.label}
                     <X 
                       className="w-3 h-3 cursor-pointer" 
-                      onClick={() => handleFilterChange('status', '')}
+                      onClick={() => handleFilterChange('status', 'all')}
                     />
                   </Badge>
                 )}
                 {filters.serialNumber && (
                   <Badge variant="outline" className="flex items-center gap-1">
-                    رقم تسلسلي: {filters.serialNumber}
+                    Serial: {filters.serialNumber}
                     <X 
                       className="w-3 h-3 cursor-pointer" 
                       onClick={() => handleFilterChange('serialNumber', '')}
@@ -305,7 +304,7 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
                 )}
                 {filters.customerName && (
                   <Badge variant="outline" className="flex items-center gap-1">
-                    عميل: {filters.customerName}
+                    Customer: {filters.customerName}
                     <X 
                       className="w-3 h-3 cursor-pointer" 
                       onClick={() => handleFilterChange('customerName', '')}
@@ -314,7 +313,7 @@ export function AdvancedFilters({ onFiltersChange, isLoading }: AdvancedFiltersP
                 )}
                 {(filters.dateRange.start || filters.dateRange.end) && (
                   <Badge variant="outline" className="flex items-center gap-1">
-                    تاريخ: {filters.dateRange.start ? format(filters.dateRange.start, "dd/MM/yyyy") : '...'} - {filters.dateRange.end ? format(filters.dateRange.end, "dd/MM/yyyy") : '...'}
+                    Date: {filters.dateRange.start ? format(filters.dateRange.start, "dd/MM/yyyy") : '...'} - {filters.dateRange.end ? format(filters.dateRange.end, "dd/MM/yyyy") : '...'}
                     <X 
                       className="w-3 h-3 cursor-pointer" 
                       onClick={() => handleFilterChange('dateRange', { start: null, end: null })}

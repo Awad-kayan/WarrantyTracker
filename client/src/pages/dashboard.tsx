@@ -42,16 +42,16 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">لوحة التحكم</h1>
-          <p className="text-gray-600">نظرة شاملة على حالة النظام</p>
+          <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
+          <p className="text-gray-600">Comprehensive overview of system status</p>
         </div>
       </div>
 
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="overview">نظرة عامة</TabsTrigger>
-          <TabsTrigger value="analytics">التحليلات المتقدمة</TabsTrigger>
-          <TabsTrigger value="backup">النسخ الاحتياطية</TabsTrigger>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="analytics">Advanced Analytics</TabsTrigger>
+          <TabsTrigger value="backup">Backup</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
@@ -75,8 +75,8 @@ function DashboardOverview() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">النظرة العامة</h2>
-          <p className="text-gray-600">الإحصائيات والأنشطة الحديثة</p>
+          <h2 className="text-2xl font-bold text-gray-900">Overview</h2>
+          <p className="text-gray-600">Statistics and recent activities</p>
         </div>
       </div>
       <DashboardContent />

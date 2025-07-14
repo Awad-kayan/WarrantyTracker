@@ -37,18 +37,18 @@ export default function SettingsNew() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">الإعدادات</h1>
-          <p className="text-gray-600">إدارة إعدادات النظام والمستخدمين</p>
+          <h1 className="text-3xl font-bold text-gray-900">Settings</h1>
+          <p className="text-gray-600">System and user settings management</p>
         </div>
       </div>
 
       <Tabs defaultValue="general" className="w-full">
         <TabsList className="grid w-full grid-cols-5">
-          <TabsTrigger value="general">عام</TabsTrigger>
-          <TabsTrigger value="language">اللغة</TabsTrigger>
-          <TabsTrigger value="backup">النسخ الاحتياطية</TabsTrigger>
-          <TabsTrigger value="notifications">الإشعارات</TabsTrigger>
-          <TabsTrigger value="users">المستخدمين</TabsTrigger>
+          <TabsTrigger value="general">General</TabsTrigger>
+          <TabsTrigger value="language">Language</TabsTrigger>
+          <TabsTrigger value="backup">Backup</TabsTrigger>
+          <TabsTrigger value="notifications">Notifications</TabsTrigger>
+          <TabsTrigger value="users">Users</TabsTrigger>
         </TabsList>
 
         <TabsContent value="general" className="space-y-6">
@@ -93,10 +93,10 @@ function GeneralSettings() {
       <CardHeader>
         <CardTitle className="flex items-center">
           <SettingsIcon className="w-5 h-5 mr-2" />
-          الإعدادات العامة
+          General Settings
         </CardTitle>
         <CardDescription>
-          إعدادات النظام الأساسية والخيارات العامة
+          Basic system settings and general options
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">

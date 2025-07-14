@@ -85,8 +85,8 @@ export default function DevicesNew() {
     return (
       <div className="flex items-center justify-center p-8">
         <div className="text-center">
-          <div className="text-red-500 mb-2">خطأ في تحميل البيانات</div>
-          <p className="text-gray-600">حدث خطأ أثناء تحميل قائمة الأجهزة</p>
+          <div className="text-red-500 mb-2">Error loading data</div>
+          <p className="text-gray-600">An error occurred while loading the devices list</p>
         </div>
       </div>
     );
@@ -96,18 +96,18 @@ export default function DevicesNew() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">الأجهزة</h1>
-          <p className="text-gray-600">إدارة وتتبع جميع الأجهزة</p>
+          <h1 className="text-3xl font-bold text-gray-900">Devices</h1>
+          <p className="text-gray-600">Manage and track all devices</p>
         </div>
         <div className="flex items-center space-x-2">
           <Button onClick={handleExportCSV} variant="outline">
             <Download className="w-4 h-4 mr-2" />
-            تصدير CSV
+            Export CSV
           </Button>
           <Button asChild>
             <Link href="/devices/new">
               <Plus className="w-4 h-4 mr-2" />
-              إضافة جهاز
+              Add Device
             </Link>
           </Button>
         </div>
@@ -120,9 +120,9 @@ export default function DevicesNew() {
 
       <Card>
         <CardHeader>
-          <CardTitle>قائمة الأجهزة</CardTitle>
+          <CardTitle>Devices List</CardTitle>
           <CardDescription>
-            إجمالي الأجهزة: {filteredDevices.length}
+            Total devices: {filteredDevices.length}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -132,21 +132,21 @@ export default function DevicesNew() {
             </div>
           ) : filteredDevices.length === 0 ? (
             <div className="text-center py-8">
-              <div className="text-gray-500 mb-2">لا توجد أجهزة</div>
-              <p className="text-gray-400">لم يتم العثور على أجهزة تطابق المعايير المحددة</p>
+              <div className="text-gray-500 mb-2">No devices found</div>
+              <p className="text-gray-400">No devices match the specified criteria</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="border-b">
-                    <th className="text-right p-4 font-medium">رقم الجهاز</th>
-                    <th className="text-right p-4 font-medium">الموديل</th>
-                    <th className="text-right p-4 font-medium">الرقم التسلسلي</th>
-                    <th className="text-right p-4 font-medium">العميل</th>
-                    <th className="text-right p-4 font-medium">الحالة</th>
-                    <th className="text-right p-4 font-medium">تاريخ الإنشاء</th>
-                    <th className="text-right p-4 font-medium">الإجراءات</th>
+                    <th className="text-left p-4 font-medium">Device ID</th>
+                    <th className="text-left p-4 font-medium">Model</th>
+                    <th className="text-left p-4 font-medium">Serial Number</th>
+                    <th className="text-left p-4 font-medium">Customer</th>
+                    <th className="text-left p-4 font-medium">Status</th>
+                    <th className="text-left p-4 font-medium">Created Date</th>
+                    <th className="text-left p-4 font-medium">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -156,7 +156,7 @@ export default function DevicesNew() {
                       model: safeString(device.model),
                       serialNumber: safeString(device.serialNumber),
                       status: safeString(device.status),
-                      customerName: safeString(device.customer?.name || 'غير محدد'),
+                      customerName: safeString(device.customer?.name || 'Not specified'),
                       createdAt: device.createdAt ? new Date(device.createdAt) : new Date(),
                     };
 
@@ -177,18 +177,18 @@ export default function DevicesNew() {
                             <Button variant="outline" size="sm" asChild>
                               <Link href={`/devices/${deviceData.id}`}>
                                 <Eye className="w-4 h-4 mr-1" />
-                                عرض
+                                View
                               </Link>
                             </Button>
                             <Button variant="outline" size="sm" asChild>
                               <Link href={`/devices/${deviceData.id}/edit`}>
                                 <Edit className="w-4 h-4 mr-1" />
-                                تعديل
+                                Edit
                               </Link>
                             </Button>
                             <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700">
                               <Trash2 className="w-4 h-4 mr-1" />
-                              حذف
+                              Delete
                             </Button>
                           </div>
                         </td>

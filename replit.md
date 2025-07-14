@@ -7,6 +7,7 @@ This is a full-stack device warranty management system built with React, Express
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+Interface language: English (complete system conversion from Arabic to English requested January 2025)
 
 ## System Architecture
 

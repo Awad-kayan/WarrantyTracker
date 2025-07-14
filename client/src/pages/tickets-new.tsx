@@ -33,14 +33,14 @@ export default function TicketsNew() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/agent-tickets"] });
       toast({
-        title: "نجح",
-        description: "تم حذف التذكرة بنجاح",
+        title: "Success",
+        description: "Agent ticket deleted successfully",
       });
     },
     onError: () => {
       toast({
-        title: "خطأ",
-        description: "فشل في حذف التذكرة",
+        title: "Error",
+        description: "Failed to delete agent ticket",
         variant: "destructive",
       });
     },
@@ -65,7 +65,7 @@ export default function TicketsNew() {
   };
 
   const handleDeleteTicket = (id: number) => {
-    if (confirm("هل أنت متأكد من حذف هذه التذكرة؟")) {
+    if (confirm("Are you sure you want to delete this agent ticket?")) {
       deleteTicketMutation.mutate(id);
     }
   };
@@ -93,17 +93,17 @@ export default function TicketsNew() {
 
   const getStatusText = (ticket: any) => {
     if (ticket.responseDate) {
-      return "تم الرد";
+      return "Responded";
     }
     const sentDate = new Date(ticket.sentDate);
     const daysSince = Math.floor((Date.now() - sentDate.getTime()) / (1000 * 60 * 60 * 24));
     
     if (daysSince > 7) {
-      return "متأخر";
+      return "Overdue";
     } else if (daysSince > 3) {
-      return "قيد المتابعة";
+      return "Pending";
     } else {
-      return "مرسل";
+      return "Sent";
     }
   };
 
@@ -111,8 +111,8 @@ export default function TicketsNew() {
     return (
       <div className="flex items-center justify-center p-8">
         <div className="text-center">
-          <div className="text-red-500 mb-2">خطأ في تحميل البيانات</div>
-          <p className="text-gray-600">حدث خطأ أثناء تحميل قائمة التذاكر</p>
+          <div className="text-red-500 mb-2">Error loading data</div>
+          <p className="text-gray-600">An error occurred while loading the agent tickets</p>
         </div>
       </div>
     );
@@ -122,25 +122,25 @@ export default function TicketsNew() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">تذاكر الوكيل</h1>
-          <p className="text-gray-500">إدارة ومتابعة تذاكر الوكيل</p>
+          <h1 className="text-2xl font-semibold text-gray-900">Agent Tickets</h1>
+          <p className="text-gray-500">Manage and track agent tickets</p>
         </div>
         <Button onClick={() => setIsTicketModalOpen(true)}>
           <Plus className="w-4 h-4 mr-2" />
-          إنشاء تذكرة جديدة
+          Create New Ticket
         </Button>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>البحث والفلترة</CardTitle>
-          <CardDescription>ابحث عن التذاكر حسب الرقم أو الموديل أو العميل</CardDescription>
+          <CardTitle>Search and Filter</CardTitle>
+          <CardDescription>Search tickets by number, model, or customer</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="relative">
             <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
             <Input
-              placeholder="بحث في التذاكر..."
+              placeholder="Search in tickets..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10"
@@ -151,9 +151,9 @@ export default function TicketsNew() {
 
       <Card>
         <CardHeader>
-          <CardTitle>قائمة التذاكر</CardTitle>
+          <CardTitle>Tickets List</CardTitle>
           <CardDescription>
-            إجمالي التذاكر: {filteredTickets.length}
+            Total tickets: {filteredTickets.length}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -163,8 +163,8 @@ export default function TicketsNew() {
             </div>
           ) : filteredTickets.length === 0 ? (
             <div className="text-center py-8">
-              <div className="text-gray-500 mb-2">لا توجد تذاكر</div>
-              <p className="text-gray-400">لم يتم العثور على تذاكر تطابق معايير البحث</p>
+              <div className="text-gray-500 mb-2">No tickets found</div>
+              <p className="text-gray-400">No tickets match the search criteria</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -172,8 +172,8 @@ export default function TicketsNew() {
                 const ticketData = {
                   id: safeNumber(ticket.id),
                   ticketNumber: safeString(ticket.ticketNumber),
-                  deviceModel: safeString(ticket.device?.model || 'غير محدد'),
-                  customerName: safeString(ticket.device?.customer?.name || 'غير محدد'),
+                  deviceModel: safeString(ticket.device?.model || 'Not specified'),
+                  customerName: safeString(ticket.device?.customer?.name || 'Not specified'),
                   sentDate: ticket.sentDate ? new Date(ticket.sentDate) : new Date(),
                   responseDate: ticket.responseDate ? new Date(ticket.responseDate) : null,
                   notes: safeString(ticket.notes || ''),
@@ -188,7 +188,7 @@ export default function TicketsNew() {
                         </div>
                       </div>
                       <div>
-                        <div className="font-medium">تذكرة #{ticketData.ticketNumber}</div>
+                        <div className="font-medium">Ticket #{ticketData.ticketNumber}</div>
                         <div className="text-sm text-gray-600">
                           {ticketData.deviceModel} - {ticketData.customerName}
                         </div>
@@ -208,7 +208,7 @@ export default function TicketsNew() {
                         onClick={() => handleEditTicket(ticket)}
                       >
                         <Edit className="w-4 h-4 mr-1" />
-                        تعديل
+                        Edit
                       </Button>
                       <Button 
                         variant="outline" 
@@ -217,7 +217,7 @@ export default function TicketsNew() {
                         className="text-red-600 hover:text-red-700"
                       >
                         <Trash2 className="w-4 h-4 mr-1" />
-                        حذف
+                        Delete
                       </Button>
                     </div>
                   </div>

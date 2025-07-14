@@ -33,14 +33,14 @@ export default function DeliveriesNew() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/deliveries"] });
       toast({
-        title: "نجح",
-        description: "تم حذف سجل التسليم بنجاح",
+        title: "Success",
+        description: "Delivery record deleted successfully",
       });
     },
     onError: () => {
       toast({
-        title: "خطأ",
-        description: "فشل في حذف سجل التسليم",
+        title: "Error",
+        description: "Failed to delete delivery record",
         variant: "destructive",
       });
     },
@@ -65,7 +65,7 @@ export default function DeliveriesNew() {
   };
 
   const handleDeleteDelivery = (id: number) => {
-    if (confirm("هل أنت متأكد من حذف سجل التسليم؟")) {
+    if (confirm("Are you sure you want to delete this delivery record?")) {
       deleteDeliveryMutation.mutate(id);
     }
   };
@@ -79,8 +79,8 @@ export default function DeliveriesNew() {
     return (
       <div className="flex items-center justify-center p-8">
         <div className="text-center">
-          <div className="text-red-500 mb-2">خطأ في تحميل البيانات</div>
-          <p className="text-gray-600">حدث خطأ أثناء تحميل قائمة التسليمات</p>
+          <div className="text-red-500 mb-2">Error loading data</div>
+          <p className="text-gray-600">An error occurred while loading the deliveries</p>
         </div>
       </div>
     );
@@ -90,25 +90,25 @@ export default function DeliveriesNew() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">التسليمات</h1>
-          <p className="text-gray-500">تتبع التسليمات والتأكيدات</p>
+          <h1 className="text-2xl font-semibold text-gray-900">Deliveries</h1>
+          <p className="text-gray-500">Delivery tracking and confirmations</p>
         </div>
         <Button onClick={() => setIsDeliveryModalOpen(true)}>
           <Plus className="w-4 h-4 mr-2" />
-          إضافة تسليم جديد
+          Add New Delivery
         </Button>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>البحث والفلترة</CardTitle>
-          <CardDescription>ابحث عن التسليمات حسب الموديل أو العميل أو المُسلم</CardDescription>
+          <CardTitle>Search and Filter</CardTitle>
+          <CardDescription>Search deliveries by model, customer, or delivery person</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="relative">
             <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
             <Input
-              placeholder="بحث في التسليمات..."
+              placeholder="Search in deliveries..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10"
@@ -119,9 +119,9 @@ export default function DeliveriesNew() {
 
       <Card>
         <CardHeader>
-          <CardTitle>قائمة التسليمات</CardTitle>
+          <CardTitle>Deliveries List</CardTitle>
           <CardDescription>
-            إجمالي التسليمات: {filteredDeliveries.length}
+            Total deliveries: {filteredDeliveries.length}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -131,17 +131,17 @@ export default function DeliveriesNew() {
             </div>
           ) : filteredDeliveries.length === 0 ? (
             <div className="text-center py-8">
-              <div className="text-gray-500 mb-2">لا توجد تسليمات</div>
-              <p className="text-gray-400">لم يتم العثور على تسليمات تطابق معايير البحث</p>
+              <div className="text-gray-500 mb-2">No deliveries found</div>
+              <p className="text-gray-400">No deliveries match the search criteria</p>
             </div>
           ) : (
             <div className="space-y-4">
               {filteredDeliveries.map((delivery: any) => {
                 const deliveryData = {
                   id: safeNumber(delivery.id),
-                  deviceModel: safeString(delivery.device?.model || 'غير محدد'),
-                  customerName: safeString(delivery.device?.customer?.name || 'غير محدد'),
-                  deliveredBy: safeString(delivery.deliveredBy || 'غير محدد'),
+                  deviceModel: safeString(delivery.device?.model || 'Not specified'),
+                  customerName: safeString(delivery.device?.customer?.name || 'Not specified'),
+                  deliveredBy: safeString(delivery.deliveredBy || 'Not specified'),
                   deliveryDate: delivery.deliveryDate ? new Date(delivery.deliveryDate) : new Date(),
                   notes: safeString(delivery.notes || ''),
                   signatureData: delivery.signatureData || null,
@@ -158,7 +158,7 @@ export default function DeliveriesNew() {
                       <div>
                         <div className="font-medium">{deliveryData.deviceModel}</div>
                         <div className="text-sm text-gray-600">
-                          العميل: {deliveryData.customerName}
+                          Customer: {deliveryData.customerName}
                         </div>
                         <div className="text-xs text-gray-500 flex items-center mt-1">
                           <Calendar className="w-3 h-3 mr-1" />
@@ -166,18 +166,18 @@ export default function DeliveriesNew() {
                         </div>
                         <div className="text-xs text-gray-500 flex items-center">
                           <User className="w-3 h-3 mr-1" />
-                          سُلم بواسطة: {deliveryData.deliveredBy}
+                          Delivered by: {deliveryData.deliveredBy}
                         </div>
                       </div>
                     </div>
                     <div className="flex items-center space-x-2">
                       <Badge className="bg-green-100 text-green-800">
                         <CheckCircle className="w-3 h-3 mr-1" />
-                        تم التسليم
+                        Delivered
                       </Badge>
                       {deliveryData.signatureData && (
                         <Badge variant="outline">
-                          موقع
+                          Signed
                         </Badge>
                       )}
                       <Button 
@@ -186,7 +186,7 @@ export default function DeliveriesNew() {
                         onClick={() => handleEditDelivery(delivery)}
                       >
                         <Edit className="w-4 h-4 mr-1" />
-                        تعديل
+                        Edit
                       </Button>
                       <Button 
                         variant="outline" 
@@ -195,7 +195,7 @@ export default function DeliveriesNew() {
                         className="text-red-600 hover:text-red-700"
                       >
                         <Trash2 className="w-4 h-4 mr-1" />
-                        حذف
+                        Delete
                       </Button>
                     </div>
                   </div>
