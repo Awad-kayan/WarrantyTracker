@@ -13,6 +13,7 @@ import DeviceDetailsNew from "@/pages/device-details-new";
 import DeviceDetails from "@/pages/device-details";
 import DeviceEdit from "@/pages/device-edit";
 import Customers from "@/pages/customers";
+import CustomerEdit from "@/pages/customer-edit";
 import Tickets from "@/pages/tickets";
 import TicketsNew from "@/pages/tickets-new";
 import Deliveries from "@/pages/deliveries";
@@ -59,6 +60,7 @@ function Router() {
         <Route path="/devices/:id" component={DeviceDetailsNew} />
         <Route path="/devices/:id/edit" component={DeviceEdit} />
         <Route path="/customers" component={Customers} />
+        <Route path="/customers/edit/:id" component={CustomerEdit} />
         <Route path="/tickets" component={TicketsNew} />
         <Route path="/deliveries" component={DeliveriesNew} />
         <Route path="/reports" component={Reports} />

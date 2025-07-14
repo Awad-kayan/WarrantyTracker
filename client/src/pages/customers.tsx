@@ -1,17 +1,70 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search, Plus, Edit, Trash2, Phone, Mail, Building } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { useLocation } from "wouter";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { isUnauthorizedError } from "@/lib/auth-utils";
 
 export default function Customers() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: customers = [], isLoading } = useQuery({
     queryKey: ["/api/customers", searchTerm],
   });
+
+  // Delete customer mutation
+  const deleteCustomerMutation = useMutation({
+    mutationFn: async (customerId: number) => {
+      await apiRequest(`/api/customers/${customerId}`, {
+        method: "DELETE",
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
+      toast({
+        title: "Customer deleted",
+        description: "The customer has been successfully deleted.",
+      });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to delete customer. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Handle edit customer
+  const handleEdit = (customerId: number) => {
+    setLocation(`/customers/edit/${customerId}`);
+  };
+
+  // Handle delete customer
+  const handleDelete = (customerId: number, customerName: string) => {
+    if (window.confirm(`Are you sure you want to delete customer "${customerName}"? This action cannot be undone.`)) {
+      deleteCustomerMutation.mutate(customerId);
+    }
+  };
 
   const filteredCustomers = customers.filter((customer: any) => {
     return !searchTerm || 
@@ -69,10 +122,21 @@ export default function Customers() {
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-lg">{customer.name}</CardTitle>
                   <div className="flex space-x-1">
-                    <Button variant="ghost" size="sm">
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => handleEdit(customer.id)}
+                      title="Edit customer"
+                    >
                       <Edit className="w-4 h-4" />
                     </Button>
-                    <Button variant="ghost" size="sm">
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => handleDelete(customer.id, customer.name)}
+                      disabled={deleteCustomerMutation.isPending}
+                      title="Delete customer"
+                    >
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>
