@@ -112,6 +112,7 @@ function DashboardContent() {
       word.charAt(0).toUpperCase() + word.slice(1)
     ).join(' ');
     
+    console.log('Dashboard click:', { status, statusLabel, url: `/devices?status=${encodeURIComponent(statusLabel)}` });
     setLocation(`/devices?status=${encodeURIComponent(statusLabel)}`);
   };
 

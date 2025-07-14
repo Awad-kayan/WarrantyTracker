@@ -35,6 +35,8 @@ export default function DevicesNew() {
     const statusParam = urlParams.get('status');
     const filterParam = urlParams.get('filter');
     
+    console.log('URL params:', { statusParam, filterParam, location });
+    
     if (statusParam) {
       // Convert from display format back to database format
       const statusMap: { [key: string]: string } = {
@@ -48,11 +50,13 @@ export default function DevicesNew() {
       };
       
       const dbStatus = statusMap[statusParam] || statusParam;
+      console.log('Setting status filter:', statusParam, '->', dbStatus);
       setFilters(prev => ({ ...prev, status: dbStatus }));
     }
     
     // Handle delayed filter
     if (filterParam === 'delayed') {
+      console.log('Setting delayed filter');
       setFilters(prev => ({ ...prev, delayed: true }));
     }
   }, [location]);

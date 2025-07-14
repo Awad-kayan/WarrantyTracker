@@ -52,7 +52,13 @@ export function AdvancedFilters({ onFiltersChange, isLoading, initialFilters }: 
   // Update filters when initialFilters changes
   useEffect(() => {
     if (initialFilters) {
-      setFilters(initialFilters);
+      console.log('AdvancedFilters: initialFilters updated', initialFilters);
+      // Convert empty status to "all" for the Select component
+      const convertedFilters = {
+        ...initialFilters,
+        status: initialFilters.status === "" ? "all" : initialFilters.status
+      };
+      setFilters(convertedFilters);
     }
   }, [initialFilters]);
 
@@ -74,7 +80,15 @@ export function AdvancedFilters({ onFiltersChange, isLoading, initialFilters }: 
   const handleFilterChange = (key: keyof DeviceFilters, value: any) => {
     const newFilters = { ...filters, [key]: value };
     setFilters(newFilters);
-    onFiltersChange(newFilters);
+    
+    // Convert "all" status back to empty string for the parent component
+    const filtersForParent = {
+      ...newFilters,
+      status: newFilters.status === "all" ? "" : newFilters.status
+    };
+    
+    console.log('AdvancedFilters: sending filters to parent', filtersForParent);
+    onFiltersChange(filtersForParent);
   };
 
   const handleDateRangeChange = (type: 'start' | 'end', date: Date | undefined) => {
@@ -94,7 +108,14 @@ export function AdvancedFilters({ onFiltersChange, isLoading, initialFilters }: 
       },
     };
     setFilters(clearedFilters);
-    onFiltersChange(clearedFilters);
+    
+    // Convert "all" status back to empty string for the parent component
+    const filtersForParent = {
+      ...clearedFilters,
+      status: ""
+    };
+    
+    onFiltersChange(filtersForParent);
   };
 
   const statusOptions = [
