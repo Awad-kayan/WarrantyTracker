@@ -147,16 +147,25 @@ export default function DeliveriesNew() {
                   signatureData: delivery.signatureData || null,
                 };
 
+                const isStatusDelivery = delivery.id === 0; // Status-based delivery
+                
                 return (
                   <div key={deliveryData.id} className="flex items-center justify-between p-4 border rounded-lg">
                     <div className="flex items-center space-x-4">
                       <div className="flex-shrink-0">
-                        <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                          <Truck className="w-5 h-5 text-green-600" />
+                        <div className={`w-10 h-10 ${isStatusDelivery ? 'bg-orange-100' : 'bg-green-100'} rounded-full flex items-center justify-center`}>
+                          <Truck className={`w-5 h-5 ${isStatusDelivery ? 'text-orange-600' : 'text-green-600'}`} />
                         </div>
                       </div>
                       <div>
-                        <div className="font-medium">{deliveryData.deviceModel}</div>
+                        <div className="flex items-center space-x-2">
+                          <div className="font-medium">{deliveryData.deviceModel}</div>
+                          {isStatusDelivery && (
+                            <Badge variant="secondary" className="bg-orange-100 text-orange-800">
+                              Status Update
+                            </Badge>
+                          )}
+                        </div>
                         <div className="text-sm text-gray-600">
                           Customer: {deliveryData.customerName}
                         </div>
@@ -180,23 +189,27 @@ export default function DeliveriesNew() {
                           Signed
                         </Badge>
                       )}
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        onClick={() => handleEditDelivery(delivery)}
-                      >
-                        <Edit className="w-4 h-4 mr-1" />
-                        Edit
-                      </Button>
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        onClick={() => handleDeleteDelivery(deliveryData.id)}
-                        className="text-red-600 hover:text-red-700"
-                      >
-                        <Trash2 className="w-4 h-4 mr-1" />
-                        Delete
-                      </Button>
+                      {!isStatusDelivery && (
+                        <>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => handleEditDelivery(delivery)}
+                          >
+                            <Edit className="w-4 h-4 mr-1" />
+                            Edit
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => handleDeleteDelivery(deliveryData.id)}
+                            className="text-red-600 hover:text-red-700"
+                          >
+                            <Trash2 className="w-4 h-4 mr-1" />
+                            Delete
+                          </Button>
+                        </>
+                      )}
                     </div>
                   </div>
                 );

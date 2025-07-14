@@ -463,7 +463,8 @@ export class DatabaseStorage implements IStorage {
 
   // Delivery operations
   async getDeliveries(deviceId?: number): Promise<(Delivery & { createdBy: User; device: Device & { customer: Customer } })[]> {
-    const query = db
+    // Get formal delivery records
+    const deliveryQuery = db
       .select()
       .from(deliveries)
       .leftJoin(users, eq(deliveries.createdById, users.id))
@@ -471,12 +472,12 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(customers, eq(devices.customerId, customers.id));
 
     if (deviceId) {
-      query.where(eq(deliveries.deviceId, deviceId));
+      deliveryQuery.where(eq(deliveries.deviceId, deviceId));
     }
 
-    const results = await query.orderBy(desc(deliveries.createdAt));
+    const deliveryResults = await deliveryQuery.orderBy(desc(deliveries.createdAt));
     
-    return results.map(row => ({
+    const formalDeliveries = deliveryResults.map(row => ({
       ...row.deliveries,
       createdBy: row.users!,
       device: {
@@ -484,6 +485,63 @@ export class DatabaseStorage implements IStorage {
         customer: row.customers!,
       },
     }));
+
+    // Get devices with "delivered_to_customer" status that don't have formal delivery records
+    const devicesQuery = db
+      .select()
+      .from(devices)
+      .leftJoin(customers, eq(devices.customerId, customers.id))
+      .where(eq(devices.status, "delivered_to_customer"));
+
+    if (deviceId) {
+      devicesQuery.where(eq(devices.id, deviceId));
+    }
+
+    const deviceResults = await devicesQuery.orderBy(desc(devices.updatedAt));
+    
+    // Filter out devices that already have formal delivery records
+    const existingDeliveryDeviceIds = formalDeliveries.map(d => d.deviceId);
+    const deliveredDevices = deviceResults
+      .filter(row => !existingDeliveryDeviceIds.includes(row.devices!.id))
+      .map(row => ({
+        id: 0, // Pseudo ID for status-based deliveries
+        deviceId: row.devices!.id,
+        createdById: "system",
+        recipientName: row.customers!.name,
+        recipientPhone: row.customers!.phone || "",
+        deliveryAddress: row.customers!.address || "",
+        deliveryDate: row.devices!.updatedAt,
+        deliveredDate: row.devices!.updatedAt,
+        deliveredBy: "System Status Update",
+        signature: null,
+        notes: `Device marked as delivered via status update`,
+        createdAt: row.devices!.updatedAt,
+        updatedAt: row.devices!.updatedAt,
+        createdBy: {
+          id: "system",
+          email: "system@example.com",
+          firstName: "System",
+          lastName: "Update",
+          role: "system",
+          profileImageUrl: null,
+          password: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        device: {
+          ...row.devices!,
+          customer: row.customers!,
+        },
+      }));
+
+    // Combine formal deliveries and status-based deliveries
+    const allDeliveries = [...formalDeliveries, ...deliveredDevices];
+    
+    // Sort by most recent first
+    return allDeliveries.sort((a, b) => 
+      new Date(b.deliveredDate || b.createdAt).getTime() - 
+      new Date(a.deliveredDate || a.createdAt).getTime()
+    );
   }
 
   async getDelivery(id: number): Promise<Delivery | undefined> {
