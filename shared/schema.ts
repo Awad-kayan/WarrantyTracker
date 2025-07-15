@@ -96,6 +96,7 @@ export const devices = pgTable("devices", {
   receivedDate: timestamp("received_date").notNull(),
   statusHistory: jsonb("status_history").default([]).notNull(),
   assignedTechnicianId: varchar("assigned_technician_id").references(() => users.id),
+  replacementIssued: boolean("replacement_issued").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => [

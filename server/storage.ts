@@ -101,6 +101,7 @@ export interface IStorage {
   getRecentActivity(): Promise<any[]>;
   getStatusCounts(): Promise<{ status: string; count: number; description: string }[]>;
   getDelayedDevicesCount(): Promise<number>;
+  getReplacementIssuedDevicesCount(): Promise<number>;
   getTopReturnedModels(): Promise<{ model: string; brand: string; count: number }[]>;
   
   // Vendor performance operations
@@ -953,6 +954,21 @@ export class DatabaseStorage implements IStorage {
     }
 
     return delayedCount;
+  }
+
+  async getReplacementIssuedDevicesCount(): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(devices)
+      .where(
+        and(
+          eq(devices.replacementIssued, true),
+          ne(devices.status, 'delivered_to_customer'),
+          ne(devices.status, 'archived')
+        )
+      );
+    
+    return result[0].count;
   }
 
   async getTopReturnedModels(): Promise<{ model: string; brand: string; count: number }[]> {

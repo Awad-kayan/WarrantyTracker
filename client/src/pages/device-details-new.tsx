@@ -221,6 +221,43 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
     },
   });
 
+  // Toggle replacement issued mutation
+  const toggleReplacementMutation = useMutation({
+    mutationFn: async (replacementIssued: boolean) => {
+      await apiRequest(`/api/devices/${params.id}/replacement-issued`, {
+        method: 'PUT',
+        body: JSON.stringify({ replacementIssued }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/devices', params.id] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/replacement-issued-count'] });
+      toast({
+        title: "Updated",
+        description: "Replacement issued status has been updated",
+      });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "An error occurred while updating replacement status",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Loading states
   if (authLoading || deviceLoading) {
     return (
@@ -347,6 +384,22 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
                     <p className="text-sm text-gray-900">
                       {format(safeDate(device.receivedDate), "dd/MM/yyyy")}
                     </p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-500">Replacement Issued</label>
+                    <div className="flex items-center gap-2">
+                      <Badge variant={device.replacementIssued ? 'default' : 'secondary'}>
+                        {device.replacementIssued ? 'Yes' : 'No'}
+                      </Badge>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => toggleReplacementMutation.mutate(!device.replacementIssued)}
+                        disabled={toggleReplacementMutation.isPending}
+                      >
+                        {toggleReplacementMutation.isPending ? 'Updating...' : 'Toggle'}
+                      </Button>
+                    </div>
                   </div>
                 </div>
                 <Separator />

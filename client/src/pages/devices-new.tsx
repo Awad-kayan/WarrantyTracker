@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/status-badge";
 import { AdvancedFilters, type DeviceFilters } from "@/components/advanced-filters";
 import { exportDevicesCSV } from "@/lib/exports";
@@ -24,7 +25,8 @@ export default function DevicesNew() {
     serialNumber: "",
     customerName: "",
     dateRange: { start: null, end: null },
-    delayed: false
+    delayed: false,
+    replacementIssued: false
   });
   const [deviceModalOpen, setDeviceModalOpen] = useState(false);
   const [deliveryConfirmationModalOpen, setDeliveryConfirmationModalOpen] = useState(false);
@@ -78,10 +80,16 @@ export default function DevicesNew() {
       setFilters(prev => ({ ...prev, delayed: true }));
     }
     
+    // Handle replacement issued filter
+    if (filterParam === 'replacement-issued') {
+      console.log('Setting replacement issued filter');
+      setFilters(prev => ({ ...prev, replacementIssued: true }));
+    }
+    
     // Reset filters if no parameters
     if (!statusParam && !filterParam) {
       console.log('No query parameters, resetting filters');
-      setFilters(prev => ({ ...prev, status: "", delayed: false }));
+      setFilters(prev => ({ ...prev, status: "", delayed: false, replacementIssued: false }));
     }
   }, [location]);
   
@@ -210,6 +218,14 @@ export default function DevicesNew() {
       }
     }
 
+    // Apply replacement issued filter
+    if (filters.replacementIssued) {
+      // Only show devices that have a replacement issued
+      if (!device.replacementIssued) {
+        return false;
+      }
+    }
+
     return true;
   });
 
@@ -298,6 +314,7 @@ export default function DevicesNew() {
                     <th className="text-left p-4 font-medium">Customer</th>
                     <th className="text-left p-4 font-medium">Vendor</th>
                     <th className="text-left p-4 font-medium">Status</th>
+                    <th className="text-left p-4 font-medium">Replacement</th>
                     <th className="text-left p-4 font-medium">Created Date</th>
                     <th className="text-left p-4 font-medium">Actions</th>
                   </tr>
@@ -323,6 +340,11 @@ export default function DevicesNew() {
                         <td className="p-4 text-sm text-gray-600">{deviceData.vendorName}</td>
                         <td className="p-4">
                           <StatusBadge status={deviceData.status} />
+                        </td>
+                        <td className="p-4">
+                          <Badge variant={device.replacementIssued ? 'default' : 'secondary'} className="text-xs">
+                            {device.replacementIssued ? 'Yes' : 'No'}
+                          </Badge>
                         </td>
                         <td className="p-4 text-sm text-gray-500">
                           {formatDistanceToNow(deviceData.createdAt, { addSuffix: true })}

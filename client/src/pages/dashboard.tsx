@@ -26,7 +26,8 @@ import {
   BarChart3,
   Database,
   Clock,
-  AlertTriangle
+  AlertTriangle,
+  Package
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
@@ -112,6 +113,10 @@ function DashboardContent() {
     queryKey: ["/api/dashboard/delayed-devices-count"],
   });
 
+  const { data: replacementIssuedData, isLoading: isLoadingReplacement } = useQuery({
+    queryKey: ["/api/dashboard/replacement-issued-count"],
+  });
+
   const handleStatusClick = (status: string) => {
     // Convert status to proper format for URL
     const statusLabel = status.split('_').map((word: string) => 
@@ -124,6 +129,10 @@ function DashboardContent() {
 
   const handleDelayedDevicesClick = () => {
     setLocation('/devices?filter=delayed');
+  };
+
+  const handleReplacementIssuedClick = () => {
+    setLocation('/devices?filter=replacement-issued');
   };
 
   // Quick Actions handlers
@@ -203,35 +212,68 @@ function DashboardContent() {
         })}
       </div>
 
-      {/* Delayed Devices Alert Card */}
-      <Card 
-        className="border-orange-200 bg-orange-50 cursor-pointer hover:bg-orange-100 transition-colors duration-200"
-        onClick={handleDelayedDevicesClick}
-      >
-        <CardContent className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-orange-100 text-orange-600">
-              <AlertTriangle className="w-5 h-5" />
+      {/* Alert Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Delayed Devices Alert Card */}
+        <Card 
+          className="border-orange-200 bg-orange-50 cursor-pointer hover:bg-orange-100 transition-colors duration-200"
+          onClick={handleDelayedDevicesClick}
+        >
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-orange-100 text-orange-600">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <span className="text-2xl font-semibold text-orange-900">
+                {isLoadingDelayed ? (
+                  <span className="animate-pulse">...</span>
+                ) : (
+                  delayedDevicesData?.count || 0
+                )}
+              </span>
             </div>
-            <span className="text-2xl font-semibold text-orange-900">
-              {isLoadingDelayed ? (
-                <span className="animate-pulse">...</span>
-              ) : (
-                delayedDevicesData?.count || 0
-              )}
-            </span>
-          </div>
-          <h3 className="text-sm font-medium text-orange-800 mb-1">
-            Delayed Devices
-          </h3>
-          <p className="text-xs text-orange-600">
-            Devices pending update for over 10 business days
-          </p>
-          <div className="mt-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-            <p className="text-xs text-orange-700">Click to view delayed devices</p>
-          </div>
-        </CardContent>
-      </Card>
+            <h3 className="text-sm font-medium text-orange-800 mb-1">
+              Delayed Devices
+            </h3>
+            <p className="text-xs text-orange-600">
+              Devices pending update for over 10 business days
+            </p>
+            <div className="mt-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+              <p className="text-xs text-orange-700">Click to view delayed devices</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Replacement Issued Devices Card */}
+        <Card 
+          className="border-purple-200 bg-purple-50 cursor-pointer hover:bg-purple-100 transition-colors duration-200"
+          onClick={handleReplacementIssuedClick}
+        >
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-purple-100 text-purple-600">
+                <Package className="w-5 h-5" />
+              </div>
+              <span className="text-2xl font-semibold text-purple-900">
+                {isLoadingReplacement ? (
+                  <span className="animate-pulse">...</span>
+                ) : (
+                  replacementIssuedData?.count || 0
+                )}
+              </span>
+            </div>
+            <h3 className="text-sm font-medium text-purple-800 mb-1">
+              Replacement Issued
+            </h3>
+            <p className="text-xs text-purple-600">
+              Devices with replacement issued to customer
+            </p>
+            <div className="mt-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+              <p className="text-xs text-purple-700">Click to view replacement devices</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Main Content Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

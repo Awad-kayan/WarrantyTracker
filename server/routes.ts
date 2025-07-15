@@ -610,6 +610,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put("/api/devices/:id/replacement-issued", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { replacementIssued } = req.body;
+      
+      // Role-based access control
+      if (req.user.role === 'support') {
+        return res.status(403).json({ message: "Support users cannot modify device replacement status" });
+      }
+      
+      if (req.user.role === 'technician') {
+        // Technicians can only update devices assigned to them
+        const device = await storage.getDevice(id, req.user.id, req.user.role);
+        if (!device) {
+          return res.status(404).json({ message: "Device not found or not assigned to you" });
+        }
+      }
+      
+      const device = await storage.updateDevice(id, { replacementIssued: Boolean(replacementIssued) });
+      res.json(device);
+    } catch (error) {
+      console.error("Error updating device replacement status:", error);
+      res.status(500).json({ message: "Failed to update device replacement status" });
+    }
+  });
+
   app.put("/api/devices/:id/status", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
@@ -1047,6 +1073,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching delayed devices count:", error);
       res.status(500).json({ message: "Failed to fetch delayed devices count" });
+    }
+  });
+
+  app.get("/api/dashboard/replacement-issued-count", isAuthenticated, async (req, res) => {
+    try {
+      const count = await storage.getReplacementIssuedDevicesCount();
+      res.json({ count });
+    } catch (error) {
+      console.error("Error fetching replacement issued devices count:", error);
+      res.status(500).json({ message: "Failed to fetch replacement issued devices count" });
     }
   });
 
