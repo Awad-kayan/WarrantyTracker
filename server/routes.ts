@@ -2172,6 +2172,400 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Predictive Analytics endpoints
+  app.get('/api/analytics/insights', isAuthenticated, async (req, res) => {
+    try {
+      const { predictiveAnalyticsEngine } = await import('./analytics/predictiveAnalytics');
+      const insights = await predictiveAnalyticsEngine.getInsights();
+      res.json(insights);
+    } catch (error) {
+      console.error('Error getting predictive insights:', error);
+      res.status(500).json({ message: 'Failed to get predictive insights' });
+    }
+  });
+
+  app.get('/api/analytics/period-comparison', isAuthenticated, async (req, res) => {
+    try {
+      const { predictiveAnalyticsEngine } = await import('./analytics/predictiveAnalytics');
+      const comparisons = await predictiveAnalyticsEngine.getDashboardComparisons();
+      res.json(comparisons);
+    } catch (error) {
+      console.error('Error getting period comparisons:', error);
+      res.status(500).json({ message: 'Failed to get period comparisons' });
+    }
+  });
+
+  app.get('/api/analytics/failure-patterns', isAuthenticated, async (req, res) => {
+    try {
+      const { predictiveAnalyticsEngine } = await import('./analytics/predictiveAnalytics');
+      const patterns = await predictiveAnalyticsEngine.getFailurePatterns();
+      res.json(patterns);
+    } catch (error) {
+      console.error('Error getting failure patterns:', error);
+      res.status(500).json({ message: 'Failed to get failure patterns' });
+    }
+  });
+
+  app.get('/api/analytics/seasonal-trends', isAuthenticated, async (req, res) => {
+    try {
+      const { predictiveAnalyticsEngine } = await import('./analytics/predictiveAnalytics');
+      const trends = await predictiveAnalyticsEngine.getSeasonalTrends();
+      res.json(trends);
+    } catch (error) {
+      console.error('Error getting seasonal trends:', error);
+      res.status(500).json({ message: 'Failed to get seasonal trends' });
+    }
+  });
+
+  app.post('/api/analytics/run-analysis', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { predictiveAnalyticsEngine } = await import('./analytics/predictiveAnalytics');
+      await predictiveAnalyticsEngine.runFullAnalysis();
+      res.json({ message: 'Analysis completed successfully' });
+    } catch (error) {
+      console.error('Error running analysis:', error);
+      res.status(500).json({ message: 'Failed to run analysis' });
+    }
+  });
+
+  // Multi-tenant endpoints
+  app.get('/api/tenants', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { tenantManager } = await import('./multiTenant/tenantManager');
+      const tenants = await tenantManager.listTenants();
+      res.json(tenants);
+    } catch (error) {
+      console.error('Error listing tenants:', error);
+      res.status(500).json({ message: 'Failed to list tenants' });
+    }
+  });
+
+  app.post('/api/tenants', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { tenantManager } = await import('./multiTenant/tenantManager');
+      const tenant = await tenantManager.createTenant(req.body);
+      res.json(tenant);
+    } catch (error) {
+      console.error('Error creating tenant:', error);
+      res.status(500).json({ message: 'Failed to create tenant' });
+    }
+  });
+
+  app.get('/api/tenants/:tenantId', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { tenantManager } = await import('./multiTenant/tenantManager');
+      const tenant = await tenantManager.getTenant(req.params.tenantId);
+      if (!tenant) {
+        return res.status(404).json({ message: 'Tenant not found' });
+      }
+      res.json(tenant);
+    } catch (error) {
+      console.error('Error getting tenant:', error);
+      res.status(500).json({ message: 'Failed to get tenant' });
+    }
+  });
+
+  app.put('/api/tenants/:tenantId', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { tenantManager } = await import('./multiTenant/tenantManager');
+      const tenant = await tenantManager.updateTenant(req.params.tenantId, req.body);
+      res.json(tenant);
+    } catch (error) {
+      console.error('Error updating tenant:', error);
+      res.status(500).json({ message: 'Failed to update tenant' });
+    }
+  });
+
+  app.delete('/api/tenants/:tenantId', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { tenantManager } = await import('./multiTenant/tenantManager');
+      await tenantManager.deleteTenant(req.params.tenantId);
+      res.json({ message: 'Tenant deleted successfully' });
+    } catch (error) {
+      console.error('Error deleting tenant:', error);
+      res.status(500).json({ message: 'Failed to delete tenant' });
+    }
+  });
+
+  app.get('/api/tenants/:tenantId/usage', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { tenantManager } = await import('./multiTenant/tenantManager');
+      const usage = await tenantManager.getTenantUsage(req.params.tenantId);
+      res.json(usage);
+    } catch (error) {
+      console.error('Error getting tenant usage:', error);
+      res.status(500).json({ message: 'Failed to get tenant usage' });
+    }
+  });
+
+  app.get('/api/tenants/:tenantId/billing', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { tenantManager } = await import('./multiTenant/tenantManager');
+      const billing = await tenantManager.getTenantBilling(req.params.tenantId);
+      res.json(billing);
+    } catch (error) {
+      console.error('Error getting tenant billing:', error);
+      res.status(500).json({ message: 'Failed to get tenant billing' });
+    }
+  });
+
+  app.get('/api/tenants/stats', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { tenantManager } = await import('./multiTenant/tenantManager');
+      const stats = await tenantManager.getTenantStats();
+      res.json(stats);
+    } catch (error) {
+      console.error('Error getting tenant stats:', error);
+      res.status(500).json({ message: 'Failed to get tenant stats' });
+    }
+  });
+
+  // Custom Report Builder endpoints
+  app.get('/api/reports/custom', isAuthenticated, async (req: any, res) => {
+    try {
+      const { customReportBuilder } = await import('./reports/customReportBuilder');
+      const userId = req.user?.id;
+      const reports = await customReportBuilder.listReports(userId);
+      res.json(reports);
+    } catch (error) {
+      console.error('Error listing custom reports:', error);
+      res.status(500).json({ message: 'Failed to list custom reports' });
+    }
+  });
+
+  app.post('/api/reports/custom', isAuthenticated, async (req: any, res) => {
+    try {
+      const { customReportBuilder } = await import('./reports/customReportBuilder');
+      const userId = req.user?.id || 'mock-user-id';
+      const report = await customReportBuilder.createReport(userId, req.body);
+      res.json(report);
+    } catch (error) {
+      console.error('Error creating custom report:', error);
+      res.status(500).json({ message: 'Failed to create custom report' });
+    }
+  });
+
+  app.get('/api/reports/custom/:reportId', isAuthenticated, async (req, res) => {
+    try {
+      const { customReportBuilder } = await import('./reports/customReportBuilder');
+      const report = await customReportBuilder.getReport(req.params.reportId);
+      if (!report) {
+        return res.status(404).json({ message: 'Report not found' });
+      }
+      res.json(report);
+    } catch (error) {
+      console.error('Error getting custom report:', error);
+      res.status(500).json({ message: 'Failed to get custom report' });
+    }
+  });
+
+  app.put('/api/reports/custom/:reportId', isAuthenticated, async (req, res) => {
+    try {
+      const { customReportBuilder } = await import('./reports/customReportBuilder');
+      const report = await customReportBuilder.updateReport(req.params.reportId, req.body);
+      res.json(report);
+    } catch (error) {
+      console.error('Error updating custom report:', error);
+      res.status(500).json({ message: 'Failed to update custom report' });
+    }
+  });
+
+  app.delete('/api/reports/custom/:reportId', isAuthenticated, async (req, res) => {
+    try {
+      const { customReportBuilder } = await import('./reports/customReportBuilder');
+      await customReportBuilder.deleteReport(req.params.reportId);
+      res.json({ message: 'Report deleted successfully' });
+    } catch (error) {
+      console.error('Error deleting custom report:', error);
+      res.status(500).json({ message: 'Failed to delete custom report' });
+    }
+  });
+
+  app.post('/api/reports/custom/:reportId/execute', isAuthenticated, async (req, res) => {
+    try {
+      const { customReportBuilder } = await import('./reports/customReportBuilder');
+      const result = await customReportBuilder.executeReport(req.params.reportId, req.body.additionalFilters);
+      res.json(result);
+    } catch (error) {
+      console.error('Error executing custom report:', error);
+      res.status(500).json({ message: 'Failed to execute custom report' });
+    }
+  });
+
+  app.post('/api/reports/custom/:reportId/export', isAuthenticated, async (req, res) => {
+    try {
+      const { customReportBuilder } = await import('./reports/customReportBuilder');
+      const filePath = await customReportBuilder.exportReport(req.params.reportId, req.body.options, req.body.additionalFilters);
+      res.download(filePath);
+    } catch (error) {
+      console.error('Error exporting custom report:', error);
+      res.status(500).json({ message: 'Failed to export custom report' });
+    }
+  });
+
+  app.get('/api/reports/custom/fields/:dataSource', isAuthenticated, async (req, res) => {
+    try {
+      const { customReportBuilder } = await import('./reports/customReportBuilder');
+      const fields = await customReportBuilder.getAvailableFields(req.params.dataSource);
+      res.json(fields);
+    } catch (error) {
+      console.error('Error getting available fields:', error);
+      res.status(500).json({ message: 'Failed to get available fields' });
+    }
+  });
+
+  // Database partitioning endpoints
+  app.get('/api/database/partitions', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { databasePartitioning } = await import('./database/partitioning');
+      const configs = databasePartitioning.getAllPartitionConfigs();
+      res.json(configs);
+    } catch (error) {
+      console.error('Error getting partition configs:', error);
+      res.status(500).json({ message: 'Failed to get partition configs' });
+    }
+  });
+
+  app.get('/api/database/partitions/:tableName/stats', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { databasePartitioning } = await import('./database/partitioning');
+      const stats = await databasePartitioning.getPartitionStatistics(req.params.tableName);
+      res.json(stats);
+    } catch (error) {
+      console.error('Error getting partition stats:', error);
+      res.status(500).json({ message: 'Failed to get partition stats' });
+    }
+  });
+
+  app.post('/api/database/partitions/:tableName/create', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { databasePartitioning } = await import('./database/partitioning');
+      await databasePartitioning.createPartitionedTable(req.params.tableName);
+      res.json({ message: 'Partitioned table created successfully' });
+    } catch (error) {
+      console.error('Error creating partitioned table:', error);
+      res.status(500).json({ message: 'Failed to create partitioned table' });
+    }
+  });
+
+  app.post('/api/database/partitions/maintenance', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { databasePartitioning } = await import('./database/partitioning');
+      await databasePartitioning.performPartitionMaintenance();
+      res.json({ message: 'Partition maintenance completed successfully' });
+    } catch (error) {
+      console.error('Error performing partition maintenance:', error);
+      res.status(500).json({ message: 'Failed to perform partition maintenance' });
+    }
+  });
+
+  app.put('/api/database/partitions/:tableName/config', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { databasePartitioning } = await import('./database/partitioning');
+      databasePartitioning.updatePartitionConfig(req.params.tableName, req.body);
+      res.json({ message: 'Partition configuration updated successfully' });
+    } catch (error) {
+      console.error('Error updating partition config:', error);
+      res.status(500).json({ message: 'Failed to update partition config' });
+    }
+  });
+
+  // Database backup endpoints
+  app.get('/api/database/backups', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { databaseBackup } = await import('./database/backup');
+      const backups = await databaseBackup.listBackups();
+      res.json(backups);
+    } catch (error) {
+      console.error('Error listing backups:', error);
+      res.status(500).json({ message: 'Failed to list backups' });
+    }
+  });
+
+  app.post('/api/database/backups', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { databaseBackup } = await import('./database/backup');
+      const { configName, ...customConfig } = req.body;
+      const backupId = await databaseBackup.createBackup(configName, customConfig);
+      res.json({ backupId });
+    } catch (error) {
+      console.error('Error creating backup:', error);
+      res.status(500).json({ message: 'Failed to create backup' });
+    }
+  });
+
+  app.get('/api/database/backups/:backupId', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { databaseBackup } = await import('./database/backup');
+      const backup = await databaseBackup.getBackupStatus(req.params.backupId);
+      if (!backup) {
+        return res.status(404).json({ message: 'Backup not found' });
+      }
+      res.json(backup);
+    } catch (error) {
+      console.error('Error getting backup status:', error);
+      res.status(500).json({ message: 'Failed to get backup status' });
+    }
+  });
+
+  app.post('/api/database/backups/:backupId/restore', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { databaseBackup } = await import('./database/backup');
+      await databaseBackup.restoreBackup({
+        backupId: req.params.backupId,
+        ...req.body
+      });
+      res.json({ message: 'Backup restored successfully' });
+    } catch (error) {
+      console.error('Error restoring backup:', error);
+      res.status(500).json({ message: 'Failed to restore backup' });
+    }
+  });
+
+  app.get('/api/database/backups/stats', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { databaseBackup } = await import('./database/backup');
+      const stats = await databaseBackup.getBackupStatistics();
+      res.json(stats);
+    } catch (error) {
+      console.error('Error getting backup stats:', error);
+      res.status(500).json({ message: 'Failed to get backup stats' });
+    }
+  });
+
+  app.get('/api/database/backups/configs', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { databaseBackup } = await import('./database/backup');
+      const configs = databaseBackup.listBackupConfigs();
+      res.json(configs);
+    } catch (error) {
+      console.error('Error getting backup configs:', error);
+      res.status(500).json({ message: 'Failed to get backup configs' });
+    }
+  });
+
+  app.post('/api/database/backups/test', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { databaseBackup } = await import('./database/backup');
+      const testResult = await databaseBackup.testBackupRestore();
+      res.json(testResult);
+    } catch (error) {
+      console.error('Error testing backup/restore:', error);
+      res.status(500).json({ message: 'Failed to test backup/restore' });
+    }
+  });
+
+  app.get('/api/database/space', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { databaseBackup } = await import('./database/backup');
+      const space = await databaseBackup.getAvailableSpace();
+      res.json(space);
+    } catch (error) {
+      console.error('Error getting available space:', error);
+      res.status(500).json({ message: 'Failed to get available space' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
