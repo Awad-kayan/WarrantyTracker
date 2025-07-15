@@ -425,7 +425,12 @@ function DashboardContent() {
                       </div>
                     );
                   })}
-                  <Button variant="link" size="sm" className="mt-4">
+                  <Button 
+                    variant="link" 
+                    size="sm" 
+                    className="mt-4"
+                    onClick={() => setLocation('/activity')}
+                  >
                     View All Activity
                   </Button>
                 </div>

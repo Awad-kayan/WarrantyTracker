@@ -32,6 +32,7 @@ import Notifications from "@/pages/notifications";
 import EmailNotifications from "@/pages/email-notifications";
 import ApiKeys from "@/pages/api-keys";
 import Branding from "@/pages/branding";
+import Activity from "@/pages/activity";
 import Login from "@/pages/login";
 import NotFound from "@/pages/not-found";
 
@@ -84,6 +85,7 @@ function Router() {
         <Route path="/email-notifications" component={EmailNotifications} />
         <Route path="/api-keys" component={ApiKeys} />
         <Route path="/branding" component={Branding} />
+        <Route path="/activity" component={Activity} />
         <Route component={NotFound} />
       </Switch>
     </MainLayout>

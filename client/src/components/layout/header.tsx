@@ -19,6 +19,7 @@ const pageTitle = {
   "/vendors": "Vendors",
   "/notifications": "Notifications",
   "/email-notifications": "Email Notifications",
+  "/activity": "Activity",
 };
 
 const pageDescription = {
@@ -35,6 +36,7 @@ const pageDescription = {
   "/vendors": "Vendor information and partnerships",
   "/notifications": "System notifications and alerts",
   "/email-notifications": "Email notification settings and templates",
+  "/activity": "Complete system activity history and logs",
 };
 
 export default function Header() {
