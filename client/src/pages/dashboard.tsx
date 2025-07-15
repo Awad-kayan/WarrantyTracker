@@ -9,6 +9,9 @@ import { AdvancedDashboard } from "@/components/advanced-dashboard";
 import { DataBackup } from "@/components/data-backup";
 import { NotificationsPanel } from "@/components/notifications-panel";
 import { useLocation } from "wouter";
+import { useState } from "react";
+import DeviceModal from "@/components/modals/device-modal";
+import TicketModal from "@/components/modals/ticket-modal";
 import { 
   Search, 
   Wrench, 
@@ -90,6 +93,8 @@ function DashboardOverview() {
 
 function DashboardContent() {
   const [, setLocation] = useLocation();
+  const [deviceModalOpen, setDeviceModalOpen] = useState(false);
+  const [ticketModalOpen, setTicketModalOpen] = useState(false);
   
   const { data: statusCounts = [], isLoading: isLoadingCounts } = useQuery({
     queryKey: ["/api/dashboard/status-counts"],
@@ -119,6 +124,19 @@ function DashboardContent() {
 
   const handleDelayedDevicesClick = () => {
     setLocation('/devices?filter=delayed');
+  };
+
+  // Quick Actions handlers
+  const handleRegisterDevice = () => {
+    setDeviceModalOpen(true);
+  };
+
+  const handleCreateAgentTicket = () => {
+    setTicketModalOpen(true);
+  };
+
+  const handleSearchDevices = () => {
+    setLocation('/devices');
   };
 
   const getActivityIcon = (type: string) => {
@@ -323,6 +341,7 @@ function DashboardContent() {
                 <Button
                   variant="outline"
                   className="w-full flex items-center justify-between"
+                  onClick={handleRegisterDevice}
                 >
                   <div className="flex items-center">
                     <Plus className="w-4 h-4 text-blue-600 mr-3" />
@@ -334,6 +353,7 @@ function DashboardContent() {
                 <Button
                   variant="outline"
                   className="w-full flex items-center justify-between"
+                  onClick={handleCreateAgentTicket}
                 >
                   <div className="flex items-center">
                     <Ticket className="w-4 h-4 text-blue-600 mr-3" />
@@ -345,6 +365,7 @@ function DashboardContent() {
                 <Button
                   variant="outline"
                   className="w-full flex items-center justify-between"
+                  onClick={handleSearchDevices}
                 >
                   <div className="flex items-center">
                     <Search className="w-4 h-4 text-blue-600 mr-3" />
@@ -413,6 +434,16 @@ function DashboardContent() {
           </Card>
         </div>
       </div>
+
+      {/* Modals */}
+      <DeviceModal
+        open={deviceModalOpen}
+        onOpenChange={setDeviceModalOpen}
+      />
+      <TicketModal
+        open={ticketModalOpen}
+        onOpenChange={setTicketModalOpen}
+      />
     </div>
   );
 }
