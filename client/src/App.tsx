@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/use-auth";
 import Dashboard from "@/pages/dashboard";
 import Devices from "@/pages/devices";
 import DevicesNew from "@/pages/devices-new";
+import ArchivedDevices from "@/pages/archived-devices";
 import DeviceDetailsNew from "@/pages/device-details-new";
 import DeviceDetails from "@/pages/device-details";
 import DeviceEdit from "@/pages/device-edit";
@@ -61,6 +62,7 @@ function Router() {
       <Switch>
         <Route path="/" component={Dashboard} />
         <Route path="/devices" component={DevicesNew} />
+        <Route path="/devices/archived" component={ArchivedDevices} />
         <Route path="/devices/:id" component={DeviceDetailsNew} />
         <Route path="/devices/:id/edit" component={DeviceEdit} />
         <Route path="/customers" component={CustomersNew} />

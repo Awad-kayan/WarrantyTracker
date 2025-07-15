@@ -584,6 +584,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Archive device endpoint
+  app.patch("/api/devices/:id/archive", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid device ID" });
+      }
+
+      // Ensure mock user exists
+      await storage.upsertUser({
+        id: req.user.id,
+        email: 'admin@example.com',
+        firstName: 'Admin',
+        lastName: 'User',
+        role: 'admin'
+      });
+
+      const device = await storage.updateDevice(id, { status: 'archived' });
+      
+      if (!device) {
+        return res.status(404).json({ message: "Device not found" });
+      }
+
+      // Create status log for archiving
+      await storage.createStatusLog({
+        deviceId: device.id,
+        newStatus: 'archived',
+        notes: "Device archived",
+        technicianId: req.user.id,
+      });
+
+      res.json(device);
+    } catch (error) {
+      console.error("Error archiving device:", error);
+      res.status(500).json({ message: "Failed to archive device" });
+    }
+  });
+
   // Device logs endpoint
   app.get("/api/devices/:id/logs", isAuthenticated, async (req, res) => {
     try {

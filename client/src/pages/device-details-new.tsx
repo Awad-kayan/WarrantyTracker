@@ -26,7 +26,8 @@ import {
   FileText,
   Edit3,
   Eye,
-  ArrowLeft
+  ArrowLeft,
+  Archive
 } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { DeviceStatusDropdown } from "@/components/device-status-dropdown";
@@ -60,7 +61,8 @@ const formatStatus = (status: string): string => {
     'sent_to_agent': 'Sent to Agent',
     'awaiting_replacement': 'Awaiting Replacement',
     'replaced_ready': 'Replaced - Ready',
-    'delivered_to_customer': 'Delivered to Customer'
+    'delivered_to_customer': 'Delivered to Customer',
+    'archived': 'Archived'
   };
   return statusMap[status] || status;
 };
@@ -73,6 +75,7 @@ const getStatusColor = (status: string): string => {
     'sent_to_agent': 'bg-purple-100 text-purple-800',
     'awaiting_replacement': 'bg-orange-100 text-orange-800',
     'replaced_ready': 'bg-emerald-100 text-emerald-800',
+    'archived': 'bg-slate-100 text-slate-700',
     'delivered_to_customer': 'bg-gray-100 text-gray-800'
   };
   return colorMap[status] || 'bg-gray-100 text-gray-800';
@@ -177,6 +180,47 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
     },
   });
 
+  // Archive device mutation
+  const archiveDeviceMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest(`/api/devices/${params.id}/status`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          deviceId: parseInt(params.id),
+          newStatus: 'archived',
+          notes: 'Device archived - warranty process completed'
+        }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/devices', params.id] });
+      queryClient.invalidateQueries({ queryKey: ['/api/devices', params.id, 'logs'] });
+      toast({
+        title: "Archived",
+        description: "Device has been successfully archived",
+      });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "An error occurred while archiving the device",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Loading states
   if (authLoading || deviceLoading) {
     return (
@@ -245,6 +289,18 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
                 queryClient.invalidateQueries({ queryKey: ['/api/devices', params.id] });
               }}
             />
+            {device.status !== 'archived' && (
+              <Button
+                onClick={() => archiveDeviceMutation.mutate()}
+                disabled={archiveDeviceMutation.isPending}
+                variant="outline"
+                size="sm"
+                className="text-slate-600 hover:text-slate-700"
+              >
+                <Archive className="w-4 h-4 mr-1" />
+                {archiveDeviceMutation.isPending ? 'Archiving...' : 'Archive Device'}
+              </Button>
+            )}
           </div>
         </div>
       </div>

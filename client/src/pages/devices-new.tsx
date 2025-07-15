@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/status-badge";
 import { AdvancedFilters, type DeviceFilters } from "@/components/advanced-filters";
 import { exportDevicesCSV } from "@/lib/exports";
-import { Search, Plus, Download, Eye, Edit, Trash2, FileSignature } from "lucide-react";
+import { Search, Plus, Download, Eye, Edit, Trash2, FileSignature, Archive } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Link, useLocation } from "wouter";
 import DeviceModal from "@/components/modals/device-modal";
@@ -143,9 +143,14 @@ export default function DevicesNew() {
     exportDevicesCSV();
   };
 
-  // Filter devices based on current filters
+  // Filter devices based on current filters (exclude archived devices)
   console.log('Filtering devices with filters:', filters);
   const filteredDevices = safeArray(devices).filter((device: any) => {
+    // Exclude archived devices from main devices list
+    if (device.status === 'archived') {
+      return false;
+    }
+
     const deviceData = {
       id: safeNumber(device.id),
       model: safeString(device.model),
@@ -243,11 +248,18 @@ export default function DevicesNew() {
             <Download className="w-4 h-4 mr-2" />
             Export CSV
           </Button>
-          <Button asChild>
-            <Link href="/devices/new">
-              <Plus className="w-4 h-4 mr-2" />
-              Add Device
+          <Button variant="outline" asChild>
+            <Link href="/devices/archived">
+              <Archive className="w-4 h-4 mr-2" />
+              Archived Devices
             </Link>
+          </Button>
+          <Button
+            className="bg-blue-600 hover:bg-blue-700"
+            onClick={() => setDeviceModalOpen(true)}
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Register Device
           </Button>
         </div>
       </div>

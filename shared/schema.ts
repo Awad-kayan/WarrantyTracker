@@ -24,7 +24,8 @@ export const deviceStatusEnum = pgEnum("device_status", [
   "sent_to_agent",
   "awaiting_replacement",
   "replaced_ready",
-  "delivered_to_customer"
+  "delivered_to_customer",
+  "archived"
 ]);
 export const warrantyStatusEnum = pgEnum("warranty_status", [
   "under_warranty",
