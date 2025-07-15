@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -28,9 +28,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Plus } from "lucide-react";
+import { Plus, Check, ChevronsUpDown, Search, X } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const deviceSchema = z.object({
   customerId: z.number().min(1, "Customer selection is required"),
@@ -60,6 +66,8 @@ interface DeviceModalProps {
 
 export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
   const [isCreatingCustomer, setIsCreatingCustomer] = useState(false);
+  const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
+  const [customerSearchTerm, setCustomerSearchTerm] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -90,6 +98,26 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
   const { data: customers = [] } = useQuery({
     queryKey: ["/api/customers"],
   });
+
+  // Memoized customer search functionality
+  const searchableCustomers = useMemo(() => {
+    const mapped = customers.map((customer: any) => ({
+      value: customer.id,
+      label: `${customer.name} - ${customer.email}`,
+      name: customer.name,
+      email: customer.email,
+      company: customer.company || '',
+    }));
+
+    // Filter by search term
+    if (!customerSearchTerm) return mapped;
+    
+    return mapped.filter(customer => 
+      customer.name.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
+      customer.email.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
+      customer.company.toLowerCase().includes(customerSearchTerm.toLowerCase())
+    );
+  }, [customers, customerSearchTerm]);
 
   const { data: vendors = [], isLoading: vendorsLoading, error: vendorsError } = useQuery({
     queryKey: ["/api/vendors"],
@@ -246,23 +274,78 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Select Customer</FormLabel>
-                      <FormControl>
-                        <Select 
-                          onValueChange={(value) => field.onChange(parseInt(value))}
-                          value={field.value ? field.value.toString() : ""}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select an existing customer" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {customers.map((customer: any) => (
-                              <SelectItem key={customer.id} value={customer.id.toString()}>
-                                {customer.name} - {customer.email}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
+                      <Popover open={customerSearchOpen} onOpenChange={setCustomerSearchOpen}>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              aria-expanded={customerSearchOpen}
+                              className="w-full justify-between"
+                            >
+                              {field.value
+                                ? searchableCustomers.find((customer) => customer.value === field.value)?.label
+                                : "Select customer..."}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-full p-0">
+                          <div className="p-2">
+                            <div className="relative">
+                              <Search className="absolute left-2 top-2.5 h-4 w-4 text-gray-500" />
+                              <Input
+                                placeholder="Search customers..."
+                                value={customerSearchTerm}
+                                onChange={(e) => setCustomerSearchTerm(e.target.value)}
+                                className="pl-8 pr-8"
+                              />
+                              {customerSearchTerm && (
+                                <button
+                                  type="button"
+                                  className="absolute right-2 top-2.5 h-4 w-4 text-gray-500 hover:text-gray-700"
+                                  onClick={() => setCustomerSearchTerm("")}
+                                >
+                                  <X className="h-4 w-4" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <div className="max-h-[300px] overflow-y-auto">
+                            {searchableCustomers.length === 0 ? (
+                              <div className="p-4 text-center text-sm text-gray-500">
+                                No customers found.
+                              </div>
+                            ) : (
+                              searchableCustomers.map((customer) => (
+                                <div
+                                  key={customer.value}
+                                  className="flex items-center p-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100"
+                                  onClick={() => {
+                                    field.onChange(customer.value);
+                                    setCustomerSearchOpen(false);
+                                    setCustomerSearchTerm("");
+                                  }}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      field.value === customer.value ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  <div className="flex flex-col">
+                                    <div className="font-medium">{customer.name}</div>
+                                    <div className="text-sm text-gray-500">{customer.email}</div>
+                                    {customer.company && (
+                                      <div className="text-xs text-gray-400">{customer.company}</div>
+                                    )}
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </PopoverContent>
+                      </Popover>
                       <FormMessage />
                     </FormItem>
                   )}

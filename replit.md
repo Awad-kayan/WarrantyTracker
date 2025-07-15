@@ -130,6 +130,10 @@ Interface language: English (complete system conversion from Arabic to English c
 - **Duplicate Prevention**: System prevents duplicate customer entries by linking devices to existing customer records
 - **Enhanced Customer Data**: Improved customer schema with address field and better organization
 - **Device Modal Redesign**: Two-step device registration with customer selection and new customer creation modes
+- **Searchable Customer Dropdown (January 2025)**: Enhanced customer selection with real-time search functionality
+- **Advanced Search Interface**: Search customers by name, email, or company with instant filtering
+- **Improved User Experience**: Clear search functionality with search icon and clear button for better usability
+- **Customer Information Display**: Shows customer name, email, and company in dropdown for easy identification
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server
