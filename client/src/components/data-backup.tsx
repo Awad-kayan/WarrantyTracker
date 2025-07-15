@@ -126,12 +126,12 @@ export function DataBackup({ className }: BackupProps) {
   ];
 
   const availableTables = [
-    { name: 'users', label: 'المستخدمون', recordCount: 25 },
-    { name: 'devices', label: 'الأجهزة', recordCount: 150 },
-    { name: 'customers', label: 'العملاء', recordCount: 75 },
-    { name: 'status_logs', label: 'سجل الحالة', recordCount: 500 },
-    { name: 'agent_tickets', label: 'تذاكر الوكلاء', recordCount: 200 },
-    { name: 'deliveries', label: 'التسليمات', recordCount: 100 }
+    { name: 'users', label: 'Users', recordCount: 25 },
+    { name: 'devices', label: 'Devices', recordCount: 150 },
+    { name: 'customers', label: 'Customers', recordCount: 75 },
+    { name: 'status_logs', label: 'Status Logs', recordCount: 500 },
+    { name: 'agent_tickets', label: 'Agent Tickets', recordCount: 200 },
+    { name: 'deliveries', label: 'Deliveries', recordCount: 100 }
   ];
 
   // Create backup mutation
@@ -161,15 +161,15 @@ export function DataBackup({ className }: BackupProps) {
     },
     onSuccess: () => {
       toast({
-        title: "تم إنشاء النسخة الاحتياطية",
-        description: "تم إنشاء النسخة الاحتياطية بنجاح",
+        title: "Backup Created",
+        description: "Backup created successfully",
       });
       setIsCreatingBackup(false);
       setBackupProgress(0);
     },
     onError: (error: Error) => {
       toast({
-        title: "خطأ في إنشاء النسخة الاحتياطية",
+        title: "Backup Creation Error",
         description: "حدث خطأ أثناء إنشاء النسخة الاحتياطية",
         variant: "destructive",
       });
@@ -187,13 +187,13 @@ export function DataBackup({ className }: BackupProps) {
     },
     onSuccess: () => {
       toast({
-        title: "تم تحميل النسخة الاحتياطية",
-        description: "تم تحميل النسخة الاحتياطية بنجاح",
+        title: "Backup Downloaded",
+        description: "Backup downloaded successfully",
       });
     },
     onError: () => {
       toast({
-        title: "خطأ في التحميل",
+        title: "Download Error",
         description: "حدث خطأ أثناء تحميل النسخة الاحتياطية",
         variant: "destructive",
       });
@@ -223,7 +223,7 @@ export function DataBackup({ className }: BackupProps) {
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">النسخ الاحتياطية</h2>
-          <p className="text-gray-600">إدارة وإنشاء النسخ الاحتياطية للبيانات</p>
+          <p className="text-gray-600">Manage and create data backups</p>
         </div>
         <div className="flex items-center space-x-2">
           <Button variant="outline">
@@ -343,8 +343,8 @@ export function DataBackup({ className }: BackupProps) {
                     <div className="flex items-center space-x-2 mb-1">
                       {getStatusIcon(backup.status)}
                       <Badge className={getStatusColor(backup.status)}>
-                        {backup.status === 'completed' ? 'مكتمل' : 
-                         backup.status === 'in_progress' ? 'قيد التنفيذ' : 'فشل'}
+                        {backup.status === 'completed' ? 'Completed' : 
+                         backup.status === 'in_progress' ? 'In Progress' : 'Failed'}
                       </Badge>
                     </div>
                     <p className="text-sm text-gray-500">

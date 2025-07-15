@@ -57,13 +57,13 @@ const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D'
 
 const formatStatus = (status: string): string => {
   const statusMap: { [key: string]: string } = {
-    'under_review': 'تحت المراجعة',
-    'repair_in_progress': 'قيد الإصلاح',
-    'repaired_ready': 'تم الإصلاح - جاهز',
-    'sent_to_agent': 'مرسل للوكيل',
-    'awaiting_replacement': 'في انتظار الاستبدال',
-    'replaced_ready': 'تم الاستبدال - جاهز',
-    'delivered_to_customer': 'تم التسليم للعميل'
+    'under_review': 'Under Review',
+    'repair_in_progress': 'Repair In Progress',
+    'repaired_ready': 'Repaired - Ready',
+    'sent_to_agent': 'Sent to Agent',
+    'awaiting_replacement': 'Awaiting Replacement',
+    'replaced_ready': 'Replaced - Ready',
+    'delivered_to_customer': 'Delivered to Customer'
   };
   return statusMap[status] || status;
 };
@@ -131,15 +131,15 @@ export function AdvancedDashboard({ className }: DashboardProps) {
   // Performance metrics
   const performanceMetrics = [
     {
-      title: 'متوسط وقت الإصلاح',
-      value: '3.2 أيام',
+      title: 'Average Repair Time',
+      value: '3.2 Days',
       change: '-12%',
       trend: 'down',
       icon: Clock,
       color: 'text-green-600'
     },
     {
-      title: 'معدل الإنجاز',
+      title: 'Completion Rate',
       value: '94%',
       change: '+8%',
       trend: 'up',
@@ -147,7 +147,7 @@ export function AdvancedDashboard({ className }: DashboardProps) {
       color: 'text-blue-600'
     },
     {
-      title: 'رضا العملاء',
+      title: 'Customer Satisfaction',
       value: '4.8/5',
       change: '+0.2',
       trend: 'up',
@@ -155,7 +155,7 @@ export function AdvancedDashboard({ className }: DashboardProps) {
       color: 'text-purple-600'
     },
     {
-      title: 'الأجهزة المعلقة',
+      title: 'Pending Devices',
       value: '3',
       change: '-2',
       trend: 'down',
@@ -169,8 +169,8 @@ export function AdvancedDashboard({ className }: DashboardProps) {
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">لوحة التحكم المتقدمة</h2>
-          <p className="text-gray-600">تحليلات شاملة وإحصائيات مفصلة</p>
+          <h2 className="text-2xl font-bold text-gray-900">Advanced Dashboard</h2>
+          <p className="text-gray-600">Comprehensive analytics and detailed statistics</p>
         </div>
         <div className="flex items-center space-x-2">
           <select
@@ -255,9 +255,9 @@ export function AdvancedDashboard({ className }: DashboardProps) {
           <CardHeader>
             <CardTitle className="flex items-center">
               <Activity className="w-5 h-5 mr-2" />
-              توزيع حالات الأجهزة
+              Device Status Distribution
             </CardTitle>
-            <CardDescription>النسبة المئوية للأجهزة حسب الحالة</CardDescription>
+            <CardDescription>Percentage of devices by status</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="h-64">
@@ -289,9 +289,9 @@ export function AdvancedDashboard({ className }: DashboardProps) {
           <CardHeader>
             <CardTitle className="flex items-center">
               <TrendingUp className="w-5 h-5 mr-2" />
-              الاتجاه الأسبوعي
+              Weekly Trend
             </CardTitle>
-            <CardDescription>معدل الأجهزة والإصلاحات والتسليمات</CardDescription>
+            <CardDescription>Rate of devices, repairs, and deliveries</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="h-64">
@@ -302,9 +302,9 @@ export function AdvancedDashboard({ className }: DashboardProps) {
                   <YAxis />
                   <Tooltip />
                   <Legend />
-                  <Line type="monotone" dataKey="devices" stroke="#8884d8" name="الأجهزة" />
-                  <Line type="monotone" dataKey="repairs" stroke="#82ca9d" name="الإصلاحات" />
-                  <Line type="monotone" dataKey="deliveries" stroke="#ffc658" name="التسليمات" />
+                  <Line type="monotone" dataKey="devices" stroke="#8884d8" name="Devices" />
+                  <Line type="monotone" dataKey="repairs" stroke="#82ca9d" name="Repairs" />
+                  <Line type="monotone" dataKey="deliveries" stroke="#ffc658" name="Deliveries" />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -341,9 +341,9 @@ export function AdvancedDashboard({ className }: DashboardProps) {
         <CardHeader>
           <CardTitle className="flex items-center">
             <Activity className="w-5 h-5 mr-2" />
-            النشاط الأخير
+            Recent Activity
           </CardTitle>
-          <CardDescription>آخر العمليات والتحديثات</CardDescription>
+          <CardDescription>Latest operations and updates</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
@@ -376,9 +376,9 @@ export function AdvancedDashboard({ className }: DashboardProps) {
           <CardContent className="p-4">
             <div className="text-center">
               <Settings className="w-12 h-12 text-blue-500 mx-auto mb-2" />
-              <h3 className="text-lg font-semibold text-gray-900">إجمالي الأجهزة</h3>
+              <h3 className="text-lg font-semibold text-gray-900">Total Devices</h3>
               <p className="text-3xl font-bold text-blue-600">{totalDevices}</p>
-              <p className="text-sm text-gray-500">في النظام</p>
+              <p className="text-sm text-gray-500">in the system</p>
             </div>
           </CardContent>
         </Card>
@@ -387,9 +387,9 @@ export function AdvancedDashboard({ className }: DashboardProps) {
           <CardContent className="p-4">
             <div className="text-center">
               <Users className="w-12 h-12 text-green-500 mx-auto mb-2" />
-              <h3 className="text-lg font-semibold text-gray-900">العملاء النشطون</h3>
+              <h3 className="text-lg font-semibold text-gray-900">Active Customers</h3>
               <p className="text-3xl font-bold text-green-600">{safeCustomers.length}</p>
-              <p className="text-sm text-gray-500">عميل مسجل</p>
+              <p className="text-sm text-gray-500">registered customers</p>
             </div>
           </CardContent>
         </Card>
@@ -398,11 +398,11 @@ export function AdvancedDashboard({ className }: DashboardProps) {
           <CardContent className="p-4">
             <div className="text-center">
               <CheckCircle className="w-12 h-12 text-purple-500 mx-auto mb-2" />
-              <h3 className="text-lg font-semibold text-gray-900">معدل الإنجاز</h3>
+              <h3 className="text-lg font-semibold text-gray-900">Completion Rate</h3>
               <p className="text-3xl font-bold text-purple-600">
                 {totalDevices > 0 ? Math.round((completedRepairs / totalDevices) * 100) : 0}%
               </p>
-              <p className="text-sm text-gray-500">من الأجهزة</p>
+              <p className="text-sm text-gray-500">of devices</p>
             </div>
           </CardContent>
         </Card>

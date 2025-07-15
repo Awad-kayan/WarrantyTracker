@@ -37,8 +37,8 @@ export default function Settings() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">الإعدادات</h1>
-          <p className="text-gray-600">إدارة إعدادات النظام والمستخدمين</p>
+          <h1 className="text-3xl font-bold text-gray-900">Settings</h1>
+          <p className="text-gray-600">Manage system settings and users</p>
         </div>
       </div>
 
@@ -47,8 +47,8 @@ export default function Settings() {
           <TabsTrigger value="general">عام</TabsTrigger>
           <TabsTrigger value="language">اللغة</TabsTrigger>
           <TabsTrigger value="backup">النسخ الاحتياطية</TabsTrigger>
-          <TabsTrigger value="notifications">الإشعارات</TabsTrigger>
-          <TabsTrigger value="users">المستخدمين</TabsTrigger>
+          <TabsTrigger value="notifications">Notifications</TabsTrigger>
+          <TabsTrigger value="users">Users</TabsTrigger>
         </TabsList>
 
         <TabsContent value="general" className="space-y-6">
@@ -94,10 +94,10 @@ function GeneralSettings() {
       <CardHeader>
         <CardTitle className="flex items-center">
           <SettingsIcon className="w-5 h-5 mr-2" />
-          الإعدادات العامة
+          General Settings
         </CardTitle>
         <CardDescription>
-          إعدادات النظام الأساسية والخيارات العامة
+          Basic system settings and general options
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -122,7 +122,7 @@ function GeneralSettings() {
             <div className="space-y-1">
               <Label htmlFor="requireSignature">توقيع مطلوب للتسليم</Label>
               <p className="text-sm text-gray-500">
-                يتطلب توقيع العميل عند تسليم الجهاز
+                Requires customer signature on device delivery
               </p>
             </div>
             <Switch
@@ -138,7 +138,7 @@ function GeneralSettings() {
             <div className="space-y-1">
               <Label htmlFor="maintenanceMode">وضع الصيانة</Label>
               <p className="text-sm text-gray-500">
-                تفعيل وضع الصيانة للنظام (يمنع المستخدمين من الوصول)
+                Enable system maintenance mode (prevents users from accessing)
               </p>
             </div>
             <Switch
@@ -186,7 +186,7 @@ function GeneralSettings() {
           <div className="pt-4">
             <Button onClick={handleSaveSettings} className="w-full">
               <Save className="w-4 h-4 mr-2" />
-              حفظ الإعدادات
+              Save Settings
             </Button>
           </div>
         </div>
@@ -214,19 +214,19 @@ function NotificationSettings() {
       <CardHeader>
         <CardTitle className="flex items-center">
           <Bell className="w-5 h-5 mr-2" />
-          إعدادات الإشعارات
+          Notification Settings
         </CardTitle>
         <CardDescription>
-          إدارة طريقة استلام الإشعارات والتنبيهات
+          Manage how you receive notifications and alerts
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <div className="space-y-1">
-              <Label htmlFor="emailNotifications">إشعارات البريد الإلكتروني</Label>
+              <Label htmlFor="emailNotifications">Email Notifications</Label>
               <p className="text-sm text-gray-500">
-                استلام الإشعارات عبر البريد الإلكتروني
+                Receive notifications via email
               </p>
             </div>
             <Switch
@@ -240,9 +240,9 @@ function NotificationSettings() {
 
           <div className="flex items-center justify-between">
             <div className="space-y-1">
-              <Label htmlFor="smsNotifications">إشعارات الرسائل النصية</Label>
+              <Label htmlFor="smsNotifications">SMS Notifications</Label>
               <p className="text-sm text-gray-500">
-                استلام الإشعارات عبر الرسائل النصية
+                Receive notifications via SMS
               </p>
             </div>
             <Switch
@@ -256,9 +256,9 @@ function NotificationSettings() {
 
           <div className="flex items-center justify-between">
             <div className="space-y-1">
-              <Label htmlFor="pushNotifications">الإشعارات الفورية</Label>
+              <Label htmlFor="pushNotifications">Push Notifications</Label>
               <p className="text-sm text-gray-500">
-                استلام الإشعارات الفورية في المتصفح
+                Receive instant notifications in browser
               </p>
             </div>
             <Switch
@@ -288,9 +288,9 @@ function NotificationSettings() {
 
           <div className="flex items-center justify-between">
             <div className="space-y-1">
-              <Label htmlFor="deliveryAlerts">تنبيهات التسليم</Label>
+              <Label htmlFor="deliveryAlerts">Delivery Alerts</Label>
               <p className="text-sm text-gray-500">
-                إشعارات عند تسليم الأجهزة للعملاء
+                Notifications when devices are delivered to customers
               </p>
             </div>
             <Switch
@@ -321,7 +321,7 @@ function NotificationSettings() {
           <div className="pt-4">
             <Button onClick={handleSaveNotifications} className="w-full">
               <Save className="w-4 h-4 mr-2" />
-              حفظ إعدادات الإشعارات
+              Save Notification Settings
             </Button>
           </div>
         </div>
@@ -363,15 +363,15 @@ function UserManagement() {
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center">
               <Users className="w-5 h-5 mr-2" />
-              إدارة المستخدمين
+              User Management
             </CardTitle>
             <Button>
               <Plus className="w-4 h-4 mr-2" />
-              إضافة مستخدم
+              Add User
             </Button>
           </div>
           <CardDescription>
-            إدارة المستخدمين والأدوار والصلاحيات
+            Manage users, roles, and permissions
           </CardDescription>
         </CardHeader>
         <CardContent>

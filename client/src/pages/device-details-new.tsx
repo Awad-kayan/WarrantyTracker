@@ -54,13 +54,13 @@ const safeString = (value: any): string => {
 
 const formatStatus = (status: string): string => {
   const statusMap: { [key: string]: string } = {
-    'under_review': 'تحت المراجعة',
-    'repair_in_progress': 'قيد الإصلاح',
-    'repaired_ready': 'تم الإصلاح - جاهز',
-    'sent_to_agent': 'مرسل للوكيل',
-    'awaiting_replacement': 'في انتظار الاستبدال',
-    'replaced_ready': 'تم الاستبدال - جاهز',
-    'delivered_to_customer': 'تم التسليم للعميل'
+    'under_review': 'Under Review',
+    'repair_in_progress': 'Repair In Progress',
+    'repaired_ready': 'Repaired - Ready',
+    'sent_to_agent': 'Sent to Agent',
+    'awaiting_replacement': 'Awaiting Replacement',
+    'replaced_ready': 'Replaced - Ready',
+    'delivered_to_customer': 'Delivered to Customer'
   };
   return statusMap[status] || status;
 };
@@ -88,8 +88,8 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
       toast({
-        title: "غير مسموح",
-        description: "يتم تسجيل الدخول الآن...",
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
         variant: "destructive",
       });
       setTimeout(() => {
@@ -130,8 +130,8 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
   useEffect(() => {
     if (deviceError && isUnauthorizedError(deviceError as Error)) {
       toast({
-        title: "غير مسموح",
-        description: "يتم تسجيل الدخول الآن...",
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
         variant: "destructive",
       });
       setTimeout(() => {
@@ -153,15 +153,15 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
       queryClient.invalidateQueries({ queryKey: ['/api/devices', params.id] });
       queryClient.invalidateQueries({ queryKey: ['/api/devices', params.id, 'logs'] });
       toast({
-        title: "تم التحديث",
-        description: "تم تحديث حالة الجهاز بنجاح",
+        title: "Updated",
+        description: "Device status updated successfully",
       });
     },
     onError: (error: Error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "غير مسموح",
-          description: "يتم تسجيل الدخول الآن...",
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
         setTimeout(() => {
@@ -170,8 +170,8 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
         return;
       }
       toast({
-        title: "خطأ",
-        description: "حدث خطأ أثناء تحديث الحالة",
+        title: "Error",
+        description: "An error occurred while updating the status",
         variant: "destructive",
       });
     },
@@ -183,7 +183,7 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
       <div className="container mx-auto p-6">
         <div className="text-center py-8">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-gray-600">جاري تحميل تفاصيل الجهاز...</p>
+          <p className="text-gray-600">Loading device details...</p>
         </div>
       </div>
     );
@@ -195,11 +195,11 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
       <div className="container mx-auto p-6">
         <div className="text-center py-8">
           <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">الجهاز غير موجود</h1>
-          <p className="text-gray-600 mb-4">لم يتم العثور على الجهاز المطلوب</p>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">Device Not Found</h1>
+          <p className="text-gray-600 mb-4">The requested device could not be found</p>
           <Button onClick={() => window.history.back()} variant="outline">
             <ArrowLeft className="w-4 h-4 mr-2" />
-            العودة
+            Back
           </Button>
         </div>
       </div>
@@ -225,10 +225,10 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
                 className="mr-2"
               >
                 <ArrowLeft className="w-4 h-4 mr-1" />
-                العودة
+                Back
               </Button>
               <h1 className="text-3xl font-bold text-gray-900">
-                تفاصيل الجهاز #{device.id}
+                Device Details #{device.id}
               </h1>
             </div>
             <p className="text-gray-600">
@@ -267,27 +267,27 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
               <CardHeader>
                 <CardTitle className="flex items-center">
                   <Settings className="w-5 h-5 mr-2" />
-                  معلومات الجهاز
+                  Device Information
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-sm font-medium text-gray-500">الموديل</label>
-                    <p className="text-sm text-gray-900">{safeString(device.model) || 'غير محدد'}</p>
+                    <label className="text-sm font-medium text-gray-500">Model</label>
+                    <p className="text-sm text-gray-900">{safeString(device.model) || 'Not specified'}</p>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-500">الرقم التسلسلي</label>
-                    <p className="text-sm text-gray-900">{safeString(device.serialNumber) || 'غير محدد'}</p>
+                    <label className="text-sm font-medium text-gray-500">Serial Number</label>
+                    <p className="text-sm text-gray-900">{safeString(device.serialNumber) || 'Not specified'}</p>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-500">حالة الضمان</label>
+                    <label className="text-sm font-medium text-gray-500">Warranty Status</label>
                     <Badge variant={device.warrantyStatus === 'under_warranty' ? 'default' : 'secondary'}>
-                      {device.warrantyStatus === 'under_warranty' ? 'تحت الضمان' : 'خارج الضمان'}
+                      {device.warrantyStatus === 'under_warranty' ? 'Under Warranty' : 'Out of Warranty'}
                     </Badge>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-500">تاريخ الاستلام</label>
+                    <label className="text-sm font-medium text-gray-500">Received Date</label>
                     <p className="text-sm text-gray-900">
                       {format(safeDate(device.receivedDate), "dd/MM/yyyy")}
                     </p>
@@ -295,9 +295,9 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
                 </div>
                 <Separator />
                 <div>
-                  <label className="text-sm font-medium text-gray-500">وصف المشكلة</label>
+                  <label className="text-sm font-medium text-gray-500">Issue Description</label>
                   <p className="text-sm text-gray-900 mt-1 p-2 bg-gray-50 rounded">
-                    {safeString(device.issueDescription) || 'لا يوجد وصف'}
+                    {safeString(device.issueDescription) || 'No description available'}
                   </p>
                 </div>
               </CardContent>
@@ -308,26 +308,26 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
               <CardHeader>
                 <CardTitle className="flex items-center">
                   <User className="w-5 h-5 mr-2" />
-                  معلومات العميل
+                  Customer Information
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 gap-4">
                   <div>
-                    <label className="text-sm font-medium text-gray-500">الاسم</label>
-                    <p className="text-sm text-gray-900">{safeString(device.customer?.name) || 'غير محدد'}</p>
+                    <label className="text-sm font-medium text-gray-500">Name</label>
+                    <p className="text-sm text-gray-900">{safeString(device.customer?.name) || 'Not specified'}</p>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-500">البريد الإلكتروني</label>
-                    <p className="text-sm text-gray-900">{safeString(device.customer?.email) || 'غير محدد'}</p>
+                    <label className="text-sm font-medium text-gray-500">Email</label>
+                    <p className="text-sm text-gray-900">{safeString(device.customer?.email) || 'Not specified'}</p>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-500">الهاتف</label>
-                    <p className="text-sm text-gray-900">{safeString(device.customer?.phone) || 'غير محدد'}</p>
+                    <label className="text-sm font-medium text-gray-500">Phone</label>
+                    <p className="text-sm text-gray-900">{safeString(device.customer?.phone) || 'Not specified'}</p>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-500">الشركة</label>
-                    <p className="text-sm text-gray-900">{safeString(device.customer?.company) || 'غير محدد'}</p>
+                    <label className="text-sm font-medium text-gray-500">Company</label>
+                    <p className="text-sm text-gray-900">{safeString(device.customer?.company) || 'Not specified'}</p>
                   </div>
                 </div>
               </CardContent>
@@ -349,12 +349,12 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
               {logsLoading ? (
                 <div className="text-center py-8">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                  <p className="text-gray-600">جاري تحميل السجل...</p>
+                  <p className="text-gray-600">Loading history...</p>
                 </div>
               ) : statusLogs.length === 0 ? (
                 <div className="text-center py-8">
                   <Clock className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-500">لا توجد تغييرات مسجلة</p>
+                  <p className="text-gray-500">No recorded changes</p>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -415,7 +415,7 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
             <CardHeader>
               <CardTitle className="flex items-center">
                 <MessageSquare className="w-5 h-5 mr-2" />
-                تذاكر الوكيل
+                Agent Tickets
               </CardTitle>
               <CardDescription>تاريخ التواصل مع الوكلاء الخارجيين</CardDescription>
             </CardHeader>
@@ -423,12 +423,12 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
               {ticketsLoading ? (
                 <div className="text-center py-8">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                  <p className="text-gray-600">جاري تحميل التذاكر...</p>
+                  <p className="text-gray-600">Loading tickets...</p>
                 </div>
               ) : agentTickets.length === 0 ? (
                 <div className="text-center py-8">
                   <MessageSquare className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-500">لا توجد تذاكر لهذا الجهاز</p>
+                  <p className="text-gray-500">No tickets for this device</p>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -442,13 +442,13 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
                           <div>
                             <h4 className="font-medium text-gray-900">{safeString(ticket.subject)}</h4>
                             <p className="text-sm text-gray-500">
-                              تذكرة #{ticket.id} • {safeString(ticket.agentName)}
+                              Ticket #{ticket.id} • {safeString(ticket.agentName)}
                             </p>
                           </div>
                         </div>
                         <div className="text-right">
                           <Badge variant={ticket.priority === 'high' ? 'destructive' : 'default'}>
-                            {ticket.priority === 'high' ? 'عالية' : 'عادية'}
+                            {ticket.priority === 'high' ? 'High' : 'Normal'}
                           </Badge>
                           <p className="text-sm text-gray-500 mt-1">
                             {format(safeDate(ticket.createdAt), "dd/MM/yyyy HH:mm")}
@@ -472,20 +472,20 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
             <CardHeader>
               <CardTitle className="flex items-center">
                 <Truck className="w-5 h-5 mr-2" />
-                سجل التسليم
+                Delivery Log
               </CardTitle>
-              <CardDescription>سجل عمليات التسليم والتأكيدات</CardDescription>
+              <CardDescription>Delivery operations and confirmations log</CardDescription>
             </CardHeader>
             <CardContent>
               {deliveriesLoading ? (
                 <div className="text-center py-8">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                  <p className="text-gray-600">جاري تحميل عمليات التسليم...</p>
+                  <p className="text-gray-600">Loading delivery operations...</p>
                 </div>
               ) : deliveries.length === 0 ? (
                 <div className="text-center py-8">
                   <Truck className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-500">لا توجد عمليات تسليم لهذا الجهاز</p>
+                  <p className="text-gray-500">No delivery operations for this device</p>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -502,16 +502,16 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
                           </div>
                           <div>
                             <h4 className="font-medium text-gray-900">
-                              {delivery.deliveredAt ? 'تم التسليم' : 'قيد التسليم'}
+                              {delivery.deliveredAt ? 'Delivered' : 'Pending Delivery'}
                             </h4>
                             <p className="text-sm text-gray-500">
-                              عملية #{delivery.id} • {safeString(delivery.deliveryMethod)}
+                              Operation #{delivery.id} • {safeString(delivery.deliveryMethod)}
                             </p>
                           </div>
                         </div>
                         <div className="text-right">
                           <Badge variant={delivery.deliveredAt ? 'default' : 'secondary'}>
-                            {delivery.deliveredAt ? 'مكتمل' : 'معلق'}
+                            {delivery.deliveredAt ? 'Completed' : 'Pending'}
                           </Badge>
                           <p className="text-sm text-gray-500 mt-1">
                             {format(safeDate(delivery.createdAt), "dd/MM/yyyy HH:mm")}
