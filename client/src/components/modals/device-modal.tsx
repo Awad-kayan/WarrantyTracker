@@ -285,8 +285,8 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
                     <FormItem>
                       <FormLabel>Vendor (Optional)</FormLabel>
                       <Select
-                        value={field.value ? field.value.toString() : ""}
-                        onValueChange={(value) => field.onChange(value ? parseInt(value) : null)}
+                        value={field.value ? field.value.toString() : "no-vendor"}
+                        onValueChange={(value) => field.onChange(value === "no-vendor" ? null : parseInt(value))}
                       >
                         <FormControl>
                           <SelectTrigger>
@@ -294,13 +294,13 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="">No vendor</SelectItem>
+                          <SelectItem value="no-vendor">No vendor</SelectItem>
                           {vendorsLoading ? (
-                            <SelectItem value="" disabled>Loading vendors...</SelectItem>
+                            <SelectItem value="loading" disabled>Loading vendors...</SelectItem>
                           ) : vendorsError ? (
-                            <SelectItem value="" disabled>Error loading vendors</SelectItem>
+                            <SelectItem value="error" disabled>Error loading vendors</SelectItem>
                           ) : vendors.length === 0 ? (
-                            <SelectItem value="" disabled>No vendors available</SelectItem>
+                            <SelectItem value="no-vendors" disabled>No vendors available</SelectItem>
                           ) : (
                             vendors.map((vendor: any) => (
                               <SelectItem key={vendor.id} value={vendor.id.toString()}>

@@ -429,6 +429,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/devices/:id", isAuthenticated, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid device ID" });
+      }
       const device = await storage.getDevice(id);
       if (!device) {
         return res.status(404).json({ message: "Device not found" });
@@ -585,6 +588,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/devices/:id/logs", isAuthenticated, async (req, res) => {
     try {
       const deviceId = parseInt(req.params.id);
+      if (isNaN(deviceId)) {
+        return res.status(400).json({ message: "Invalid device ID" });
+      }
       const logs = await storage.getStatusLogs(deviceId);
       res.json(logs);
     } catch (error) {
@@ -627,6 +633,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/devices/:id/status-logs", isAuthenticated, async (req, res) => {
     try {
       const deviceId = parseInt(req.params.id);
+      if (isNaN(deviceId)) {
+        return res.status(400).json({ message: "Invalid device ID" });
+      }
       const statusLogs = await storage.getStatusLogs(deviceId);
       res.json(statusLogs);
     } catch (error) {
