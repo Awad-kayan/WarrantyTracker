@@ -328,7 +328,7 @@ export default function CustomReports() {
                   Create Report
                 </Button>
               </DialogTrigger>
-          <DialogContent className="sm:max-w-[500px]">
+              <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
               <DialogTitle>Create New Report</DialogTitle>
             </DialogHeader>
@@ -388,9 +388,12 @@ export default function CustomReports() {
             </div>
           </DialogContent>
         </Dialog>
+          </div>
+        </div>
       </div>
 
-      <Tabs defaultValue="reports" className="space-y-6">
+      <div className="container mx-auto px-4 py-8">
+        <Tabs defaultValue="reports" className="space-y-6">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="reports">Reports</TabsTrigger>
           <TabsTrigger value="history">Execution History</TabsTrigger>
@@ -719,6 +722,7 @@ export default function CustomReports() {
           </div>
         </DialogContent>
       </Dialog>
+      </div>
     </div>
   );
 }
