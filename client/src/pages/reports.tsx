@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { exportDevicesCSV } from "@/lib/exports";
 import VendorPerformanceReport from "@/components/vendor-performance-report";
+import TechnicianPerformanceReport from "@/components/technician-performance-report";
 import { 
   Download, 
   FileText, 
@@ -17,7 +18,8 @@ import {
   CheckCircle,
   AlertCircle,
   Smartphone,
-  Building2
+  Building2,
+  UserCheck
 } from "lucide-react";
 import { 
   BarChart, 
@@ -121,7 +123,7 @@ export default function Reports() {
 
       {/* Reports Tabs */}
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="overview" className="flex items-center space-x-2">
             <BarChart3 className="w-4 h-4" />
             <span>Overview</span>
@@ -129,6 +131,10 @@ export default function Reports() {
           <TabsTrigger value="vendors" className="flex items-center space-x-2">
             <Building2 className="w-4 h-4" />
             <span>Vendor Performance</span>
+          </TabsTrigger>
+          <TabsTrigger value="technicians" className="flex items-center space-x-2">
+            <UserCheck className="w-4 h-4" />
+            <span>Technician KPIs</span>
           </TabsTrigger>
         </TabsList>
 
@@ -422,6 +428,10 @@ export default function Reports() {
 
         <TabsContent value="vendors" className="space-y-6 mt-6">
           <VendorPerformanceReport />
+        </TabsContent>
+
+        <TabsContent value="technicians" className="space-y-6 mt-6">
+          <TechnicianPerformanceReport />
         </TabsContent>
       </Tabs>
     </div>

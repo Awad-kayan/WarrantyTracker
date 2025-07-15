@@ -917,6 +917,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/reports/technician-performance", isAuthenticated, async (req, res) => {
+    try {
+      const report = await storage.getTechnicianPerformanceReport();
+      res.json(report);
+    } catch (error) {
+      console.error("Error fetching technician performance report:", error);
+      res.status(500).json({ message: "Failed to fetch technician performance report" });
+    }
+  });
+
   // Status logs
   app.get("/api/status-logs", isAuthenticated, async (req, res) => {
     try {

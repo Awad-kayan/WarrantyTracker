@@ -104,6 +104,18 @@ export interface IStorage {
     overdueTicketsCount: number;
     overduePercentage: number;
   }[]>;
+
+  // Technician performance operations
+  getTechnicianPerformanceReport(): Promise<{
+    technicianId: string;
+    technicianName: string;
+    totalDevicesHandled: number;
+    devicesDelivered: number;
+    deliveryRate: number;
+    averageProcessingDays: number;
+    devicesInProgress: number;
+    recentActivity: number;
+  }[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1088,6 +1100,138 @@ export class DatabaseStorage implements IStorage {
       return result;
     } catch (error) {
       console.error("Error fetching vendor performance report:", error);
+      return [];
+    }
+  }
+
+  async getTechnicianPerformanceReport(): Promise<{
+    technicianId: string;
+    technicianName: string;
+    totalDevicesHandled: number;
+    devicesDelivered: number;
+    deliveryRate: number;
+    averageProcessingDays: number;
+    devicesInProgress: number;
+    recentActivity: number;
+  }[]> {
+    try {
+      // Get all technicians and their activities
+      const technicianData = await db
+        .select({
+          technicianId: users.id,
+          technicianName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`.as('technician_name'),
+          deviceId: statusLogs.deviceId,
+          deviceStatus: devices.status,
+          deviceReceivedDate: devices.receivedDate,
+          logCreatedAt: statusLogs.createdAt,
+          logNewStatus: statusLogs.newStatus,
+          isDelivered: sql<boolean>`${devices.status} = 'delivered_to_customer'`.as('is_delivered'),
+        })
+        .from(users)
+        .leftJoin(statusLogs, eq(users.id, statusLogs.technicianId))
+        .leftJoin(devices, eq(statusLogs.deviceId, devices.id))
+        .where(or(eq(users.role, 'technician'), eq(users.role, 'admin')))
+        .orderBy(users.firstName, users.lastName);
+
+      // Group by technician and calculate metrics
+      const technicianMetrics = new Map<string, {
+        technicianId: string;
+        technicianName: string;
+        deviceIds: Set<number>;
+        deliveredDevices: Set<number>;
+        processingTimes: number[];
+        inProgressDevices: Set<number>;
+        recentActivityCount: number;
+      }>();
+
+      // Initialize all technicians
+      const allTechnicians = await db
+        .select({
+          id: users.id,
+          name: sql<string>`${users.firstName} || ' ' || ${users.lastName}`.as('name'),
+        })
+        .from(users)
+        .where(or(eq(users.role, 'technician'), eq(users.role, 'admin')));
+
+      for (const tech of allTechnicians) {
+        technicianMetrics.set(tech.id, {
+          technicianId: tech.id,
+          technicianName: tech.name,
+          deviceIds: new Set(),
+          deliveredDevices: new Set(),
+          processingTimes: [],
+          inProgressDevices: new Set(),
+          recentActivityCount: 0,
+        });
+      }
+
+      // Process the data
+      for (const row of technicianData) {
+        if (!row.technicianId) continue;
+
+        const technician = technicianMetrics.get(row.technicianId);
+        if (!technician) continue;
+
+        if (row.deviceId) {
+          // Count devices handled
+          technician.deviceIds.add(row.deviceId);
+
+          // Count delivered devices
+          if (row.isDelivered) {
+            technician.deliveredDevices.add(row.deviceId);
+          }
+
+          // Calculate processing times for delivered devices
+          if (row.isDelivered && row.deviceReceivedDate) {
+            const receivedDate = new Date(row.deviceReceivedDate);
+            const currentDate = new Date();
+            const processingDays = this.getBusinessDaysDifference(receivedDate, currentDate);
+            technician.processingTimes.push(processingDays);
+          }
+
+          // Count in-progress devices
+          if (row.deviceStatus && row.deviceStatus !== 'delivered_to_customer') {
+            technician.inProgressDevices.add(row.deviceId);
+          }
+
+          // Count recent activity (last 30 days)
+          if (row.logCreatedAt) {
+            const logDate = new Date(row.logCreatedAt);
+            const thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+            if (logDate >= thirtyDaysAgo) {
+              technician.recentActivityCount++;
+            }
+          }
+        }
+      }
+
+      // Convert to final format
+      const result = Array.from(technicianMetrics.values()).map(technician => {
+        const deliveryRate = technician.deviceIds.size > 0 
+          ? Math.round((technician.deliveredDevices.size / technician.deviceIds.size) * 100)
+          : 0;
+
+        const averageProcessingDays = technician.processingTimes.length > 0 
+          ? Math.round(technician.processingTimes.reduce((sum, days) => sum + days, 0) / technician.processingTimes.length)
+          : 0;
+
+        return {
+          technicianId: technician.technicianId,
+          technicianName: technician.technicianName,
+          totalDevicesHandled: technician.deviceIds.size,
+          devicesDelivered: technician.deliveredDevices.size,
+          deliveryRate,
+          averageProcessingDays,
+          devicesInProgress: technician.inProgressDevices.size,
+          recentActivity: technician.recentActivityCount,
+        };
+      });
+
+      // Sort by total devices handled (descending)
+      return result.sort((a, b) => b.totalDevicesHandled - a.totalDevicesHandled);
+    } catch (error) {
+      console.error("Error fetching technician performance report:", error);
       return [];
     }
   }
