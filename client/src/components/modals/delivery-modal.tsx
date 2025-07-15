@@ -18,6 +18,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,7 +32,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Trash2 } from "lucide-react";
+import { Trash2, Upload, FileText, Image, X } from "lucide-react";
 
 const deliverySchema = z.object({
   deviceId: z.number().min(1, "Device is required"),
@@ -42,6 +43,8 @@ const deliverySchema = z.object({
   deliveredDate: z.string().optional(),
   deliveredBy: z.string().optional(),
   signature: z.string().optional(),
+  attachmentUrl: z.string().optional(),
+  attachmentType: z.string().optional(),
   notes: z.string().optional(),
 });
 
@@ -57,6 +60,8 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const signatureRef = useRef<SignatureCanvas>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadedFile, setUploadedFile] = useState<{ url: string; type: string; originalName: string } | null>(null);
 
   const form = useForm<DeliveryFormData>({
     resolver: zodResolver(deliverySchema),
@@ -69,6 +74,8 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
       deliveredDate: delivery?.deliveredDate ? new Date(delivery.deliveredDate).toISOString().split('T')[0] : "",
       deliveredBy: delivery?.deliveredBy || "",
       signature: delivery?.signature || "",
+      attachmentUrl: delivery?.attachmentUrl || "",
+      attachmentType: delivery?.attachmentType || "",
       notes: delivery?.notes || "",
     },
   });
@@ -100,7 +107,14 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
     if (open && delivery?.signature) {
       setTimeout(() => loadExistingSignature(), 100);
     }
-  }, [open, delivery?.signature]);
+    if (open && delivery?.attachmentUrl) {
+      setUploadedFile({
+        url: delivery.attachmentUrl,
+        type: delivery.attachmentType || "pdf",
+        originalName: delivery.attachmentUrl.split('/').pop() || "attachment"
+      });
+    }
+  }, [open, delivery?.signature, delivery?.attachmentUrl]);
 
   const createDeliveryMutation = useMutation({
     mutationFn: async (deliveryData: any) => {
@@ -159,6 +173,69 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
     }
   };
 
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+    if (!allowedTypes.includes(file.type)) {
+      toast({
+        title: "Invalid file type",
+        description: "Please select a PDF, JPG, or PNG file.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file size (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "Please select a file smaller than 5MB.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setUploading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await apiRequest("POST", "/api/upload", formData, true);
+      const result = await response.json();
+      
+      setUploadedFile({
+        url: result.url,
+        type: result.type,
+        originalName: result.originalName
+      });
+      
+      form.setValue("attachmentUrl", result.url);
+      form.setValue("attachmentType", result.type);
+      
+      toast({
+        title: "File uploaded successfully",
+        description: `${result.originalName} has been uploaded.`,
+      });
+    } catch (error) {
+      toast({
+        title: "Upload failed",
+        description: "Failed to upload file. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const removeFile = () => {
+    setUploadedFile(null);
+    form.setValue("attachmentUrl", "");
+    form.setValue("attachmentType", "");
+  };
+
   const onSubmit = async (data: DeliveryFormData) => {
     // Get signature data before submitting
     if (signatureRef.current && !signatureRef.current.isEmpty()) {
@@ -168,6 +245,7 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
 
     const deliveryData = {
       ...data,
+      deliveryDate: new Date(data.deliveryDate),
       deliveredDate: data.deliveredDate ? new Date(data.deliveredDate) : null,
     };
 
@@ -220,10 +298,66 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
               
               <FormField
                 control={form.control}
+                name="recipientName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Recipient Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter recipient name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="recipientPhone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Recipient Phone</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter recipient phone number" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="deliveryAddress"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Delivery Address</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter delivery address" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="deliveryDate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Delivery Date</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
                 name="deliveredDate"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Delivered Date</FormLabel>
+                    <FormLabel>Delivered Date (Optional)</FormLabel>
                     <FormControl>
                       <Input type="date" {...field} />
                     </FormControl>
@@ -296,7 +430,66 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-4">
+            {/* File Upload */}
+            <div>
+              <FormItem>
+                <FormLabel>Delivery Attachment (Optional)</FormLabel>
+                <FormDescription>
+                  Upload a delivery confirmation, signed receipt, or supplier response (PDF, JPG, PNG - max 5MB)
+                </FormDescription>
+                <div className="space-y-4">
+                  {!uploadedFile ? (
+                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                      <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+                      <p className="text-sm text-gray-600 mb-2">
+                        Click to select a file or drag and drop
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        PDF, JPG, PNG (max 5MB)
+                      </p>
+                      <Input
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        onChange={handleFileUpload}
+                        disabled={uploading}
+                        className="mt-2"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border">
+                      <div className="flex items-center space-x-3">
+                        {uploadedFile.type === 'pdf' ? (
+                          <FileText className="w-5 h-5 text-red-500" />
+                        ) : (
+                          <Image className="w-5 h-5 text-blue-500" />
+                        )}
+                        <div>
+                          <p className="text-sm font-medium text-gray-900">
+                            {uploadedFile.originalName}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            {uploadedFile.type === 'pdf' ? 'PDF Document' : 'Image File'}
+                          </p>
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={removeFile}
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  )}
+                  {uploading && (
+                    <div className="text-center py-2">
+                      <p className="text-sm text-gray-600">Uploading file...</p>
+                    </div>
+                  )}
+                </div>
+              </FormItem>
             </div>
 
             <FormField

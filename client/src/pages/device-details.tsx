@@ -10,7 +10,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { DeviceStatusDropdown } from "@/components/device-status-dropdown";
 import { DeviceTimeline } from "@/components/device-timeline";
 import DeviceTicketModal from "@/components/modals/device-ticket-modal";
-import { ArrowLeft, Calendar, Clock, User, FileText, Truck, MessageSquare, Package, CheckCircle, AlertCircle, Mail, Phone, Edit, Plus, Ticket, FileImage, Download, Filter } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, User, FileText, Truck, MessageSquare, Package, CheckCircle, AlertCircle, Mail, Phone, Edit, Plus, Ticket, FileImage, Download, Filter, Image, Eye } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
@@ -764,6 +764,53 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
                             <div className="flex items-center text-sm text-green-600">
                               <CheckCircle className="w-4 h-4 mr-1" />
                               Signature verified and recorded
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {delivery.attachmentUrl && (
+                        <div className="bg-white p-3 rounded border mb-3">
+                          <h5 className="font-medium text-gray-900 mb-2">Delivery Attachment</h5>
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border">
+                              <div className="flex items-center space-x-3">
+                                {delivery.attachmentType === 'pdf' ? (
+                                  <FileText className="w-5 h-5 text-red-500" />
+                                ) : (
+                                  <Image className="w-5 h-5 text-blue-500" />
+                                )}
+                                <div>
+                                  <p className="text-sm font-medium text-gray-900">
+                                    {delivery.attachmentType === 'pdf' ? 'PDF Document' : 'Image File'}
+                                  </p>
+                                  <p className="text-xs text-gray-500">
+                                    Delivery confirmation document
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex items-center space-x-2">
+                                {delivery.attachmentType === 'image' && (
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => window.open(delivery.attachmentUrl, '_blank')}
+                                  >
+                                    <Eye className="w-4 h-4 mr-1" />
+                                    View
+                                  </Button>
+                                )}
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => window.open(delivery.attachmentUrl, '_blank')}
+                                >
+                                  <Download className="w-4 h-4 mr-1" />
+                                  Download
+                                </Button>
+                              </div>
                             </div>
                           </div>
                         </div>

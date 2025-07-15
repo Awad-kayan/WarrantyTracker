@@ -123,6 +123,8 @@ export const deliveries = pgTable("deliveries", {
   deliveredDate: timestamp("delivered_date"),
   deliveredBy: varchar("delivered_by", { length: 255 }),
   signature: text("signature"), // Base64 encoded signature
+  attachmentUrl: text("attachment_url"), // URL to uploaded attachment
+  attachmentType: varchar("attachment_type", { length: 20 }), // 'pdf' or 'image'
   notes: text("notes"),
   createdById: varchar("created_by_id").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
@@ -247,6 +249,8 @@ export const insertDeliverySchema = createInsertSchema(deliveries).omit({
 }).extend({
   deliveryDate: z.coerce.date(),
   deliveredDate: z.coerce.date().optional(),
+  attachmentUrl: z.string().optional(),
+  attachmentType: z.string().optional(),
 });
 
 export const insertTicketSchema = createInsertSchema(tickets).omit({
