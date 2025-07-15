@@ -523,6 +523,24 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
                         {delivery.notes && (
                           <p className="text-sm text-gray-600 mt-2">{safeString(delivery.notes)}</p>
                         )}
+                        
+                        {/* Customer Signature Display */}
+                        {delivery.signature && (
+                          <div className="mt-4 border-t pt-4">
+                            <h5 className="text-sm font-medium text-gray-900 mb-2">Customer Signature:</h5>
+                            <div className="bg-gray-50 p-3 rounded border inline-block">
+                              <img 
+                                src={delivery.signature} 
+                                alt="Customer signature" 
+                                className="max-w-xs h-20 object-contain"
+                              />
+                            </div>
+                            <div className="text-xs text-gray-500 mt-2">
+                              Signed on {format(safeDate(delivery.deliveredDate || delivery.createdAt), "dd/MM/yyyy HH:mm")}
+                              {delivery.deliveredBy && ` • Delivered by ${delivery.deliveredBy}`}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   ))}

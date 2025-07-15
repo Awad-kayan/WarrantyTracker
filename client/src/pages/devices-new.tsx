@@ -5,9 +5,11 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/status-badge";
 import { AdvancedFilters, type DeviceFilters } from "@/components/advanced-filters";
 import { exportDevicesCSV } from "@/lib/exports";
-import { Search, Plus, Download, Eye, Edit, Trash2 } from "lucide-react";
+import { Search, Plus, Download, Eye, Edit, Trash2, FileSignature } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Link, useLocation } from "wouter";
+import DeviceModal from "@/components/modals/device-modal";
+import DeliveryConfirmationModal from "@/components/modals/delivery-confirmation-modal";
 
 // Helper functions for safe data handling
 const safeArray = (arr: any): any[] => Array.isArray(arr) ? arr : [];
@@ -24,10 +26,19 @@ export default function DevicesNew() {
     dateRange: { start: null, end: null },
     delayed: false
   });
+  const [deviceModalOpen, setDeviceModalOpen] = useState(false);
+  const [deliveryConfirmationModalOpen, setDeliveryConfirmationModalOpen] = useState(false);
+  const [selectedDevice, setSelectedDevice] = useState<any>(null);
 
   const { data: devices = [], isLoading, error } = useQuery({
     queryKey: ["/api/devices"],
   });
+
+  // Handle confirm delivery
+  const handleConfirmDelivery = (device: any) => {
+    setSelectedDevice(device);
+    setDeliveryConfirmationModalOpen(true);
+  };
 
   // Handle URL parameters for status filtering and delayed filter
   useEffect(() => {
@@ -318,6 +329,17 @@ export default function DevicesNew() {
                                 Edit
                               </Link>
                             </Button>
+                            {deviceData.status === 'delivered_to_customer' && (
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                onClick={() => handleConfirmDelivery(device)}
+                                className="text-green-600 hover:text-green-700"
+                              >
+                                <FileSignature className="w-4 h-4 mr-1" />
+                                Confirm Delivery
+                              </Button>
+                            )}
                             <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700">
                               <Trash2 className="w-4 h-4 mr-1" />
                               Delete
@@ -333,6 +355,17 @@ export default function DevicesNew() {
           )}
         </CardContent>
       </Card>
+
+      {/* Modals */}
+      <DeviceModal
+        open={deviceModalOpen}
+        onOpenChange={setDeviceModalOpen}
+      />
+      <DeliveryConfirmationModal
+        open={deliveryConfirmationModalOpen}
+        onOpenChange={setDeliveryConfirmationModalOpen}
+        device={selectedDevice}
+      />
     </div>
   );
 }
