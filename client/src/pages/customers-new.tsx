@@ -48,10 +48,12 @@ import {
   Mail, 
   Phone, 
   MapPin,
-  Package
+  Package,
+  Eye
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 
 const customerSchema = z.object({
   name: z.string().min(1, "Customer name is required"),
@@ -74,6 +76,7 @@ export default function CustomersNew() {
   const [editingCustomer, setEditingCustomer] = useState<any>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, navigate] = useLocation();
 
   const { data: customers = [], isLoading } = useQuery({
     queryKey: ["/api/customers"],
@@ -185,6 +188,10 @@ export default function CustomersNew() {
     if (window.confirm("Are you sure you want to delete this customer?")) {
       await deleteCustomerMutation.mutateAsync(id);
     }
+  };
+
+  const handleViewDetails = (customerId: number) => {
+    navigate(`/customers/${customerId}`);
   };
 
   const getCustomerDeviceCount = (customerId: number) => {
@@ -428,7 +435,16 @@ export default function CustomersNew() {
                       <Button
                         variant="ghost"
                         size="sm"
+                        onClick={() => handleViewDetails(customer.id)}
+                        title="View customer details"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => handleEdit(customer)}
+                        title="Edit customer"
                       >
                         <Edit className="w-4 h-4" />
                       </Button>
@@ -437,6 +453,7 @@ export default function CustomersNew() {
                         size="sm"
                         onClick={() => handleDelete(customer.id)}
                         className="text-red-600 hover:text-red-700"
+                        title="Delete customer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
