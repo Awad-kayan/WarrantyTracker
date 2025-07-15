@@ -27,7 +27,7 @@ import {
   type UpdateDeviceStatus,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, sql, like, and, or, count, asc } from "drizzle-orm";
+import { eq, desc, sql, like, and, or, count, asc, gte } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (mandatory for auth)
@@ -93,6 +93,17 @@ export interface IStorage {
   getStatusCounts(): Promise<{ status: string; count: number; description: string }[]>;
   getDelayedDevicesCount(): Promise<number>;
   getTopReturnedModels(): Promise<{ model: string; brand: string; count: number }[]>;
+  
+  // Vendor performance operations
+  getVendorPerformanceReport(): Promise<{
+    vendorId: number;
+    vendorName: string;
+    totalDevices: number;
+    totalTickets: number;
+    averageProcessingDays: number;
+    overdueTicketsCount: number;
+    overduePercentage: number;
+  }[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -975,6 +986,110 @@ export class DatabaseStorage implements IStorage {
   async deleteTicket(id: number): Promise<boolean> {
     const result = await db.delete(tickets).where(eq(tickets.id, id));
     return result.rowCount > 0;
+  }
+
+  async getVendorPerformanceReport(): Promise<{
+    vendorId: number;
+    vendorName: string;
+    totalDevices: number;
+    totalTickets: number;
+    averageProcessingDays: number;
+    overdueTicketsCount: number;
+    overduePercentage: number;
+  }[]> {
+    try {
+      // Get all vendors with their devices and tickets
+      const vendorData = await db
+        .select({
+          vendorId: vendors.id,
+          vendorName: vendors.name,
+          deviceId: devices.id,
+          deviceReceivedDate: devices.receivedDate,
+          deviceStatus: devices.status,
+          ticketId: agentTickets.id,
+          ticketCreatedAt: agentTickets.createdAt,
+          ticketUpdatedAt: agentTickets.updatedAt,
+        })
+        .from(vendors)
+        .leftJoin(devices, eq(vendors.id, devices.vendorId))
+        .leftJoin(agentTickets, eq(devices.id, agentTickets.deviceId))
+        .where(eq(vendors.isActive, true))
+        .orderBy(vendors.name);
+
+      // Group by vendor and calculate metrics
+      const vendorMetrics = new Map<number, {
+        vendorId: number;
+        vendorName: string;
+        deviceIds: Set<number>;
+        ticketIds: Set<number>;
+        processingTimes: number[];
+        overdueTickets: number;
+        totalTickets: number;
+      }>();
+
+      for (const row of vendorData) {
+        if (!vendorMetrics.has(row.vendorId)) {
+          vendorMetrics.set(row.vendorId, {
+            vendorId: row.vendorId,
+            vendorName: row.vendorName,
+            deviceIds: new Set(),
+            ticketIds: new Set(),
+            processingTimes: [],
+            overdueTickets: 0,
+            totalTickets: 0,
+          });
+        }
+
+        const vendor = vendorMetrics.get(row.vendorId)!;
+
+        // Count devices
+        if (row.deviceId) {
+          vendor.deviceIds.add(row.deviceId);
+          
+          // Calculate processing time for delivered devices
+          if (row.deviceStatus === 'delivered_to_customer' && row.deviceReceivedDate) {
+            const receivedDate = new Date(row.deviceReceivedDate);
+            const deliveredDate = new Date(); // For now, use current date - in real system, get actual delivery date
+            const processingDays = Math.floor((deliveredDate.getTime() - receivedDate.getTime()) / (1000 * 60 * 60 * 24));
+            vendor.processingTimes.push(processingDays);
+          }
+        }
+
+        // Count tickets and calculate overdue
+        if (row.ticketId) {
+          vendor.ticketIds.add(row.ticketId);
+          vendor.totalTickets++;
+          
+          // Check if ticket is overdue (more than 7 days old)
+          if (row.ticketCreatedAt) {
+            const ticketAge = Math.floor((new Date().getTime() - new Date(row.ticketCreatedAt).getTime()) / (1000 * 60 * 60 * 24));
+            if (ticketAge > 7) {
+              vendor.overdueTickets++;
+            }
+          }
+        }
+      }
+
+      // Convert to final format
+      const result = Array.from(vendorMetrics.values()).map(vendor => ({
+        vendorId: vendor.vendorId,
+        vendorName: vendor.vendorName,
+        totalDevices: vendor.deviceIds.size,
+        totalTickets: vendor.ticketIds.size,
+        averageProcessingDays: vendor.processingTimes.length > 0 
+          ? Math.round(vendor.processingTimes.reduce((sum, days) => sum + days, 0) / vendor.processingTimes.length)
+          : 0,
+        overdueTicketsCount: vendor.overdueTickets,
+        overduePercentage: vendor.totalTickets > 0 
+          ? Math.round((vendor.overdueTickets / vendor.totalTickets) * 100)
+          : 0,
+      }));
+
+      return result;
+    } catch (error) {
+      console.error("Error fetching vendor performance report:", error);
+      return [];
+    }
   }
 }
 

@@ -4,7 +4,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { exportDevicesCSV } from "@/lib/exports";
+import VendorPerformanceReport from "@/components/vendor-performance-report";
 import { 
   Download, 
   FileText, 
@@ -14,7 +16,8 @@ import {
   Clock,
   CheckCircle,
   AlertCircle,
-  Smartphone
+  Smartphone,
+  Building2
 } from "lucide-react";
 import { 
   BarChart, 
@@ -115,6 +118,21 @@ export default function Reports() {
           </Select>
         </div>
       </div>
+
+      {/* Reports Tabs */}
+      <Tabs defaultValue="overview" className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="overview" className="flex items-center space-x-2">
+            <BarChart3 className="w-4 h-4" />
+            <span>Overview</span>
+          </TabsTrigger>
+          <TabsTrigger value="vendors" className="flex items-center space-x-2">
+            <Building2 className="w-4 h-4" />
+            <span>Vendor Performance</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-6 mt-6">
 
       {/* Key Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -400,6 +418,12 @@ export default function Reports() {
           </div>
         </CardContent>
       </Card>
+        </TabsContent>
+
+        <TabsContent value="vendors" className="space-y-6 mt-6">
+          <VendorPerformanceReport />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
