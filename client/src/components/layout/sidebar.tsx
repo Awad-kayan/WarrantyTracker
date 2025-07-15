@@ -21,17 +21,50 @@ import {
 import { NotificationBadge } from "@/components/notifications-panel";
 // Logo will be served from public folder
 
-const navigationItems = [
-  { path: "/", label: "Dashboard", icon: LayoutDashboard },
-  { path: "/devices", label: "Devices", icon: Laptop },
-  { path: "/customers", label: "Customers", icon: Users },
-  { path: "/vendors", label: "Vendors", icon: Building2 },
-  { path: "/tickets", label: "Agent Tickets", icon: Ticket },
-  { path: "/deliveries", label: "Deliveries", icon: Truck },
-  { path: "/notifications", label: "Notifications", icon: Bell, hasBadge: true },
-  { path: "/reports", label: "Reports", icon: BarChart3 },
-  { path: "/settings", label: "Settings", icon: Settings },
-];
+const getNavigationItems = (userRole: string) => {
+  const baseItems = [
+    { path: "/", label: "Dashboard", icon: LayoutDashboard },
+  ];
+  
+  const adminItems = [
+    { path: "/devices", label: "All Devices", icon: Laptop },
+    { path: "/customers", label: "Customers", icon: Users },
+    { path: "/vendors", label: "Vendors", icon: Building2 },
+    { path: "/tickets", label: "Agent Tickets", icon: Ticket },
+    { path: "/deliveries", label: "Deliveries", icon: Truck },
+    { path: "/notifications", label: "Notifications", icon: Bell, hasBadge: true },
+    { path: "/reports", label: "Reports", icon: BarChart3 },
+    { path: "/settings", label: "Settings", icon: Settings },
+  ];
+  
+  const technicianItems = [
+    { path: "/devices/assigned", label: "My Devices", icon: Laptop },
+    { path: "/devices", label: "All Devices", icon: Laptop },
+    { path: "/customers", label: "Customers", icon: Users },
+    { path: "/tickets", label: "Agent Tickets", icon: Ticket },
+    { path: "/deliveries", label: "Deliveries", icon: Truck },
+    { path: "/notifications", label: "Notifications", icon: Bell, hasBadge: true },
+  ];
+  
+  const supportItems = [
+    { path: "/devices", label: "Devices", icon: Laptop },
+    { path: "/customers", label: "Customers", icon: Users },
+    { path: "/tickets", label: "Agent Tickets", icon: Ticket },
+    { path: "/deliveries", label: "Deliveries", icon: Truck },
+    { path: "/notifications", label: "Notifications", icon: Bell, hasBadge: true },
+  ];
+  
+  switch (userRole) {
+    case 'admin':
+      return [...baseItems, ...adminItems];
+    case 'technician':
+      return [...baseItems, ...technicianItems];
+    case 'support':
+      return [...baseItems, ...supportItems];
+    default:
+      return baseItems;
+  }
+};
 
 const adminOnlyItems = [
   { path: "/users", label: "Users", icon: Users },
@@ -41,6 +74,8 @@ export default function Sidebar() {
   const [location] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
+  
+  const navigationItems = getNavigationItems(user?.role || 'support');
 
   const logoutMutation = useMutation({
     mutationFn: async () => {

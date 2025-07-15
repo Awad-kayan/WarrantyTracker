@@ -160,6 +160,14 @@ Interface language: English (complete system conversion from Arabic to English c
 - **Manual Delayed Check**: Admin interface to manually trigger delayed device notifications
 - **Professional Templates**: HTML email templates with device information, customer details, and branding
 - **Error Handling**: Robust error handling ensures device operations continue even if email fails
+- **Role-Based Access Control System (January 2025)**: Complete implementation of user role-based permissions and access control
+- **Three User Roles**: Admin (full access), Technician (assigned devices only), Support (view-only with ticket creation)
+- **Database Schema Enhancement**: Added assignedTechnicianId field to devices table for technician assignments
+- **Backend Access Control**: Role-based filtering in storage methods and API endpoints with proper authorization checks
+- **Frontend Role Differentiation**: Dynamic navigation menus and UI components based on user role
+- **Assigned Devices Interface**: Special technician interface showing only devices assigned to them with status update capabilities
+- **Permission Enforcement**: Proper access control for device creation, modification, deletion, and status updates based on user roles
+- **Admin User Management**: Admin-only access to user management, settings, and system-wide operations
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server

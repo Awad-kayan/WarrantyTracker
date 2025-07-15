@@ -58,13 +58,13 @@ export interface IStorage {
   deleteVendor(id: number): Promise<boolean>;
 
   // Device operations
-  getDevices(search?: string, status?: string): Promise<DeviceWithRelations[]>;
-  getDevice(id: number): Promise<DeviceWithRelations | undefined>;
+  getDevices(search?: string, status?: string, userId?: string, userRole?: string): Promise<DeviceWithRelations[]>;
+  getDevice(id: number, userId?: string, userRole?: string): Promise<DeviceWithRelations | undefined>;
   createDevice(device: InsertDevice): Promise<Device>;
   updateDevice(id: number, device: Partial<InsertDevice>): Promise<Device>;
   updateDeviceStatus(update: UpdateDeviceStatus): Promise<Device>;
-  deleteDevice(id: number): Promise<boolean>;
-  getDevicesByStatus(): Promise<{ status: string; count: number }[]>;
+  deleteDevice(id: number, userId?: string, userRole?: string): Promise<boolean>;
+  getDevicesByStatus(userId?: string, userRole?: string): Promise<{ status: string; count: number }[]>;
 
   // Status log operations
   getStatusLogs(deviceId?: number): Promise<(StatusLog & { technician: User })[]>;
@@ -324,7 +324,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Device operations
-  async getDevices(search?: string, status?: string): Promise<DeviceWithRelations[]> {
+  async getDevices(search?: string, status?: string, userId?: string, userRole?: string): Promise<DeviceWithRelations[]> {
     const query = db
       .select()
       .from(devices)
@@ -334,6 +334,14 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(users, eq(statusLogs.technicianId, users.id));
 
     const conditions = [];
+    
+    // Role-based filtering
+    if (userRole === 'technician' && userId) {
+      // Technicians can only see devices assigned to them
+      conditions.push(eq(devices.assignedTechnicianId, userId));
+    }
+    // Admin and Support can see all devices
+    
     if (search) {
       conditions.push(
         or(
@@ -366,14 +374,19 @@ export class DatabaseStorage implements IStorage {
       const technician = row.users;
 
       if (!deviceMap.has(device.id)) {
+        // Get assigned technician info
+        const assignedTechnician = device.assignedTechnicianId ? await this.getUser(device.assignedTechnicianId) : undefined;
+        
         deviceMap.set(device.id, {
           ...device,
           customer: customer!,
           vendor: vendor || undefined,
+          assignedTechnician,
           statusLogs: [],
           agentTickets: [],
           deliveries: [],
           tickets: [],
+          internalNotes: [],
         });
       }
 
@@ -389,7 +402,7 @@ export class DatabaseStorage implements IStorage {
     return Array.from(deviceMap.values());
   }
 
-  async getDevice(id: number): Promise<DeviceWithRelations | undefined> {
+  async getDevice(id: number, userId?: string, userRole?: string): Promise<DeviceWithRelations | undefined> {
     const [device] = await db
       .select()
       .from(devices)
@@ -398,6 +411,15 @@ export class DatabaseStorage implements IStorage {
       .where(eq(devices.id, id));
 
     if (!device) return undefined;
+
+    // Role-based access control
+    if (userRole === 'technician' && userId) {
+      // Technicians can only see devices assigned to them
+      if (device.devices.assignedTechnicianId !== userId) {
+        return undefined;
+      }
+    }
+    // Admin and Support can see all devices
 
     const statusLogsData = await db
       .select()
@@ -427,10 +449,22 @@ export class DatabaseStorage implements IStorage {
       .where(eq(tickets.deviceId, id))
       .orderBy(desc(tickets.createdAt));
 
+    const internalNotesData = await db
+      .select()
+      .from(internalNotes)
+      .leftJoin(users, eq(internalNotes.createdById, users.id))
+      .where(eq(internalNotes.deviceId, id))
+      .orderBy(desc(internalNotes.createdAt));
+
+    // Get assigned technician
+    const assignedTechnician = device.devices.assignedTechnicianId ? 
+      await this.getUser(device.devices.assignedTechnicianId) : undefined;
+
     return {
       ...device.devices,
       customer: device.customers!,
       vendor: device.vendors || undefined,
+      assignedTechnician,
       statusLogs: statusLogsData.map(row => ({
         ...row.status_logs,
         technician: row.users!,
@@ -445,6 +479,10 @@ export class DatabaseStorage implements IStorage {
       })),
       tickets: ticketsData.map(row => ({
         ...row.tickets,
+        createdBy: row.users!,
+      })),
+      internalNotes: internalNotesData.map(row => ({
+        ...row.internal_notes,
         createdBy: row.users!,
       })),
     };
@@ -531,8 +569,20 @@ export class DatabaseStorage implements IStorage {
     return updatedDevice;
   }
 
-  async deleteDevice(id: number): Promise<boolean> {
+  async deleteDevice(id: number, userId?: string, userRole?: string): Promise<boolean> {
     try {
+      // Role-based access control
+      if (userRole === 'technician' && userId) {
+        // Technicians can only delete devices assigned to them
+        const device = await this.getDevice(id, userId, userRole);
+        if (!device) return false; // Access denied or device not found
+      }
+      if (userRole === 'support') {
+        // Support cannot delete devices
+        return false;
+      }
+      // Admin can delete any device
+      
       // Delete related records first (foreign key constraints)
       await db.delete(deliveries).where(eq(deliveries.deviceId, id));
       await db.delete(agentTickets).where(eq(agentTickets.deviceId, id));
@@ -547,14 +597,21 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getDevicesByStatus(): Promise<{ status: string; count: number }[]> {
-    const results = await db
+  async getDevicesByStatus(userId?: string, userRole?: string): Promise<{ status: string; count: number }[]> {
+    let query = db
       .select({
         status: devices.status,
         count: sql<number>`count(*)`.mapWith(Number),
       })
-      .from(devices)
-      .groupBy(devices.status);
+      .from(devices);
+
+    // Role-based filtering
+    if (userRole === 'technician' && userId) {
+      query = query.where(eq(devices.assignedTechnicianId, userId));
+    }
+    // Admin and Support can see all devices
+
+    const results = await query.groupBy(devices.status);
 
     return results;
   }

@@ -49,6 +49,20 @@ function isAdmin(req: any, res: any, next: any) {
   next();
 }
 
+function canModifyDevices(req: any, res: any, next: any) {
+  if (req.user?.role === 'support') {
+    return res.status(403).json({ message: "Support users cannot modify devices" });
+  }
+  next();
+}
+
+function isAdminOrTechnician(req: any, res: any, next: any) {
+  if (req.user.role !== 'admin' && req.user.role !== 'technician') {
+    return res.status(403).json({ message: "Access denied. Admin or Technician role required." });
+  }
+  next();
+}
+
 // Configure multer for file uploads
 const uploadDir = path.join(process.cwd(), "uploads");
 if (!fs.existsSync(uploadDir)) {
@@ -420,11 +434,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Device routes
-  app.get("/api/devices", isAuthenticated, async (req, res) => {
+  app.get("/api/devices", isAuthenticated, async (req: any, res) => {
     try {
       const search = req.query.search as string;
       const status = req.query.status as string;
-      const devices = await storage.getDevices(search, status);
+      const devices = await storage.getDevices(search, status, req.user.id, req.user.role);
       res.json(devices);
     } catch (error) {
       console.error("Error fetching devices:", error);
@@ -432,13 +446,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/devices/:id", isAuthenticated, async (req, res) => {
+  app.get("/api/devices/:id", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
         return res.status(400).json({ message: "Invalid device ID" });
       }
-      const device = await storage.getDevice(id);
+      const device = await storage.getDevice(id, req.user.id, req.user.role);
       if (!device) {
         return res.status(404).json({ message: "Device not found" });
       }
@@ -451,6 +465,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/devices", isAuthenticated, async (req: any, res) => {
     try {
+      // Role-based access control
+      if (req.user.role === 'support') {
+        return res.status(403).json({ message: "Support users cannot create devices" });
+      }
+      
       console.log("Received device data:", req.body);
       const deviceData = insertDeviceSchema.parse(req.body);
       console.log("Parsed device data:", deviceData);
@@ -562,9 +581,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/devices/:id", isAuthenticated, async (req, res) => {
+  app.put("/api/devices/:id", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
+      
+      // Role-based access control
+      if (req.user.role === 'support') {
+        return res.status(403).json({ message: "Support users cannot modify devices" });
+      }
+      
+      if (req.user.role === 'technician') {
+        // Technicians can only update devices assigned to them
+        const device = await storage.getDevice(id, req.user.id, req.user.role);
+        if (!device) {
+          return res.status(404).json({ message: "Device not found or not assigned to you" });
+        }
+      }
+      
       const deviceData = insertDeviceSchema.partial().parse(req.body);
       const device = await storage.updateDevice(id, deviceData);
       res.json(device);
@@ -577,6 +610,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/devices/:id/status", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
+      
+      // Role-based access control
+      if (req.user.role === 'support') {
+        return res.status(403).json({ message: "Support users cannot modify device status" });
+      }
+      
+      if (req.user.role === 'technician') {
+        // Technicians can only update status of devices assigned to them
+        const device = await storage.getDevice(id, req.user.id, req.user.role);
+        if (!device) {
+          return res.status(404).json({ message: "Device not found or not assigned to you" });
+        }
+      }
       
       // Ensure mock user exists
       await storage.upsertUser({
@@ -613,11 +659,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Archive device endpoint
-  app.patch("/api/devices/:id/archive", isAuthenticated, async (req: any, res) => {
+  app.patch("/api/devices/:id/archive", isAuthenticated, canModifyDevices, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
         return res.status(400).json({ message: "Invalid device ID" });
+      }
+
+      // Role-based access control for archiving
+      if (req.user.role === 'technician') {
+        // Technicians can only archive devices assigned to them
+        const device = await storage.getDevice(id, req.user.id, req.user.role);
+        if (!device) {
+          return res.status(404).json({ message: "Device not found or not assigned to you" });
+        }
       }
 
       // Ensure mock user exists
@@ -651,12 +706,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Device logs endpoint
-  app.get("/api/devices/:id/logs", isAuthenticated, async (req, res) => {
+  app.get("/api/devices/:id/logs", isAuthenticated, async (req: any, res) => {
     try {
       const deviceId = parseInt(req.params.id);
       if (isNaN(deviceId)) {
         return res.status(400).json({ message: "Invalid device ID" });
       }
+      
+      // Role-based access control - check if user can view this device
+      if (req.user.role === 'technician') {
+        const device = await storage.getDevice(deviceId, req.user.id, req.user.role);
+        if (!device) {
+          return res.status(404).json({ message: "Device not found or not assigned to you" });
+        }
+      }
+      
       const logs = await storage.getStatusLogs(deviceId);
       res.json(logs);
     } catch (error) {
@@ -683,7 +747,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      const success = await storage.deleteDevice(id);
+      const success = await storage.deleteDevice(id, req.user.id, req.user.role);
       if (success) {
         res.json({ message: "Device deleted successfully" });
       } else {
@@ -943,13 +1007,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Dashboard routes
-  app.get("/api/dashboard/status-counts", isAuthenticated, async (req, res) => {
+  app.get("/api/dashboard/status-counts", isAuthenticated, async (req: any, res) => {
     try {
       const counts = await storage.getStatusCounts();
       res.json(counts);
     } catch (error) {
       console.error("Error fetching status counts:", error);
       res.status(500).json({ message: "Failed to fetch status counts" });
+    }
+  });
+
+  app.get("/api/dashboard/devices-by-status", isAuthenticated, async (req: any, res) => {
+    try {
+      const devices = await storage.getDevicesByStatus(req.user.id, req.user.role);
+      res.json(devices);
+    } catch (error) {
+      console.error("Error fetching devices by status:", error);
+      res.status(500).json({ message: "Failed to fetch devices by status" });
     }
   });
 
@@ -1060,11 +1134,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Internal notes routes
-  app.get("/api/devices/:id/internal-notes", isAuthenticated, async (req, res) => {
+  app.get("/api/devices/:id/internal-notes", isAuthenticated, async (req: any, res) => {
     try {
       const deviceId = parseInt(req.params.id);
       if (isNaN(deviceId)) {
         return res.status(400).json({ message: "Invalid device ID" });
+      }
+      
+      // Role-based access control - check if user can view this device
+      if (req.user.role === 'technician') {
+        const device = await storage.getDevice(deviceId, req.user.id, req.user.role);
+        if (!device) {
+          return res.status(404).json({ message: "Device not found or not assigned to you" });
+        }
       }
       
       const notes = await storage.getInternalNotes(deviceId);
@@ -1080,6 +1162,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const deviceId = parseInt(req.params.id);
       if (isNaN(deviceId)) {
         return res.status(400).json({ message: "Invalid device ID" });
+      }
+
+      // Role-based access control - check if user can access this device
+      if (req.user.role === 'technician') {
+        const device = await storage.getDevice(deviceId, req.user.id, req.user.role);
+        if (!device) {
+          return res.status(404).json({ message: "Device not found or not assigned to you" });
+        }
       }
 
       const noteData = {

@@ -95,6 +95,7 @@ export const devices = pgTable("devices", {
   warrantyStatus: warrantyStatusEnum("warranty_status").default("under_warranty").notNull(),
   receivedDate: timestamp("received_date").notNull(),
   statusHistory: jsonb("status_history").default([]).notNull(),
+  assignedTechnicianId: varchar("assigned_technician_id").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => [
@@ -191,6 +192,10 @@ export const devicesRelations = relations(devices, ({ one, many }) => ({
     fields: [devices.vendorId],
     references: [vendors.id],
   }),
+  assignedTechnician: one(users, {
+    fields: [devices.assignedTechnicianId],
+    references: [users.id],
+  }),
   statusLogs: many(statusLogs),
   agentTickets: many(agentTickets),
   deliveries: many(deliveries),
@@ -285,6 +290,7 @@ export const insertDeviceSchema = createInsertSchema(devices).omit({
 }).extend({
   receivedDate: z.coerce.date(),
   vendorId: z.number().optional(),
+  assignedTechnicianId: z.string().optional(),
 });
 
 export const insertStatusLogSchema = createInsertSchema(statusLogs).omit({
@@ -371,6 +377,7 @@ export type InternalNote = typeof internalNotes.$inferSelect;
 export type DeviceWithRelations = Device & {
   customer: Customer;
   vendor?: Vendor;
+  assignedTechnician?: User;
   statusLogs: (StatusLog & { technician: User })[];
   agentTickets: (AgentTicket & { createdBy: User })[];
   deliveries: (Delivery & { createdBy: User })[];
