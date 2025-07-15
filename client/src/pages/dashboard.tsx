@@ -8,7 +8,7 @@ import { exportDevicesCSV } from "@/lib/exports";
 import { AdvancedDashboard } from "@/components/advanced-dashboard";
 import { DataBackup } from "@/components/data-backup";
 import { NotificationsPanel } from "@/components/notifications-panel";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { useState } from "react";
 import DeviceModal from "@/components/modals/device-modal";
 import TicketModal from "@/components/modals/ticket-modal";
@@ -292,8 +292,10 @@ function DashboardContent() {
                     <Download className="w-4 h-4 mr-1" />
                     Export
                   </Button>
-                  <Button variant="link" size="sm">
-                    View All
+                  <Button variant="link" size="sm" asChild>
+                    <Link href="/devices">
+                      View All
+                    </Link>
                   </Button>
                 </div>
               </div>
@@ -357,8 +359,10 @@ function DashboardContent() {
                             </p>
                           </td>
                           <td className="py-4 px-4">
-                            <Button variant="ghost" size="sm">
-                              <Eye className="w-4 h-4" />
+                            <Button variant="ghost" size="sm" asChild>
+                              <Link href={`/devices/${device.id}`}>
+                                <Eye className="w-4 h-4" />
+                              </Link>
                             </Button>
                           </td>
                         </tr>

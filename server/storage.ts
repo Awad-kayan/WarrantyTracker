@@ -36,7 +36,7 @@ import {
   type UpdateDeviceStatus,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, sql, like, and, or, count, asc, gte } from "drizzle-orm";
+import { eq, desc, sql, like, and, or, count, asc, gte, ne } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (mandatory for auth)
