@@ -27,6 +27,29 @@ export default function TicketsNew() {
     queryKey: ["/api/agent-tickets"],
   });
 
+  // Helper function to calculate alert level based on ticket age
+  const getAlertLevel = (ticket: any) => {
+    const status = safeString(ticket.status).toLowerCase();
+    if (status !== "open") {
+      return "Normal"; // Closed tickets are not urgent
+    }
+    
+    const createdDate = new Date(ticket.createdAt);
+    const daysSince = Math.floor((Date.now() - createdDate.getTime()) / (1000 * 60 * 60 * 24));
+    
+    if (daysSince > 7) {
+      return "Overdue";
+    } else if (daysSince > 3) {
+      return "Warning";
+    } else {
+      return "Normal";
+    }
+  };
+
+  const isTicketOverdue = (ticket: any) => {
+    return getAlertLevel(ticket) === "Overdue";
+  };
+
   const deleteTicketMutation = useMutation({
     mutationFn: async (id: number) => {
       await apiRequest("DELETE", `/api/agent-tickets/${id}`);
@@ -80,54 +103,44 @@ export default function TicketsNew() {
     }
   };
 
-  const handleModalClose = () => {
-    setIsTicketModalOpen(false);
-    setEditingTicket(null);
+  const handleModalClose = (open: boolean) => {
+    setIsTicketModalOpen(open);
+    if (!open) {
+      setEditingTicket(null);
+    }
   };
 
   const getStatusColor = (ticket: any) => {
-    if (ticket.responseDate) {
+    const alertLevel = getAlertLevel(ticket);
+    const status = safeString(ticket.status).toLowerCase();
+    
+    if (status === "closed" || status === "resolved") {
       return "bg-green-100 text-green-800";
     }
-    const sentDate = new Date(ticket.sentDate);
-    const daysSince = Math.floor((Date.now() - sentDate.getTime()) / (1000 * 60 * 60 * 24));
     
-    if (daysSince > 7) {
-      return "bg-red-100 text-red-800";
-    } else if (daysSince > 3) {
-      return "bg-yellow-100 text-yellow-800";
-    } else {
-      return "bg-blue-100 text-blue-800";
+    switch (alertLevel) {
+      case "Overdue":
+        return "bg-red-100 text-red-800";
+      case "Warning":
+        return "bg-yellow-100 text-yellow-800";
+      case "Normal":
+      default:
+        return "bg-blue-100 text-blue-800";
     }
   };
 
   const getStatusText = (ticket: any) => {
-    if (ticket.responseDate) {
-      return "Responded";
-    }
-    const sentDate = new Date(ticket.sentDate);
-    const daysSince = Math.floor((Date.now() - sentDate.getTime()) / (1000 * 60 * 60 * 24));
+    const alertLevel = getAlertLevel(ticket);
+    const status = safeString(ticket.status).toLowerCase();
     
-    if (daysSince > 7) {
-      return "Overdue";
-    } else if (daysSince > 3) {
-      return "Pending";
-    } else {
-      return "Sent";
+    if (status === "closed" || status === "resolved") {
+      return "Resolved";
     }
+    
+    return alertLevel;
   };
 
-  const isTicketOverdue = (ticket: any) => {
-    const status = safeString(ticket.status).toLowerCase();
-    if (status !== "open") {
-      return false; // Only open tickets can be overdue
-    }
-    
-    // Use createdAt as the reference date since agent tickets don't have sentDate/responseDate
-    const createdDate = new Date(ticket.createdAt);
-    const daysSince = Math.floor((Date.now() - createdDate.getTime()) / (1000 * 60 * 60 * 24));
-    return daysSince > 7;
-  };
+
 
   if (error) {
     return (
@@ -322,8 +335,8 @@ export default function TicketsNew() {
       </Card>
 
       <TicketModal
-        isOpen={isTicketModalOpen}
-        onClose={handleModalClose}
+        open={isTicketModalOpen}
+        onOpenChange={handleModalClose}
         ticket={editingTicket}
       />
     </div>

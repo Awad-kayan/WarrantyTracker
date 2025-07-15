@@ -104,6 +104,9 @@ export const agentTickets = pgTable("agent_tickets", {
   message: text("message").notNull(),
   priority: varchar("priority", { length: 50 }).default("medium").notNull(),
   status: varchar("status", { length: 50 }).default("open").notNull(),
+  notes: text("notes"), // Additional notes field
+  attachmentUrl: text("attachment_url"), // URL to uploaded attachment
+  attachmentType: varchar("attachment_type", { length: 20 }), // 'pdf' or 'image'
   createdById: varchar("created_by_id").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -227,6 +230,15 @@ export const insertAgentTicketSchema = createInsertSchema(agentTickets).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  deviceId: z.number().min(1, "Device is required"),
+  subject: z.string().min(1, "Subject is required"),
+  message: z.string().min(1, "Message is required"),
+  priority: z.enum(["low", "medium", "high"]).default("medium"),
+  status: z.enum(["open", "in_progress", "resolved", "closed"]).default("open"),
+  notes: z.string().optional(),
+  attachmentUrl: z.string().optional(),
+  attachmentType: z.enum(["pdf", "image"]).optional(),
 });
 
 export const insertDeliverySchema = createInsertSchema(deliveries).omit({

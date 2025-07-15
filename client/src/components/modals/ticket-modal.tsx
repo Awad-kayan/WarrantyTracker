@@ -36,6 +36,9 @@ const ticketSchema = z.object({
   message: z.string().min(1, "Message is required"),
   priority: z.enum(["low", "medium", "high"]).default("medium"),
   status: z.enum(["open", "in_progress", "resolved", "closed"]).default("open"),
+  notes: z.string().optional(),
+  attachmentUrl: z.string().optional(),
+  attachmentType: z.enum(["pdf", "image"]).optional(),
 });
 
 type TicketFormData = z.infer<typeof ticketSchema>;
@@ -58,6 +61,9 @@ export default function TicketModal({ open, onOpenChange, ticket }: TicketModalP
       message: ticket?.message || "",
       priority: ticket?.priority || "medium",
       status: ticket?.status || "open",
+      notes: ticket?.notes || "",
+      attachmentUrl: ticket?.attachmentUrl || "",
+      attachmentType: ticket?.attachmentType || undefined,
     },
   });
 
@@ -113,8 +119,10 @@ export default function TicketModal({ open, onOpenChange, ticket }: TicketModalP
   const onSubmit = async (data: TicketFormData) => {
     const ticketData = {
       ...data,
-      sentDate: new Date(data.sentDate),
-      responseDate: data.responseDate ? new Date(data.responseDate) : null,
+      // Remove empty optional fields
+      notes: data.notes || undefined,
+      attachmentUrl: data.attachmentUrl || undefined,
+      attachmentType: data.attachmentType || undefined,
     };
 
     if (ticket) {
@@ -139,20 +147,6 @@ export default function TicketModal({ open, onOpenChange, ticket }: TicketModalP
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="ticketNumber"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Ticket Number</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter ticket number" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
               <FormField
                 control={form.control}
                 name="deviceId"
@@ -180,27 +174,22 @@ export default function TicketModal({ open, onOpenChange, ticket }: TicketModalP
               
               <FormField
                 control={form.control}
-                name="sentDate"
+                name="priority"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Sent Date</FormLabel>
-                    <FormControl>
-                      <Input type="date" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="responseDate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Response Date</FormLabel>
-                    <FormControl>
-                      <Input type="date" {...field} />
-                    </FormControl>
+                    <FormLabel>Priority</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select priority" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="low">Low</SelectItem>
+                        <SelectItem value="medium">Medium</SelectItem>
+                        <SelectItem value="high">High</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -209,14 +198,46 @@ export default function TicketModal({ open, onOpenChange, ticket }: TicketModalP
 
             <FormField
               control={form.control}
+              name="subject"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Subject</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter ticket subject" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="message"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Message</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Enter the ticket message..."
+                      rows={3}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
               name="notes"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Notes</FormLabel>
+                  <FormLabel>Additional Notes</FormLabel>
                   <FormControl>
                     <Textarea
                       placeholder="Enter any additional notes..."
-                      rows={4}
+                      rows={3}
                       {...field}
                     />
                   </FormControl>
