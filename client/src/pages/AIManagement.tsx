@@ -72,7 +72,10 @@ const AIManagement: React.FC = () => {
 
   // Mutation for creating default workflow rules
   const createDefaultRules = useMutation({
-    mutationFn: () => apiRequest('/api/ai/workflow/create-defaults', 'POST'),
+    mutationFn: async () => {
+      const res = await apiRequest('POST', '/api/ai/workflow/create-defaults');
+      return res.json();
+    },
     onSuccess: () => {
       toast({
         title: "Success",
@@ -91,8 +94,10 @@ const AIManagement: React.FC = () => {
 
   // Mutation for analyzing device health
   const analyzeDevice = useMutation({
-    mutationFn: (deviceId: string) => 
-      apiRequest(`/api/ai/predictive/device-health/${deviceId}`, 'GET'),
+    mutationFn: async (deviceId: string) => {
+      const res = await apiRequest('GET', `/api/ai/predictive/device-health/${deviceId}`);
+      return res.json();
+    },
     onSuccess: (data: DeviceHealthAnalysis) => {
       setHealthAnalysis(data);
       toast({
@@ -111,8 +116,10 @@ const AIManagement: React.FC = () => {
 
   // Mutation for generating predictive alerts
   const generateAlerts = useMutation({
-    mutationFn: (deviceId: string) => 
-      apiRequest(`/api/ai/predictive/generate-alerts/${deviceId}`, 'POST'),
+    mutationFn: async (deviceId: string) => {
+      const res = await apiRequest('POST', `/api/ai/predictive/generate-alerts/${deviceId}`);
+      return res.json();
+    },
     onSuccess: (data: any) => {
       toast({
         title: "Alerts Generated",

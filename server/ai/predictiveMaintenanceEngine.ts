@@ -1,5 +1,5 @@
 import { db } from "../db";
-import { devices, deviceHealthScores, deviceAnalytics, predictiveAlerts } from "@shared/schema";
+import { devices, deviceHealthAnalysis, predictiveAlerts } from "@shared/schema";
 import { eq, and, desc, gte, lte, sql } from "drizzle-orm";
 import { getCached, setCached, cacheKeys } from "../cache";
 import { logger } from "../utils/logger";
@@ -74,40 +74,29 @@ export class PredictiveMaintenanceEngine {
         throw new Error(`Device ${deviceId} not found`);
       }
 
-      // Get existing analytics data
-      const analytics = await db.query.deviceAnalytics.findFirst({
-        where: eq(deviceAnalytics.deviceId, deviceId),
-        orderBy: desc(deviceAnalytics.analysisDate)
-      });
-
       // Calculate health score using ML-inspired algorithms
-      const healthAnalysis = await this.calculateHealthScore(device, analytics);
+      const healthAnalysis = await this.calculateHealthScore(device, null);
 
       // Store the analysis in the database
-      await db.insert(deviceHealthScores).values({
+      await db.insert(deviceHealthAnalysis).values({
         deviceId,
         healthScore: healthAnalysis.healthScore,
         riskLevel: healthAnalysis.riskLevel,
-        failurePrediction: healthAnalysis.failurePrediction,
-        predictedFailureDate: healthAnalysis.failurePrediction.timeToFailure > 0 
-          ? new Date(Date.now() + healthAnalysis.failurePrediction.timeToFailure * 24 * 60 * 60 * 1000)
-          : null,
+        failureProbability: healthAnalysis.failurePrediction.probability,
+        timeToFailure: healthAnalysis.failurePrediction.timeToFailure,
         confidence: healthAnalysis.failurePrediction.confidence,
-        factors: healthAnalysis.failurePrediction.mainFactors,
+        mainFactors: healthAnalysis.failurePrediction.mainFactors,
         recommendations: healthAnalysis.recommendations,
       }).onConflictDoUpdate({
-        target: deviceHealthScores.deviceId,
+        target: [deviceHealthAnalysis.deviceId, deviceHealthAnalysis.analysisDate],
         set: {
           healthScore: healthAnalysis.healthScore,
           riskLevel: healthAnalysis.riskLevel,
-          failurePrediction: healthAnalysis.failurePrediction,
-          predictedFailureDate: healthAnalysis.failurePrediction.timeToFailure > 0 
-            ? new Date(Date.now() + healthAnalysis.failurePrediction.timeToFailure * 24 * 60 * 60 * 1000)
-            : null,
+          failureProbability: healthAnalysis.failurePrediction.probability,
+          timeToFailure: healthAnalysis.failurePrediction.timeToFailure,
           confidence: healthAnalysis.failurePrediction.confidence,
-          factors: healthAnalysis.failurePrediction.mainFactors,
+          mainFactors: healthAnalysis.failurePrediction.mainFactors,
           recommendations: healthAnalysis.recommendations,
-          lastAnalyzed: new Date(),
           updatedAt: new Date()
         }
       });

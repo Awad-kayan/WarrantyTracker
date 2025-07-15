@@ -2,11 +2,9 @@ import { db } from "../db";
 import { 
   workflowRules, 
   workflowExecutions, 
-  automationLogs, 
+  workflowActions, 
   devices, 
   users, 
-  smartAssignmentRules,
-  technicianWorkloads,
   statusLogs
 } from "@shared/schema";
 import { eq, and, desc, asc, sql, or, lt, gte } from "drizzle-orm";

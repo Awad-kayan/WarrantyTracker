@@ -213,6 +213,86 @@ export const systemSettings = pgTable("system_settings", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// AI Predictive Maintenance Engine Tables
+export const deviceHealthAnalysis = pgTable("device_health_analysis", {
+  id: serial("id").primaryKey(),
+  deviceId: integer("device_id").references(() => devices.id, { onDelete: "cascade" }).notNull(),
+  healthScore: integer("health_score").notNull(), // 0-100
+  riskLevel: riskLevelEnum("risk_level").notNull(),
+  failureProbability: integer("failure_probability").notNull(), // 0-100
+  timeToFailure: integer("time_to_failure"), // days
+  confidence: integer("confidence").notNull(), // 0-100
+  mainFactors: jsonb("main_factors").default([]).notNull(), // Array of strings
+  recommendations: jsonb("recommendations").default([]).notNull(), // Array of strings
+  analysisDate: timestamp("analysis_date").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique().on(table.deviceId, table.analysisDate),
+]);
+
+export const predictiveAlerts = pgTable("predictive_alerts", {
+  id: serial("id").primaryKey(),
+  deviceId: integer("device_id").references(() => devices.id, { onDelete: "cascade" }).notNull(),
+  alertType: alertTypeEnum("alert_type").notNull(),
+  severity: alertSeverityEnum("severity").notNull(),
+  message: text("message").notNull(),
+  description: text("description"),
+  recommendedActions: jsonb("recommended_actions").default([]).notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  acknowledgedAt: timestamp("acknowledged_at"),
+  acknowledgedBy: varchar("acknowledged_by").references(() => users.id),
+  resolvedAt: timestamp("resolved_at"),
+  resolvedBy: varchar("resolved_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Advanced Workflow Automation Tables
+export const workflowRules = pgTable("workflow_rules", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  triggerType: triggerTypeEnum("trigger_type").notNull(),
+  triggerConditions: jsonb("trigger_conditions").default({}).notNull(),
+  actions: jsonb("actions").default([]).notNull(),
+  priority: workflowPriorityEnum("priority").default("medium").notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  executionCount: integer("execution_count").default(0).notNull(),
+  lastTriggered: timestamp("last_triggered"),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const workflowExecutions = pgTable("workflow_executions", {
+  id: serial("id").primaryKey(),
+  ruleId: integer("rule_id").references(() => workflowRules.id, { onDelete: "cascade" }).notNull(),
+  deviceId: integer("device_id").references(() => devices.id, { onDelete: "cascade" }),
+  triggerData: jsonb("trigger_data").default({}).notNull(),
+  status: executionStatusEnum("status").default("pending").notNull(),
+  startedAt: timestamp("started_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+  errorMessage: text("error_message"),
+  results: jsonb("results").default({}).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const workflowActions = pgTable("workflow_actions", {
+  id: serial("id").primaryKey(),
+  executionId: integer("execution_id").references(() => workflowExecutions.id, { onDelete: "cascade" }).notNull(),
+  actionType: varchar("action_type", { length: 100 }).notNull(),
+  actionData: jsonb("action_data").default({}).notNull(),
+  status: actionStatusEnum("status").default("pending").notNull(),
+  startedAt: timestamp("started_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+  errorMessage: text("error_message"),
+  result: jsonb("result").default({}).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const customersRelations = relations(customers, ({ many }) => ({
   devices: many(devices),
@@ -301,6 +381,56 @@ export const apiKeysRelations = relations(apiKeys, ({ one }) => ({
   user: one(users, {
     fields: [apiKeys.userId],
     references: [users.id],
+  }),
+}));
+
+// AI Relations
+export const deviceHealthAnalysisRelations = relations(deviceHealthAnalysis, ({ one }) => ({
+  device: one(devices, {
+    fields: [deviceHealthAnalysis.deviceId],
+    references: [devices.id],
+  }),
+}));
+
+export const predictiveAlertsRelations = relations(predictiveAlerts, ({ one }) => ({
+  device: one(devices, {
+    fields: [predictiveAlerts.deviceId],
+    references: [devices.id],
+  }),
+  acknowledgedBy: one(users, {
+    fields: [predictiveAlerts.acknowledgedBy],
+    references: [users.id],
+  }),
+  resolvedBy: one(users, {
+    fields: [predictiveAlerts.resolvedBy],
+    references: [users.id],
+  }),
+}));
+
+export const workflowRulesRelations = relations(workflowRules, ({ one, many }) => ({
+  createdBy: one(users, {
+    fields: [workflowRules.createdBy],
+    references: [users.id],
+  }),
+  executions: many(workflowExecutions),
+}));
+
+export const workflowExecutionsRelations = relations(workflowExecutions, ({ one, many }) => ({
+  rule: one(workflowRules, {
+    fields: [workflowExecutions.ruleId],
+    references: [workflowRules.id],
+  }),
+  device: one(devices, {
+    fields: [workflowExecutions.deviceId],
+    references: [devices.id],
+  }),
+  actions: many(workflowActions),
+}));
+
+export const workflowActionsRelations = relations(workflowActions, ({ one }) => ({
+  execution: one(workflowExecutions, {
+    fields: [workflowActions.executionId],
+    references: [workflowExecutions.id],
   }),
 }));
 
@@ -500,265 +630,3 @@ export interface StatusHistoryEntry {
 }
 
 export type StatusHistory = StatusHistoryEntry[];
-
-// AI Predictive Maintenance Engine Tables
-export const deviceHealthScores = pgTable("device_health_scores", {
-  id: serial("id").primaryKey(),
-  deviceId: integer("device_id").references(() => devices.id, { onDelete: "cascade" }).notNull(),
-  healthScore: integer("health_score").notNull(), // 0-100 scale
-  riskLevel: riskLevelEnum("risk_level").notNull(),
-  failurePrediction: jsonb("failure_prediction"), // ML model predictions
-  predictedFailureDate: timestamp("predicted_failure_date"),
-  confidence: integer("confidence").notNull(), // 0-100 scale
-  factors: jsonb("factors"), // Contributing factors to the score
-  recommendations: jsonb("recommendations"), // Array of recommended actions
-  lastAnalyzed: timestamp("last_analyzed").defaultNow(),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-export const deviceAnalytics = pgTable("device_analytics", {
-  id: serial("id").primaryKey(),
-  deviceId: integer("device_id").references(() => devices.id, { onDelete: "cascade" }).notNull(),
-  usagePatterns: jsonb("usage_patterns"), // Historical usage data
-  environmentalFactors: jsonb("environmental_factors"), // Temperature, humidity, etc.
-  performanceMetrics: jsonb("performance_metrics"), // Speed, efficiency, etc.
-  errorFrequency: integer("error_frequency").default(0),
-  maintenanceHistory: jsonb("maintenance_history"), // Previous maintenance records
-  customerBehavior: jsonb("customer_behavior"), // Usage patterns
-  analysisDate: timestamp("analysis_date").defaultNow(),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const predictiveAlerts = pgTable("predictive_alerts", {
-  id: serial("id").primaryKey(),
-  deviceId: integer("device_id").references(() => devices.id, { onDelete: "cascade" }).notNull(),
-  alertType: alertTypeEnum("alert_type").notNull(),
-  severity: alertSeverityEnum("severity").notNull(),
-  title: varchar("title", { length: 255 }).notNull(),
-  message: text("message").notNull(),
-  recommendedActions: jsonb("recommended_actions"), // Array of actions
-  isActive: boolean("is_active").default(true),
-  acknowledgedBy: varchar("acknowledged_by").references(() => users.id),
-  acknowledgedAt: timestamp("acknowledged_at"),
-  resolvedAt: timestamp("resolved_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// Advanced Workflow Automation Tables
-export const workflowRules = pgTable("workflow_rules", {
-  id: serial("id").primaryKey(),
-  name: varchar("name", { length: 255 }).notNull(),
-  description: text("description"),
-  triggerType: triggerTypeEnum("trigger_type").notNull(),
-  triggerConditions: jsonb("trigger_conditions").notNull(), // Conditions to trigger the workflow
-  actions: jsonb("actions").notNull(), // Array of actions to execute
-  priority: workflowPriorityEnum("priority").default("medium"),
-  isActive: boolean("is_active").default(true),
-  createdBy: varchar("created_by").references(() => users.id).notNull(),
-  lastTriggered: timestamp("last_triggered"),
-  executionCount: integer("execution_count").default(0),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-export const workflowExecutions = pgTable("workflow_executions", {
-  id: serial("id").primaryKey(),
-  workflowRuleId: integer("workflow_rule_id").references(() => workflowRules.id, { onDelete: "cascade" }).notNull(),
-  deviceId: integer("device_id").references(() => devices.id, { onDelete: "cascade" }),
-  triggeredBy: varchar("triggered_by").references(() => users.id),
-  executionStatus: executionStatusEnum("execution_status").default("pending"),
-  executionData: jsonb("execution_data"), // Input data for the workflow
-  results: jsonb("results"), // Results of the workflow execution
-  errorMessage: text("error_message"),
-  startedAt: timestamp("started_at").defaultNow(),
-  completedAt: timestamp("completed_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const automationLogs = pgTable("automation_logs", {
-  id: serial("id").primaryKey(),
-  workflowExecutionId: integer("workflow_execution_id").references(() => workflowExecutions.id, { onDelete: "cascade" }).notNull(),
-  actionType: varchar("action_type", { length: 100 }).notNull(),
-  actionData: jsonb("action_data"),
-  status: actionStatusEnum("status").notNull(),
-  result: jsonb("result"),
-  errorMessage: text("error_message"),
-  executedAt: timestamp("executed_at").defaultNow(),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const smartAssignmentRules = pgTable("smart_assignment_rules", {
-  id: serial("id").primaryKey(),
-  name: varchar("name", { length: 255 }).notNull(),
-  description: text("description"),
-  deviceCriteria: jsonb("device_criteria"), // Device matching criteria
-  technicianCriteria: jsonb("technician_criteria"), // Technician matching criteria
-  priority: integer("priority").default(1), // Rule priority for conflict resolution
-  isActive: boolean("is_active").default(true),
-  createdBy: varchar("created_by").references(() => users.id).notNull(),
-  assignmentCount: integer("assignment_count").default(0),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-export const technicianWorkloads = pgTable("technician_workloads", {
-  id: serial("id").primaryKey(),
-  technicianId: varchar("technician_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
-  currentWorkload: integer("current_workload").default(0),
-  maxCapacity: integer("max_capacity").default(10),
-  specializations: jsonb("specializations"), // Array of specialization areas
-  availability: jsonb("availability"), // Working hours and availability
-  performanceMetrics: jsonb("performance_metrics"), // Performance statistics
-  lastUpdated: timestamp("last_updated").defaultNow(),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Relations for new tables
-export const deviceHealthScoresRelations = relations(deviceHealthScores, ({ one }) => ({
-  device: one(devices, {
-    fields: [deviceHealthScores.deviceId],
-    references: [devices.id],
-  }),
-}));
-
-export const deviceAnalyticsRelations = relations(deviceAnalytics, ({ one }) => ({
-  device: one(devices, {
-    fields: [deviceAnalytics.deviceId],
-    references: [devices.id],
-  }),
-}));
-
-export const predictiveAlertsRelations = relations(predictiveAlerts, ({ one }) => ({
-  device: one(devices, {
-    fields: [predictiveAlerts.deviceId],
-    references: [devices.id],
-  }),
-  acknowledgedByUser: one(users, {
-    fields: [predictiveAlerts.acknowledgedBy],
-    references: [users.id],
-  }),
-}));
-
-export const workflowRulesRelations = relations(workflowRules, ({ one, many }) => ({
-  createdByUser: one(users, {
-    fields: [workflowRules.createdBy],
-    references: [users.id],
-  }),
-  executions: many(workflowExecutions),
-}));
-
-export const workflowExecutionsRelations = relations(workflowExecutions, ({ one, many }) => ({
-  workflowRule: one(workflowRules, {
-    fields: [workflowExecutions.workflowRuleId],
-    references: [workflowRules.id],
-  }),
-  device: one(devices, {
-    fields: [workflowExecutions.deviceId],
-    references: [devices.id],
-  }),
-  triggeredByUser: one(users, {
-    fields: [workflowExecutions.triggeredBy],
-    references: [users.id],
-  }),
-  logs: many(automationLogs),
-}));
-
-export const automationLogsRelations = relations(automationLogs, ({ one }) => ({
-  workflowExecution: one(workflowExecutions, {
-    fields: [automationLogs.workflowExecutionId],
-    references: [workflowExecutions.id],
-  }),
-}));
-
-export const smartAssignmentRulesRelations = relations(smartAssignmentRules, ({ one }) => ({
-  createdByUser: one(users, {
-    fields: [smartAssignmentRules.createdBy],
-    references: [users.id],
-  }),
-}));
-
-export const technicianWorkloadsRelations = relations(technicianWorkloads, ({ one }) => ({
-  technician: one(users, {
-    fields: [technicianWorkloads.technicianId],
-    references: [users.id],
-  }),
-}));
-
-// Insert schemas for new tables
-export const insertDeviceHealthScoreSchema = createInsertSchema(deviceHealthScores).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export const insertDeviceAnalyticsSchema = createInsertSchema(deviceAnalytics).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertPredictiveAlertSchema = createInsertSchema(predictiveAlerts).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export const insertWorkflowRuleSchema = createInsertSchema(workflowRules).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-  lastTriggered: true,
-  executionCount: true,
-});
-
-export const insertWorkflowExecutionSchema = createInsertSchema(workflowExecutions).omit({
-  id: true,
-  createdAt: true,
-  startedAt: true,
-  completedAt: true,
-});
-
-export const insertAutomationLogSchema = createInsertSchema(automationLogs).omit({
-  id: true,
-  createdAt: true,
-  executedAt: true,
-});
-
-export const insertSmartAssignmentRuleSchema = createInsertSchema(smartAssignmentRules).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-  assignmentCount: true,
-});
-
-export const insertTechnicianWorkloadSchema = createInsertSchema(technicianWorkloads).omit({
-  id: true,
-  createdAt: true,
-  lastUpdated: true,
-});
-
-// Types for new tables
-export type InsertDeviceHealthScore = z.infer<typeof insertDeviceHealthScoreSchema>;
-export type DeviceHealthScore = typeof deviceHealthScores.$inferSelect;
-
-export type InsertDeviceAnalytics = z.infer<typeof insertDeviceAnalyticsSchema>;
-export type DeviceAnalytics = typeof deviceAnalytics.$inferSelect;
-
-export type InsertPredictiveAlert = z.infer<typeof insertPredictiveAlertSchema>;
-export type PredictiveAlert = typeof predictiveAlerts.$inferSelect;
-
-export type InsertWorkflowRule = z.infer<typeof insertWorkflowRuleSchema>;
-export type WorkflowRule = typeof workflowRules.$inferSelect;
-
-export type InsertWorkflowExecution = z.infer<typeof insertWorkflowExecutionSchema>;
-export type WorkflowExecution = typeof workflowExecutions.$inferSelect;
-
-export type InsertAutomationLog = z.infer<typeof insertAutomationLogSchema>;
-export type AutomationLog = typeof automationLogs.$inferSelect;
-
-export type InsertSmartAssignmentRule = z.infer<typeof insertSmartAssignmentRuleSchema>;
-export type SmartAssignmentRule = typeof smartAssignmentRules.$inferSelect;
-
-export type InsertTechnicianWorkload = z.infer<typeof insertTechnicianWorkloadSchema>;
-export type TechnicianWorkload = typeof technicianWorkloads.$inferSelect;
