@@ -81,6 +81,10 @@ Interface language: English (complete system conversion from Arabic to English c
 - **File Attachment System**: Complete file upload with validation for PDF/JPG/PNG files up to 10MB
 - **Attachment Preview**: Image attachments display inline preview, PDF attachments show download link
 - **Multiline Notes**: Support for detailed multiline notes with proper formatting and supplier response tracking
+- **Overdue Ticket Filtering (January 2025)**: Added comprehensive overdue ticket filtering for agent tickets
+- **Ticket Status Dashboard**: Summary cards showing total tickets, overdue tickets, and responded tickets counts
+- **Interactive Overdue Filter**: Clickable overdue card and checkbox filter to show only tickets over 7 days old
+- **Visual Overdue Indicators**: Red styling and badges for overdue tickets with clear status messaging
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server

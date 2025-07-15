@@ -118,15 +118,14 @@ export default function TicketsNew() {
   };
 
   const isTicketOverdue = (ticket: any) => {
-    if (ticket.responseDate) {
-      return false; // Already responded
-    }
     const status = safeString(ticket.status).toLowerCase();
     if (status !== "open") {
       return false; // Only open tickets can be overdue
     }
-    const sentDate = new Date(ticket.sentDate);
-    const daysSince = Math.floor((Date.now() - sentDate.getTime()) / (1000 * 60 * 60 * 24));
+    
+    // Use createdAt as the reference date since agent tickets don't have sentDate/responseDate
+    const createdDate = new Date(ticket.createdAt);
+    const daysSince = Math.floor((Date.now() - createdDate.getTime()) / (1000 * 60 * 60 * 24));
     return daysSince > 7;
   };
 
@@ -154,29 +153,100 @@ export default function TicketsNew() {
         </Button>
       </div>
 
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-gray-600">Total Tickets</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-gray-900">{safeArray(tickets).length}</div>
+            <p className="text-sm text-gray-500">All agent tickets</p>
+          </CardContent>
+        </Card>
+
+        <Card 
+          className={`cursor-pointer transition-all ${
+            showOverdueOnly ? 'ring-2 ring-red-500 bg-red-50' : 'hover:bg-gray-50'
+          }`}
+          onClick={() => setShowOverdueOnly(!showOverdueOnly)}
+        >
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-red-600">Overdue Tickets</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-red-600">{overdueTicketsCount}</div>
+            <p className="text-sm text-gray-500">
+              {showOverdueOnly ? 'Click to show all' : 'Click to filter'}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-green-600">Responded</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-green-600">
+              {safeArray(tickets).filter((ticket: any) => ticket.responseDate).length}
+            </div>
+            <p className="text-sm text-gray-500">Completed tickets</p>
+          </CardContent>
+        </Card>
+      </div>
+
       <Card>
         <CardHeader>
           <CardTitle>Search and Filter</CardTitle>
           <CardDescription>Search tickets by number, model, or customer</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="relative">
-            <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-            <Input
-              placeholder="Search in tickets..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
-            />
+          <div className="space-y-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Search in tickets..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            
+            {/* Filter Toggle */}
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="overdue-filter"
+                checked={showOverdueOnly}
+                onChange={(e) => setShowOverdueOnly(e.target.checked)}
+                className="h-4 w-4 text-red-600 rounded border-gray-300 focus:ring-red-500"
+              />
+              <label htmlFor="overdue-filter" className="text-sm font-medium text-gray-700">
+                Show only overdue tickets
+              </label>
+              {showOverdueOnly && (
+                <Badge variant="destructive" className="text-xs">
+                  {overdueTicketsCount} overdue
+                </Badge>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Tickets List</CardTitle>
+          <CardTitle>
+            {showOverdueOnly ? 'Overdue Tickets' : 'Tickets List'}
+          </CardTitle>
           <CardDescription>
-            Total tickets: {filteredTickets.length}
+            {showOverdueOnly ? (
+              <span className="text-red-600">
+                Showing {filteredTickets.length} overdue tickets (7+ days without response)
+              </span>
+            ) : (
+              `Total tickets: ${filteredTickets.length}`
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>
