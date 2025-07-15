@@ -25,6 +25,12 @@ import {
   sendDeviceDeliveredNotification 
 } from "./emailService";
 import { apiAuthentication, generateApiKey, type ApiAuthRequest } from "./apiAuth";
+import { requestId } from "./middleware/requestId";
+import { generalRateLimit, apiRateLimit, loginRateLimit, uploadRateLimit } from "./middleware/rateLimiter";
+import { healthCheck, readinessCheck, livenessCheck } from "./middleware/healthCheck";
+import { logger } from "./utils/logger";
+import { handleError, asyncHandler } from "./utils/errorHandler";
+import { notificationEngine } from "./notifications/notificationEngine";
 
 function isAuthenticated(req: any, res: any, next: any) {
   // Check if user is authenticated via session
@@ -99,16 +105,25 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Add middleware
+  app.use(requestId);
+  app.use(generalRateLimit.middleware());
+  
+  // Health check endpoints
+  app.get('/health', healthCheck);
+  app.get('/health/readiness', readinessCheck);
+  app.get('/health/liveness', livenessCheck);
+  
   // Serve uploaded files (public access for viewing attachments)
   app.use("/uploads", express.static(uploadDir));
   
-  // Health check
+  // Health check (legacy)
   app.get("/api/health", (req, res) => {
     res.json({ status: "ok" });
   });
 
   // Authentication routes
-  app.post("/api/auth/login", async (req, res) => {
+  app.post("/api/auth/login", loginRateLimit.middleware(), asyncHandler(async (req, res) => {
     try {
       const { email, password } = req.body;
       
@@ -149,10 +164,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       });
     } catch (error) {
-      console.error("Login error:", error);
+      logger.error("Login error", { error, email: req.body.email });
       res.status(500).json({ message: "Login failed" });
     }
-  });
+  }));
 
   app.post("/api/auth/logout", (req, res) => {
     // Clear session
@@ -185,28 +200,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Customer routes
-  app.get("/api/customers", isAuthenticated, async (req, res) => {
-    try {
-      const search = req.query.search as string;
-      const customers = await storage.getCustomers(search);
-      res.json(customers);
-    } catch (error) {
-      console.error("Error fetching customers:", error);
-      res.status(500).json({ message: "Failed to fetch customers" });
-    }
-  });
+  app.get("/api/customers", isAuthenticated, asyncHandler(async (req, res) => {
+    const search = req.query.search as string;
+    const customers = await storage.getCustomers(search);
+    res.json(customers);
+  }));
 
   // Vendor routes
-  app.get("/api/vendors", isAuthenticated, async (req, res) => {
-    try {
-      const search = req.query.search as string;
-      const vendors = await storage.getVendors(search);
-      res.json(vendors);
-    } catch (error) {
-      console.error("Error fetching vendors:", error);
-      res.status(500).json({ message: "Failed to fetch vendors" });
-    }
-  });
+  app.get("/api/vendors", isAuthenticated, asyncHandler(async (req, res) => {
+    const search = req.query.search as string;
+    const vendors = await storage.getVendors(search);
+    res.json(vendors);
+  }));
 
   app.get("/api/vendors/:id", isAuthenticated, async (req, res) => {
     try {
@@ -1116,15 +1121,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/notifications", isAuthenticated, async (req, res) => {
-    try {
-      const notifications = await storage.getNotifications();
-      res.json(notifications);
-    } catch (error) {
-      console.error("Error fetching notifications:", error);
-      res.status(500).json({ message: "Failed to fetch notifications" });
+  // Enhanced notification routes
+  app.get("/api/notifications", isAuthenticated, asyncHandler(async (req, res) => {
+    const notifications = await notificationEngine.getNotifications();
+    res.json(notifications);
+  }));
+
+  app.get("/api/notifications/stats", isAuthenticated, asyncHandler(async (req, res) => {
+    const stats = await notificationEngine.getNotificationStats();
+    res.json(stats);
+  }));
+
+  app.get("/api/notifications/type/:type", isAuthenticated, asyncHandler(async (req, res) => {
+    const { type } = req.params;
+    const notifications = await notificationEngine.getNotificationsByType(type as any);
+    res.json(notifications);
+  }));
+
+  app.get("/api/notifications/priority/:priority", isAuthenticated, asyncHandler(async (req, res) => {
+    const { priority } = req.params;
+    const notifications = await notificationEngine.getNotificationsByPriority(priority as any);
+    res.json(notifications);
+  }));
+
+  app.get("/api/notifications/rules", isAuthenticated, asyncHandler(async (req, res) => {
+    const rules = notificationEngine.getRules();
+    res.json(rules);
+  }));
+
+  app.put("/api/notifications/rules", isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const rules = req.body;
+    notificationEngine.updateRules(rules);
+    res.json({ message: "Notification rules updated successfully" });
+  }));
+
+  app.post("/api/notifications/clear-cache", isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    notificationEngine.clearCache();
+    res.json({ message: "Notification cache cleared successfully" });
+  }));
+
+  // Global search endpoint
+  app.get("/api/search", isAuthenticated, asyncHandler(async (req, res) => {
+    const query = req.query.q as string;
+    if (!query || query.length < 2) {
+      return res.json([]);
     }
-  });
+
+    const results = await storage.globalSearch(query);
+    res.json(results);
+  }));
 
   // Check for delayed devices and send notifications
   app.post("/api/notifications/check-delayed", isAuthenticated, async (req, res) => {

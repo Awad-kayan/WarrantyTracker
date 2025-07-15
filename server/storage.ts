@@ -36,7 +36,11 @@ import {
   type UpdateDeviceStatus,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, sql, like, and, or, count, asc, gte, ne } from "drizzle-orm";
+import { eq, desc, sql, like, and, or, count, asc, gte, ne, lte, isNull } from "drizzle-orm";
+import { getCached, setCached, cacheKeys, invalidateDeviceCache, invalidateCustomerCache, invalidateVendorCache } from "./cache";
+import { getBusinessDaysDifference } from "./utils/businessDays";
+import { logger } from "./utils/logger";
+import { AppError, DatabaseError, NotFoundError, ConflictError } from "./utils/errorHandler";
 
 export interface IStorage {
   // User operations (mandatory for auth)
@@ -158,6 +162,20 @@ export interface IStorage {
   // System Settings operations
   getSystemSettings(): Promise<SystemSettings | undefined>;
   updateSystemSettings(settings: Partial<InsertSystemSettings>): Promise<SystemSettings>;
+
+  // Global search operation
+  globalSearch(query: string): Promise<{
+    id: string;
+    type: 'device' | 'customer' | 'ticket' | 'vendor';
+    title: string;
+    subtitle: string;
+    description: string;
+    url: string;
+    metadata?: Record<string, any>;
+    relevance: number;
+    createdAt?: string;
+    updatedAt?: string;
+  }[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -239,19 +257,39 @@ export class DatabaseStorage implements IStorage {
 
   // Customer operations
   async getCustomers(search?: string): Promise<Customer[]> {
-    const query = db.select().from(customers);
-    
-    if (search) {
-      query.where(
-        or(
-          like(customers.name, `%${search}%`),
-          like(customers.email, `%${search}%`),
-          like(customers.company, `%${search}%`)
-        )
-      );
+    try {
+      const cacheKey = search ? `${cacheKeys.CUSTOMERS}:${search}` : cacheKeys.CUSTOMERS;
+      
+      // Check cache first
+      const cached = getCached<Customer[]>(cacheKey);
+      if (cached) {
+        logger.debug('Customers loaded from cache', { search, count: cached.length });
+        return cached;
+      }
+
+      const query = db.select().from(customers);
+      
+      if (search) {
+        query.where(
+          or(
+            like(customers.name, `%${search}%`),
+            like(customers.email, `%${search}%`),
+            like(customers.company, `%${search}%`)
+          )
+        );
+      }
+      
+      const result = await query.orderBy(desc(customers.createdAt));
+      
+      // Cache the result
+      setCached(cacheKey, result);
+      logger.debug('Customers loaded from database', { search, count: result.length });
+      
+      return result;
+    } catch (error) {
+      logger.error("Error fetching customers", { error, search });
+      throw new DatabaseError("Failed to fetch customers", error as Error);
     }
-    
-    return query.orderBy(desc(customers.createdAt));
   }
 
   async getCustomer(id: number): Promise<Customer | undefined> {
@@ -260,8 +298,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createCustomer(customer: InsertCustomer): Promise<Customer> {
-    const [newCustomer] = await db.insert(customers).values(customer).returning();
-    return newCustomer;
+    try {
+      const [newCustomer] = await db.insert(customers).values(customer).returning();
+      
+      // Invalidate cache
+      invalidateCustomerCache();
+      
+      logger.audit('Customer created', 'system', { 
+        customerId: newCustomer.id, 
+        name: newCustomer.name,
+        email: newCustomer.email 
+      });
+      
+      return newCustomer;
+    } catch (error) {
+      logger.error("Error creating customer", { error, customer });
+      throw new DatabaseError("Failed to create customer", error as Error);
+    }
   }
 
   async updateCustomer(id: number, customer: Partial<InsertCustomer>): Promise<Customer> {
@@ -906,30 +959,8 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
-  // Helper function to calculate business days between two dates
-  private getBusinessDaysDifference(startDate: Date, endDate: Date): number {
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    
-    // Ensure start is before end
-    if (start > end) {
-      return 0;
-    }
-    
-    let businessDays = 0;
-    const currentDate = new Date(start);
-    
-    while (currentDate <= end) {
-      const dayOfWeek = currentDate.getDay();
-      // Monday = 1, Tuesday = 2, ..., Friday = 5, Saturday = 6, Sunday = 0
-      if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-        businessDays++;
-      }
-      currentDate.setDate(currentDate.getDate() + 1);
-    }
-    
-    return businessDays;
-  }
+  // Use the optimized business days calculation
+  private getBusinessDaysDifference = getBusinessDaysDifference;
 
   async getDelayedDevicesCount(): Promise<number> {
     const allDevices = await db
@@ -1686,6 +1717,230 @@ export class DatabaseStorage implements IStorage {
       console.error('Error updating system settings:', error);
       throw error;
     }
+  }
+
+  // Global search implementation
+  async globalSearch(query: string): Promise<{
+    id: string;
+    type: 'device' | 'customer' | 'ticket' | 'vendor';
+    title: string;
+    subtitle: string;
+    description: string;
+    url: string;
+    metadata?: Record<string, any>;
+    relevance: number;
+    createdAt?: string;
+    updatedAt?: string;
+  }[]> {
+    try {
+      const results: any[] = [];
+      const searchTerm = `%${query.toLowerCase()}%`;
+
+      // Search devices
+      const deviceResults = await db
+        .select({
+          id: devices.id,
+          serialNumber: devices.serialNumber,
+          model: devices.model,
+          brand: devices.brand,
+          status: devices.status,
+          createdAt: devices.createdAt,
+          updatedAt: devices.updatedAt,
+          customerName: customers.name,
+          customerEmail: customers.email,
+        })
+        .from(devices)
+        .leftJoin(customers, eq(devices.customerId, customers.id))
+        .where(or(
+          like(sql`LOWER(${devices.serialNumber})`, searchTerm),
+          like(sql`LOWER(${devices.model})`, searchTerm),
+          like(sql`LOWER(${devices.brand})`, searchTerm),
+          like(sql`LOWER(${customers.name})`, searchTerm)
+        ))
+        .limit(10);
+
+      for (const device of deviceResults) {
+        results.push({
+          id: `device_${device.id}`,
+          type: 'device',
+          title: `${device.brand} ${device.model}`,
+          subtitle: device.serialNumber,
+          description: `Status: ${device.status} | Customer: ${device.customerName}`,
+          url: `/devices/${device.id}`,
+          metadata: {
+            deviceId: device.id,
+            serialNumber: device.serialNumber,
+            model: device.model,
+            brand: device.brand,
+            status: device.status,
+            customerName: device.customerName,
+            customerEmail: device.customerEmail,
+          },
+          relevance: this.calculateRelevance(query, `${device.brand} ${device.model} ${device.serialNumber}`),
+          createdAt: device.createdAt.toISOString(),
+          updatedAt: device.updatedAt?.toISOString(),
+        });
+      }
+
+      // Search customers
+      const customerResults = await db
+        .select({
+          id: customers.id,
+          name: customers.name,
+          email: customers.email,
+          company: customers.company,
+          phone: customers.phone,
+          createdAt: customers.createdAt,
+          updatedAt: customers.updatedAt,
+        })
+        .from(customers)
+        .where(or(
+          like(sql`LOWER(${customers.name})`, searchTerm),
+          like(sql`LOWER(${customers.email})`, searchTerm),
+          like(sql`LOWER(${customers.company})`, searchTerm),
+          like(sql`LOWER(${customers.phone})`, searchTerm)
+        ))
+        .limit(10);
+
+      for (const customer of customerResults) {
+        results.push({
+          id: `customer_${customer.id}`,
+          type: 'customer',
+          title: customer.name,
+          subtitle: customer.email,
+          description: `Company: ${customer.company || 'N/A'} | Phone: ${customer.phone || 'N/A'}`,
+          url: `/customers/${customer.id}`,
+          metadata: {
+            customerId: customer.id,
+            name: customer.name,
+            email: customer.email,
+            company: customer.company,
+            phone: customer.phone,
+          },
+          relevance: this.calculateRelevance(query, `${customer.name} ${customer.email} ${customer.company || ''}`),
+          createdAt: customer.createdAt.toISOString(),
+          updatedAt: customer.updatedAt?.toISOString(),
+        });
+      }
+
+      // Search agent tickets
+      const ticketResults = await db
+        .select({
+          id: agentTickets.id,
+          subject: agentTickets.subject,
+          priority: agentTickets.priority,
+          status: agentTickets.status,
+          createdAt: agentTickets.createdAt,
+          updatedAt: agentTickets.updatedAt,
+          deviceModel: devices.model,
+          deviceSerial: devices.serialNumber,
+          customerName: customers.name,
+        })
+        .from(agentTickets)
+        .leftJoin(devices, eq(agentTickets.deviceId, devices.id))
+        .leftJoin(customers, eq(devices.customerId, customers.id))
+        .where(or(
+          like(sql`LOWER(${agentTickets.subject})`, searchTerm),
+          like(sql`LOWER(${devices.model})`, searchTerm),
+          like(sql`LOWER(${devices.serialNumber})`, searchTerm),
+          like(sql`LOWER(${customers.name})`, searchTerm)
+        ))
+        .limit(10);
+
+      for (const ticket of ticketResults) {
+        results.push({
+          id: `ticket_${ticket.id}`,
+          type: 'ticket',
+          title: ticket.subject,
+          subtitle: `${ticket.deviceModel} (${ticket.deviceSerial})`,
+          description: `Priority: ${ticket.priority} | Status: ${ticket.status} | Customer: ${ticket.customerName}`,
+          url: `/agent-tickets/${ticket.id}`,
+          metadata: {
+            ticketId: ticket.id,
+            subject: ticket.subject,
+            priority: ticket.priority,
+            status: ticket.status,
+            deviceModel: ticket.deviceModel,
+            deviceSerial: ticket.deviceSerial,
+            customerName: ticket.customerName,
+          },
+          relevance: this.calculateRelevance(query, `${ticket.subject} ${ticket.deviceModel} ${ticket.deviceSerial}`),
+          createdAt: ticket.createdAt.toISOString(),
+          updatedAt: ticket.updatedAt?.toISOString(),
+        });
+      }
+
+      // Search vendors
+      const vendorResults = await db
+        .select({
+          id: vendors.id,
+          name: vendors.name,
+          email: vendors.email,
+          phone: vendors.phone,
+          website: vendors.website,
+          createdAt: vendors.createdAt,
+          updatedAt: vendors.updatedAt,
+        })
+        .from(vendors)
+        .where(or(
+          like(sql`LOWER(${vendors.name})`, searchTerm),
+          like(sql`LOWER(${vendors.email})`, searchTerm),
+          like(sql`LOWER(${vendors.phone})`, searchTerm)
+        ))
+        .limit(10);
+
+      for (const vendor of vendorResults) {
+        results.push({
+          id: `vendor_${vendor.id}`,
+          type: 'vendor',
+          title: vendor.name,
+          subtitle: vendor.email,
+          description: `Phone: ${vendor.phone || 'N/A'} | Website: ${vendor.website || 'N/A'}`,
+          url: `/vendors/${vendor.id}`,
+          metadata: {
+            vendorId: vendor.id,
+            name: vendor.name,
+            email: vendor.email,
+            phone: vendor.phone,
+            website: vendor.website,
+          },
+          relevance: this.calculateRelevance(query, `${vendor.name} ${vendor.email || ''}`),
+          createdAt: vendor.createdAt.toISOString(),
+          updatedAt: vendor.updatedAt?.toISOString(),
+        });
+      }
+
+      // Sort by relevance
+      results.sort((a, b) => b.relevance - a.relevance);
+
+      return results;
+    } catch (error) {
+      logger.error("Error performing global search", { error, query });
+      throw new DatabaseError("Failed to perform global search", error as Error);
+    }
+  }
+
+  // Calculate search relevance score
+  private calculateRelevance(query: string, text: string): number {
+    const queryLower = query.toLowerCase();
+    const textLower = text.toLowerCase();
+    
+    // Exact match gets highest score
+    if (textLower.includes(queryLower)) {
+      return 10;
+    }
+    
+    // Check for partial matches
+    const queryWords = queryLower.split(' ').filter(word => word.length > 0);
+    let score = 0;
+    
+    for (const word of queryWords) {
+      if (textLower.includes(word)) {
+        score += 5;
+      }
+    }
+    
+    return score;
   }
 }
 
