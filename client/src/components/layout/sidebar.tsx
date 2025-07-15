@@ -18,7 +18,11 @@ import {
   Building2,
   Bell,
   Key,
-  Palette
+  Palette,
+  TrendingUp,
+  Database,
+  FileText,
+  Globe
 } from "lucide-react";
 import { NotificationBadge } from "@/components/notifications-panel";
 // Logo will be served from public folder
@@ -72,6 +76,13 @@ const adminOnlyItems = [
   { path: "/users", label: "Users", icon: Users },
   { path: "/api-keys", label: "API Keys", icon: Key },
   { path: "/branding", label: "Branding", icon: Palette },
+];
+
+const enterpriseItems = [
+  { path: "/analytics", label: "Analytics", icon: TrendingUp },
+  { path: "/multi-tenant", label: "Multi-Tenant", icon: Globe },
+  { path: "/custom-reports", label: "Custom Reports", icon: FileText },
+  { path: "/database-monitoring", label: "Database", icon: Database },
 ];
 
 export default function Sidebar() {
@@ -164,6 +175,33 @@ export default function Sidebar() {
                 </div>
               </li>
               {adminOnlyItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = location === item.path;
+                
+                return (
+                  <li key={item.path}>
+                    <Link href={item.path}>
+                      <div
+                        className={cn(
+                          "sidebar-nav-item",
+                          isActive && "active"
+                        )}
+                      >
+                        <Icon className="w-4 h-4 mr-3" />
+                        {item.label}
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+              
+              {/* Enterprise Features */}
+              <li className="pt-4">
+                <div className="px-3 py-2 text-xs font-semibold text-gray-400 uppercase">
+                  Enterprise
+                </div>
+              </li>
+              {enterpriseItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = location === item.path;
                 

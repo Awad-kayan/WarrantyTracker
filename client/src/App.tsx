@@ -33,6 +33,10 @@ import EmailNotifications from "@/pages/email-notifications";
 import ApiKeys from "@/pages/api-keys";
 import Branding from "@/pages/branding";
 import Activity from "@/pages/activity";
+import Analytics from "@/pages/Analytics";
+import MultiTenant from "@/pages/MultiTenant";
+import CustomReports from "@/pages/CustomReports";
+import DatabaseMonitoring from "@/pages/DatabaseMonitoring";
 import Login from "@/pages/login";
 import NotFound from "@/pages/not-found";
 
@@ -86,6 +90,10 @@ function Router() {
         <Route path="/api-keys" component={ApiKeys} />
         <Route path="/branding" component={Branding} />
         <Route path="/activity" component={Activity} />
+        <Route path="/analytics" component={Analytics} />
+        <Route path="/multi-tenant" component={MultiTenant} />
+        <Route path="/custom-reports" component={CustomReports} />
+        <Route path="/database-monitoring" component={DatabaseMonitoring} />
         <Route component={NotFound} />
       </Switch>
     </MainLayout>
