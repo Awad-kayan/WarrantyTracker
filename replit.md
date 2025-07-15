@@ -77,7 +77,10 @@ Interface language: English (complete system conversion from Arabic to English c
 - **Device Ticket System (January 2025)**: Added comprehensive ticket system linked to devices with full CRUD operations
 - **Ticket Management**: Created tickets table with ticketNumber, deviceId, createdBy, status, notes, and attachment support
 - **Device Integration**: Integrated tickets tab into device details page with real-time ticket creation and management
-- **Attachment Support**: Implemented file attachment functionality for PDF and image files in tickets
+- **Enhanced Ticket Display**: Improved ticket display with detailed notes, file attachments, and professional formatting
+- **File Attachment System**: Complete file upload with validation for PDF/JPG/PNG files up to 10MB
+- **Attachment Preview**: Image attachments display inline preview, PDF attachments show download link
+- **Multiline Notes**: Support for detailed multiline notes with proper formatting and supplier response tracking
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server

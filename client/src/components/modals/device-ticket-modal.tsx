@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -29,7 +30,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Upload, X } from "lucide-react";
+import { Upload, X, FileText, FileImage } from "lucide-react";
 
 const ticketSchema = z.object({
   deviceId: z.number().min(1, "Device is required"),
@@ -56,6 +57,7 @@ export default function DeviceTicketModal({
 }: DeviceTicketModalProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [selectedFileName, setSelectedFileName] = useState<string>("");
 
   const form = useForm<TicketFormData>({
     resolver: zodResolver(ticketSchema),
@@ -127,17 +129,37 @@ export default function DeviceTicketModal({
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      // For now, we'll just set a placeholder URL
-      // In a real implementation, you would upload to a file storage service
+      // Validate file size (max 10MB)
+      if (file.size > 10 * 1024 * 1024) {
+        toast({
+          title: "File Too Large",
+          description: "Please select a file smaller than 10MB",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Validate file type
+      const allowedTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg'];
+      if (!allowedTypes.includes(file.type)) {
+        toast({
+          title: "Invalid File Type",
+          description: "Please select a PDF, PNG, or JPG file",
+          variant: "destructive",
+        });
+        return;
+      }
+
       const fileType = file.type.startsWith('image/') ? 'image' : 'pdf';
       const fileUrl = URL.createObjectURL(file);
       
       form.setValue('attachmentUrl', fileUrl);
       form.setValue('attachmentType', fileType);
+      setSelectedFileName(file.name);
       
       toast({
         title: "File Selected",
-        description: `${file.name} selected for upload`,
+        description: `${file.name} ready for upload`,
       });
     }
   };
@@ -145,6 +167,7 @@ export default function DeviceTicketModal({
   const removeAttachment = () => {
     form.setValue('attachmentUrl', '');
     form.setValue('attachmentType', undefined);
+    setSelectedFileName('');
   };
 
   return (
@@ -209,10 +232,19 @@ export default function DeviceTicketModal({
               {form.watch('attachmentUrl') ? (
                 <div className="flex items-center justify-between p-3 border rounded-lg bg-gray-50">
                   <div className="flex items-center space-x-2">
-                    <Upload className="w-4 h-4 text-gray-600" />
-                    <span className="text-sm text-gray-600">
-                      {form.watch('attachmentType') === 'image' ? 'Image' : 'PDF'} attached
-                    </span>
+                    {form.watch('attachmentType') === 'image' ? (
+                      <FileImage className="w-5 h-5 text-blue-600" />
+                    ) : (
+                      <FileText className="w-5 h-5 text-red-600" />
+                    )}
+                    <div className="flex flex-col">
+                      <span className="text-sm text-gray-600">
+                        {selectedFileName || `${form.watch('attachmentType') === 'image' ? 'Image' : 'PDF'} file`}
+                      </span>
+                      <span className="text-xs text-gray-400">
+                        {form.watch('attachmentType') === 'image' ? 'Image File' : 'PDF Document'}
+                      </span>
+                    </div>
                   </div>
                   <Button
                     type="button"

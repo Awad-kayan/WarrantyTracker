@@ -9,7 +9,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { DeviceStatusDropdown } from "@/components/device-status-dropdown";
 import { DeviceTimeline } from "@/components/device-timeline";
 import DeviceTicketModal from "@/components/modals/device-ticket-modal";
-import { ArrowLeft, Calendar, Clock, User, FileText, Truck, MessageSquare, Package, CheckCircle, AlertCircle, Mail, Phone, Edit, Plus, Ticket } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, User, FileText, Truck, MessageSquare, Package, CheckCircle, AlertCircle, Mail, Phone, Edit, Plus, Ticket, FileImage, Download } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
@@ -399,51 +399,106 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
               ) : (
                 <div className="space-y-4">
                   {tickets.map((ticket: any) => (
-                    <div key={ticket.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex items-center space-x-4">
-                        <div className="flex-shrink-0">
+                    <div key={ticket.id} className="border rounded-lg p-4">
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex items-center space-x-3">
                           <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
                             <Ticket className="w-5 h-5 text-blue-600" />
                           </div>
+                          <div>
+                            <div className="font-medium text-lg">#{ticket.ticketNumber}</div>
+                            <div className="text-xs text-gray-500 flex items-center">
+                              <User className="w-3 h-3 mr-1" />
+                              {ticket.createdBy?.firstName} {ticket.createdBy?.lastName}
+                              <span className="mx-2">•</span>
+                              <Calendar className="w-3 h-3 mr-1" />
+                              {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })}
+                            </div>
+                          </div>
                         </div>
-                        <div>
-                          <div className="font-medium">#{ticket.ticketNumber}</div>
-                          <div className="text-sm text-gray-600 line-clamp-2">
-                            {ticket.notes}
-                          </div>
-                          <div className="text-xs text-gray-500 flex items-center mt-1">
-                            <User className="w-3 h-3 mr-1" />
-                            {ticket.createdBy?.firstName} {ticket.createdBy?.lastName}
-                            <span className="mx-2">•</span>
-                            <Calendar className="w-3 h-3 mr-1" />
-                            {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })}
-                          </div>
+                        <div className="flex items-center space-x-2">
+                          <Badge 
+                            variant={ticket.status === 'open' ? 'default' : 
+                                   ticket.status === 'in_progress' ? 'secondary' : 
+                                   ticket.status === 'resolved' ? 'outline' : 'destructive'}
+                          >
+                            {ticket.status.replace('_', ' ')}
+                          </Badge>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setEditingTicket(ticket);
+                              setIsTicketModalOpen(true);
+                            }}
+                          >
+                            <Edit className="w-4 h-4 mr-1" />
+                            Edit
+                          </Button>
                         </div>
                       </div>
-                      <div className="flex items-center space-x-2">
-                        <Badge 
-                          variant={ticket.status === 'open' ? 'default' : 
-                                 ticket.status === 'in_progress' ? 'secondary' : 
-                                 ticket.status === 'resolved' ? 'outline' : 'destructive'}
-                        >
-                          {ticket.status.replace('_', ' ')}
-                        </Badge>
-                        {ticket.attachmentUrl && (
-                          <Badge variant="outline" className="text-xs">
-                            {ticket.attachmentType === 'image' ? 'IMG' : 'PDF'}
-                          </Badge>
+                      
+                      {/* Ticket Notes */}
+                      {ticket.notes && (
+                        <div className="mb-3">
+                          <h5 className="font-medium text-gray-900 mb-2">Notes</h5>
+                          <div className="bg-gray-50 p-3 rounded border">
+                            <p className="text-sm text-gray-700 whitespace-pre-wrap">{ticket.notes}</p>
+                          </div>
+                        </div>
+                      )}
+                      
+                      {/* File Attachment */}
+                      {ticket.attachmentUrl && (
+                        <div className="mb-3">
+                          <h5 className="font-medium text-gray-900 mb-2">Attachment</h5>
+                          <div className="bg-gray-50 p-3 rounded border">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center space-x-2">
+                                {ticket.attachmentType === 'image' ? (
+                                  <FileImage className="w-5 h-5 text-blue-600" />
+                                ) : (
+                                  <FileText className="w-5 h-5 text-red-600" />
+                                )}
+                                <span className="text-sm text-gray-600">
+                                  {ticket.attachmentType === 'image' ? 'Image File' : 'PDF Document'}
+                                </span>
+                                <Badge variant="outline" className="text-xs">
+                                  {ticket.attachmentType === 'image' ? 'IMG' : 'PDF'}
+                                </Badge>
+                              </div>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  // Open attachment in new tab
+                                  window.open(ticket.attachmentUrl, '_blank');
+                                }}
+                              >
+                                <Download className="w-4 h-4 mr-1" />
+                                View
+                              </Button>
+                            </div>
+                            {ticket.attachmentType === 'image' && (
+                              <div className="mt-3">
+                                <img 
+                                  src={ticket.attachmentUrl} 
+                                  alt="Ticket attachment" 
+                                  className="max-w-full h-auto rounded border max-h-48 object-contain"
+                                />
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                      
+                      <div className="text-xs text-gray-400 border-t pt-2">
+                        Created: {format(new Date(ticket.createdAt), "MMM d, yyyy 'at' h:mm a")}
+                        {ticket.updatedAt !== ticket.createdAt && (
+                          <span className="ml-4">
+                            Updated: {format(new Date(ticket.updatedAt), "MMM d, yyyy 'at' h:mm a")}
+                          </span>
                         )}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setEditingTicket(ticket);
-                            setIsTicketModalOpen(true);
-                          }}
-                        >
-                          <Edit className="w-4 h-4 mr-1" />
-                          Edit
-                        </Button>
                       </div>
                     </div>
                   ))}
