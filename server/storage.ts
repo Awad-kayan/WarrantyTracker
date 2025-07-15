@@ -711,18 +711,30 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTopReturnedModels(): Promise<{ model: string; brand: string; count: number }[]> {
-    // Get all devices with their models
-    const allDevices = await db
+    // Calculate date 30 days ago
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    
+    // Get devices from the last 30 days that have been returned/delivered
+    const returnedDevices = await db
       .select({
         model: devices.model,
+        brand: devices.brand,
+        receivedDate: devices.receivedDate,
         status: devices.status
       })
-      .from(devices);
+      .from(devices)
+      .where(
+        and(
+          gte(devices.receivedDate, thirtyDaysAgo.toISOString()),
+          eq(devices.status, 'delivered_to_customer')
+        )
+      );
     
     // Group by model and count occurrences
     const modelCounts = new Map<string, number>();
     
-    allDevices.forEach(device => {
+    returnedDevices.forEach(device => {
       const model = device.model || 'Unknown';
       const currentCount = modelCounts.get(model) || 0;
       modelCounts.set(model, currentCount + 1);
@@ -731,8 +743,9 @@ export class DatabaseStorage implements IStorage {
     // Convert to array and sort by count descending
     const sortedModels = Array.from(modelCounts.entries())
       .map(([model, count]) => {
-        // Extract brand from model (assuming brand is the first part before dash or space)
-        const brand = model.split(/[-\s]/)[0] || 'Unknown';
+        // Find the brand from the returned devices
+        const deviceWithBrand = returnedDevices.find(d => d.model === model);
+        const brand = deviceWithBrand?.brand || model.split(/[-\s]/)[0] || 'Unknown';
         return { model, brand, count };
       })
       .sort((a, b) => b.count - a.count)

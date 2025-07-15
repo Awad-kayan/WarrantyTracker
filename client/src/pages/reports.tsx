@@ -13,8 +13,18 @@ import {
   Users, 
   Clock,
   CheckCircle,
-  AlertCircle
+  AlertCircle,
+  Smartphone
 } from "lucide-react";
+import { 
+  BarChart, 
+  Bar, 
+  XAxis, 
+  YAxis, 
+  CartesianGrid, 
+  Tooltip, 
+  ResponsiveContainer
+} from 'recharts';
 
 export default function Reports() {
   const [dateRange, setDateRange] = useState("30");
@@ -38,6 +48,10 @@ export default function Reports() {
 
   const { data: deliveries = [] } = useQuery({
     queryKey: ["/api/deliveries"],
+  });
+
+  const { data: topReturnedModels = [] } = useQuery({
+    queryKey: ["/api/dashboard/top-returned-models"],
   });
 
   // Calculate metrics
@@ -240,6 +254,93 @@ export default function Reports() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Top Returned Models */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <Smartphone className="w-5 h-5 mr-2" />
+            Top Returned Device Models
+          </CardTitle>
+          <CardDescription>Most frequently returned device models in the last 30 days</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="h-80">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={topReturnedModels} margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis 
+                  dataKey="model" 
+                  angle={-45}
+                  textAnchor="end"
+                  height={80}
+                  interval={0}
+                  tick={{ fontSize: 12 }}
+                />
+                <YAxis />
+                <Tooltip 
+                  formatter={(value, name) => [value, name === 'count' ? 'Returns' : name]}
+                  labelFormatter={(label) => `Model: ${label}`}
+                />
+                <Bar dataKey="count" fill="#8884d8" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          
+          {/* Table View */}
+          <div className="mt-6">
+            <h4 className="text-sm font-medium text-gray-900 mb-4">Detailed Breakdown</h4>
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Model
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Brand
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Total Returns
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Percentage
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {topReturnedModels.map((model: any, index: number) => {
+                    const totalReturns = topReturnedModels.reduce((sum: number, m: any) => sum + m.count, 0);
+                    const percentage = totalReturns > 0 ? ((model.count / totalReturns) * 100).toFixed(1) : '0.0';
+                    return (
+                      <tr key={index} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm font-medium text-gray-900">{model.model}</div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm text-gray-900">{model.brand || 'N/A'}</div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm text-gray-900">{model.count}</div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <Badge variant="secondary">{percentage}%</Badge>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            
+            {topReturnedModels.length === 0 && (
+              <div className="text-center py-8 text-gray-500">
+                No returned devices found in the last 30 days
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Export Options */}
       <Card>
