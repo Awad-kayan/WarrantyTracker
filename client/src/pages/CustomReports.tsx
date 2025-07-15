@@ -306,29 +306,37 @@ export default function CustomReports() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
-      {/* Enhanced Header */}
-      <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200 shadow-sm">
-        <div className="container mx-auto px-4 py-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg">
-                <BarChart3 className="w-8 h-8 text-white" />
+      {/* Enhanced Header with Modern Design */}
+      <div className="relative overflow-hidden bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 text-white">
+        <div className="absolute inset-0 bg-black/10"></div>
+        <div className="absolute inset-0 opacity-30">
+          <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent"></div>
+        </div>
+        <div className="relative px-6 py-12">
+          <div className="container mx-auto">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-6">
+                <div className="w-20 h-20 rounded-3xl bg-white/20 backdrop-blur-sm flex items-center justify-center shadow-2xl border border-white/20">
+                  <BarChart3 className="w-10 h-10 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-5xl font-bold tracking-tight mb-2">
+                    Custom Report Builder
+                  </h1>
+                  <p className="text-blue-100 text-xl font-medium">
+                    Create, manage, and export custom reports with advanced formatting options
+                  </p>
+                </div>
               </div>
-              <div>
-                <h1 className="text-4xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
-                  Custom Report Builder
-                </h1>
-                <p className="text-gray-600 mt-2 text-lg">Create, manage, and export custom reports with advanced formatting options</p>
-              </div>
-            </div>
-            <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-              <DialogTrigger asChild>
-                <Button className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white border-0 shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create Report
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[500px]">
+              <div className="flex items-center space-x-4">
+                <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+                  <DialogTrigger asChild>
+                    <Button className="bg-white/20 backdrop-blur-sm border border-white/30 text-white hover:bg-white/30 shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 px-6 py-3">
+                      <Plus className="h-5 w-5 mr-2" />
+                      Create Report
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
               <DialogTitle>Create New Report</DialogTitle>
             </DialogHeader>
@@ -387,93 +395,130 @@ export default function CustomReports() {
               </div>
             </div>
           </DialogContent>
-        </Dialog>
+                </Dialog>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
       <div className="container mx-auto px-4 py-8">
         <Tabs defaultValue="reports" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="reports">Reports</TabsTrigger>
-          <TabsTrigger value="history">Execution History</TabsTrigger>
-          <TabsTrigger value="templates">Templates</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-3 bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl shadow-lg p-1">
+          <TabsTrigger value="reports" className="rounded-lg font-semibold transition-all duration-200 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white data-[state=active]:shadow-lg">
+            <FileText className="w-4 h-4 mr-2" />
+            Reports
+          </TabsTrigger>
+          <TabsTrigger value="history" className="rounded-lg font-semibold transition-all duration-200 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white data-[state=active]:shadow-lg">
+            <Clock className="w-4 h-4 mr-2" />
+            Execution History
+          </TabsTrigger>
+          <TabsTrigger value="templates" className="rounded-lg font-semibold transition-all duration-200 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white data-[state=active]:shadow-lg">
+            <Settings className="w-4 h-4 mr-2" />
+            Templates
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="reports" className="space-y-6">
-          {/* Report Overview */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Card>
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Total Reports</p>
-                    <p className="text-2xl font-bold">{reports.length}</p>
+          {/* Enhanced Report Overview Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <Card className="group border-0 cursor-pointer hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 shadow-lg hover:shadow-blue-200/50">
+              <CardContent className="p-6 relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-400/5 to-indigo-400/5"></div>
+                <div className="absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-blue-200/20 to-indigo-200/20 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
+                <div className="relative z-10">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-gradient-to-br from-blue-100 to-indigo-100 text-blue-600 shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-300">
+                      <FileText className="w-7 h-7" />
+                    </div>
+                    <span className="text-4xl font-bold text-blue-900 group-hover:text-blue-700 transition-colors duration-300">
+                      {reports.length}
+                    </span>
                   </div>
-                  <FileText className="h-8 w-8 text-blue-500" />
+                  <h3 className="text-base font-bold text-blue-800 mb-2">Total Reports</h3>
+                  <p className="text-sm text-blue-700 leading-relaxed">All custom reports in the system</p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card>
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Public Reports</p>
-                    <p className="text-2xl font-bold text-green-600">
+            <Card className="group border-0 cursor-pointer hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-green-50 to-emerald-50 hover:from-green-100 hover:to-emerald-100 shadow-lg hover:shadow-green-200/50">
+              <CardContent className="p-6 relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-green-400/5 to-emerald-400/5"></div>
+                <div className="absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-green-200/20 to-emerald-200/20 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
+                <div className="relative z-10">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-gradient-to-br from-green-100 to-emerald-100 text-green-600 shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-300">
+                      <Share2 className="w-7 h-7" />
+                    </div>
+                    <span className="text-4xl font-bold text-green-900 group-hover:text-green-700 transition-colors duration-300">
                       {reports.filter(r => r.isPublic).length}
-                    </p>
+                    </span>
                   </div>
-                  <Share2 className="h-8 w-8 text-green-500" />
+                  <h3 className="text-base font-bold text-green-800 mb-2">Public Reports</h3>
+                  <p className="text-sm text-green-700 leading-relaxed">Shared reports available to all users</p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card>
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Device Reports</p>
-                    <p className="text-2xl font-bold text-blue-600">
+            <Card className="group border-0 cursor-pointer hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-purple-50 to-violet-50 hover:from-purple-100 hover:to-violet-100 shadow-lg hover:shadow-purple-200/50">
+              <CardContent className="p-6 relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-purple-400/5 to-violet-400/5"></div>
+                <div className="absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-purple-200/20 to-violet-200/20 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
+                <div className="relative z-10">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-gradient-to-br from-purple-100 to-violet-100 text-purple-600 shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-300">
+                      <BarChart3 className="w-7 h-7" />
+                    </div>
+                    <span className="text-4xl font-bold text-purple-900 group-hover:text-purple-700 transition-colors duration-300">
                       {reports.filter(r => r.config.dataSource === 'devices').length}
-                    </p>
+                    </span>
                   </div>
-                  <BarChart3 className="h-8 w-8 text-blue-500" />
+                  <h3 className="text-base font-bold text-purple-800 mb-2">Device Reports</h3>
+                  <p className="text-sm text-purple-700 leading-relaxed">Reports focused on device data</p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card>
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Customer Reports</p>
-                    <p className="text-2xl font-bold text-purple-600">
+            <Card className="group border-0 cursor-pointer hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-orange-50 to-amber-50 hover:from-orange-100 hover:to-amber-100 shadow-lg hover:shadow-orange-200/50">
+              <CardContent className="p-6 relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-orange-400/5 to-amber-400/5"></div>
+                <div className="absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-orange-200/20 to-amber-200/20 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
+                <div className="relative z-10">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-gradient-to-br from-orange-100 to-amber-100 text-orange-600 shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-300">
+                      <Users className="w-7 h-7" />
+                    </div>
+                    <span className="text-4xl font-bold text-orange-900 group-hover:text-orange-700 transition-colors duration-300">
                       {reports.filter(r => r.config.dataSource === 'customers').length}
-                    </p>
+                    </span>
                   </div>
-                  <Users className="h-8 w-8 text-purple-500" />
+                  <h3 className="text-base font-bold text-orange-800 mb-2">Customer Reports</h3>
+                  <p className="text-sm text-orange-700 leading-relaxed">Reports focused on customer data</p>
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          {/* Report List */}
+          {/* Enhanced Report List */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {reports.map((report) => (
-              <Card key={report.id} className="hover:shadow-lg transition-shadow">
-                <CardHeader className="pb-3">
+              <Card key={report.id} className="group border-0 hover:shadow-2xl transition-all duration-300 bg-white/80 backdrop-blur-sm shadow-lg hover:shadow-blue-500/20">
+                <CardHeader className="pb-4 border-b border-gray-100">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      {getDataSourceIcon(report.config.dataSource)}
-                      <CardTitle className="text-lg">{report.name}</CardTitle>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-100 to-indigo-100 flex items-center justify-center text-blue-600 shadow-md group-hover:scale-110 transition-transform duration-300">
+                        {getDataSourceIcon(report.config.dataSource)}
+                      </div>
+                      <CardTitle className="text-lg font-bold text-gray-900 group-hover:text-blue-600 transition-colors duration-300">
+                        {report.name}
+                      </CardTitle>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge className={getDataSourceColor(report.config.dataSource)}>
+                      <Badge className={`${getDataSourceColor(report.config.dataSource)} shadow-sm`}>
                         {report.config.dataSource}
                       </Badge>
                       {report.isPublic && (
-                        <Badge variant="outline">
+                        <Badge variant="outline" className="border-green-200 text-green-700 bg-green-50">
                           <Globe className="h-3 w-3 mr-1" />
                           Public
                         </Badge>
@@ -481,26 +526,32 @@ export default function CustomReports() {
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <p className="text-sm text-gray-600">{report.description}</p>
+                <CardContent className="pt-4">
+                  <div className="space-y-4">
+                    <p className="text-sm text-gray-600 leading-relaxed">{report.description}</p>
                     
                     <div className="flex flex-wrap gap-2">
-                      <Badge variant="outline">
+                      <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
                         {report.config.fields.filter(f => f.visible).length} fields
                       </Badge>
-                      <Badge variant="outline">
+                      <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">
                         {report.config.filters.length} filters
                       </Badge>
-                      <Badge variant="outline">
+                      <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
                         {report.config.aggregations.length} aggregations
                       </Badge>
                     </div>
                     
-                    <div className="flex justify-between items-center pt-3 border-t">
-                      <div className="text-xs text-gray-500">
-                        <p>By: {report.createdBy}</p>
-                        <p>Updated: {format(new Date(report.updatedAt), 'MMM dd, yyyy')}</p>
+                    <div className="flex justify-between items-center pt-4 border-t border-gray-100">
+                      <div className="text-xs text-gray-500 space-y-1">
+                        <p className="flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
+                          By: {report.createdBy}
+                        </p>
+                        <p className="flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 bg-green-500 rounded-full"></span>
+                          Updated: {format(new Date(report.updatedAt), 'MMM dd, yyyy')}
+                        </p>
                       </div>
                       <div className="flex gap-2">
                         <Button 
@@ -508,6 +559,7 @@ export default function CustomReports() {
                           variant="outline"
                           onClick={() => previewReport.mutate(report.id)}
                           disabled={previewReport.isPending}
+                          className="hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 transition-colors duration-200"
                         >
                           <Eye className="h-3 w-3" />
                         </Button>
@@ -518,12 +570,14 @@ export default function CustomReports() {
                             setSelectedReport(report);
                             setShowRunDialog(true);
                           }}
+                          className="hover:bg-green-50 hover:border-green-200 hover:text-green-700 transition-colors duration-200"
                         >
                           <Play className="h-3 w-3" />
                         </Button>
                         <Button 
                           size="sm" 
                           variant="outline"
+                          className="hover:bg-purple-50 hover:border-purple-200 hover:text-purple-700 transition-colors duration-200"
                         >
                           <Edit className="h-3 w-3" />
                         </Button>
@@ -535,6 +589,7 @@ export default function CustomReports() {
                               deleteReport.mutate(report.id);
                             }
                           }}
+                          className="hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition-colors duration-200"
                         >
                           <Trash2 className="h-3 w-3" />
                         </Button>
@@ -546,36 +601,46 @@ export default function CustomReports() {
             ))}
           </div>
 
-          {/* Report Preview */}
+          {/* Enhanced Report Preview */}
           {previewData.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Report Preview</CardTitle>
+            <Card className="border-0 shadow-lg bg-white/80 backdrop-blur-sm">
+              <CardHeader className="bg-gradient-to-r from-green-50 to-emerald-50 border-b border-green-100">
+                <CardTitle className="text-xl font-bold text-green-900 flex items-center gap-2">
+                  <Eye className="w-5 h-5" />
+                  Report Preview
+                </CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="overflow-x-auto">
+              <CardContent className="p-6">
+                <div className="overflow-x-auto bg-white rounded-xl shadow-inner border border-gray-100">
                   <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b">
+                    <thead className="bg-gradient-to-r from-gray-50 to-gray-100">
+                      <tr className="border-b border-gray-200">
                         {previewData.length > 0 && Object.keys(previewData[0]).map((key) => (
-                          <th key={key} className="text-left p-2 font-medium">{key}</th>
+                          <th key={key} className="text-left p-4 font-semibold text-gray-700 uppercase text-xs tracking-wider">
+                            {key}
+                          </th>
                         ))}
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody className="divide-y divide-gray-100">
                       {previewData.slice(0, 10).map((row, index) => (
-                        <tr key={index} className="border-b">
+                        <tr key={index} className="hover:bg-blue-50/50 transition-colors duration-200">
                           {Object.values(row).map((value: any, i) => (
-                            <td key={i} className="p-2">{String(value)}</td>
+                            <td key={i} className="p-4 text-gray-700 whitespace-nowrap">
+                              {String(value)}
+                            </td>
                           ))}
                         </tr>
                       ))}
                     </tbody>
                   </table>
                   {previewData.length > 10 && (
-                    <p className="text-sm text-gray-500 mt-2">
-                      Showing first 10 rows of {previewData.length} total rows
-                    </p>
+                    <div className="p-4 bg-gray-50 border-t border-gray-200">
+                      <p className="text-sm text-gray-600 flex items-center gap-2">
+                        <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
+                        Showing first 10 rows of {previewData.length} total rows
+                      </p>
+                    </div>
                   )}
                 </div>
               </CardContent>
@@ -584,28 +649,38 @@ export default function CustomReports() {
         </TabsContent>
 
         <TabsContent value="history" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Execution History</CardTitle>
+          <Card className="border-0 shadow-lg bg-white/80 backdrop-blur-sm">
+            <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-100">
+              <CardTitle className="text-xl font-bold text-blue-900 flex items-center gap-2">
+                <Clock className="w-5 h-5" />
+                Execution History
+              </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-6">
               <div className="space-y-4">
                 {executionHistory.map((execution: any, index: number) => (
-                  <div key={index} className="flex items-center justify-between p-4 border rounded-lg">
-                    <div className="flex items-center gap-3">
-                      {getExecutionStatus(execution.status)}
+                  <div key={index} className="group flex items-center justify-between p-4 border border-gray-200 rounded-xl hover:shadow-md hover:border-blue-200 transition-all duration-200 bg-white/50">
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-100 to-indigo-100 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                        {getExecutionStatus(execution.status)}
+                      </div>
                       <div>
-                        <p className="font-medium">{execution.reportName}</p>
-                        <p className="text-sm text-gray-500">
+                        <p className="font-semibold text-gray-900 group-hover:text-blue-600 transition-colors duration-200">{execution.reportName}</p>
+                        <p className="text-sm text-gray-500 flex items-center gap-1">
+                          <Calendar className="w-3 h-3" />
                           {format(new Date(execution.executedAt), 'MMM dd, yyyy HH:mm')}
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline">{execution.format}</Badge>
-                      <Badge variant="outline">{execution.recordCount} records</Badge>
+                    <div className="flex items-center gap-3">
+                      <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 shadow-sm">
+                        {execution.format}
+                      </Badge>
+                      <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 shadow-sm">
+                        {execution.recordCount} records
+                      </Badge>
                       {execution.downloadUrl && (
-                        <Button size="sm" variant="outline" asChild>
+                        <Button size="sm" variant="outline" asChild className="hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 shadow-sm">
                           <a href={execution.downloadUrl} target="_blank" rel="noopener noreferrer">
                             <Download className="h-3 w-3" />
                           </a>
@@ -641,28 +716,32 @@ export default function CustomReports() {
                 fields: ['subject', 'priority', 'status', 'createdAt', 'responseTime'],
               },
             ].map((template, index) => (
-              <Card key={index}>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    {getDataSourceIcon(template.dataSource)}
+              <Card key={index} className="group border-0 hover:shadow-2xl transition-all duration-300 bg-white/80 backdrop-blur-sm shadow-lg hover:shadow-purple-500/20">
+                <CardHeader className="pb-4 border-b border-gray-100">
+                  <CardTitle className="text-lg font-bold text-gray-900 group-hover:text-purple-600 transition-colors duration-300 flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-100 to-violet-100 flex items-center justify-center text-purple-600 shadow-md group-hover:scale-110 transition-transform duration-300">
+                      {getDataSourceIcon(template.dataSource)}
+                    </div>
                     {template.name}
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-gray-600 mb-4">{template.description}</p>
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium">Included Fields:</p>
-                    <div className="flex flex-wrap gap-1">
+                <CardContent className="pt-4">
+                  <p className="text-sm text-gray-600 mb-6 leading-relaxed">{template.description}</p>
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 bg-purple-500 rounded-full"></span>
+                      <p className="text-sm font-semibold text-purple-700">Included Fields:</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
                       {template.fields.map((field) => (
-                        <Badge key={field} variant="outline" className="text-xs">
+                        <Badge key={field} variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200 shadow-sm">
                           {field}
                         </Badge>
                       ))}
                     </div>
                   </div>
                   <Button 
-                    className="w-full mt-4" 
-                    variant="outline"
+                    className="w-full mt-6 bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-700 hover:to-violet-700 text-white border-0 shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200" 
                     onClick={() => {
                       setNewReport({
                         name: template.name,
@@ -673,6 +752,7 @@ export default function CustomReports() {
                       setShowCreateDialog(true);
                     }}
                   >
+                    <Settings className="w-4 h-4 mr-2" />
                     Use Template
                   </Button>
                 </CardContent>
@@ -682,29 +762,61 @@ export default function CustomReports() {
         </TabsContent>
       </Tabs>
 
-      {/* Run Report Dialog */}
+      {/* Enhanced Run Report Dialog */}
       <Dialog open={showRunDialog} onOpenChange={setShowRunDialog}>
-        <DialogContent className="sm:max-w-[400px]">
-          <DialogHeader>
-            <DialogTitle>Run Report</DialogTitle>
+        <DialogContent className="sm:max-w-[500px] bg-white/95 backdrop-blur-sm border-0 shadow-2xl">
+          <DialogHeader className="text-center pb-6">
+            <DialogTitle className="text-2xl font-bold text-gray-900 flex items-center justify-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-green-100 to-emerald-100 flex items-center justify-center text-green-600 shadow-lg">
+                <Play className="w-6 h-6" />
+              </div>
+              Generate Report
+            </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="exportFormat">Export Format</Label>
+          <div className="space-y-6">
+            <div className="space-y-3">
+              <Label htmlFor="exportFormat" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                <FileText className="w-4 h-4" />
+                Export Format
+              </Label>
               <Select value={exportFormat} onValueChange={(value: any) => setExportFormat(value)}>
-                <SelectTrigger>
+                <SelectTrigger className="h-12 border-gray-200 bg-white/80 backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-200">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="csv">CSV</SelectItem>
-                  <SelectItem value="excel">Excel</SelectItem>
-                  <SelectItem value="pdf">PDF</SelectItem>
-                  <SelectItem value="json">JSON</SelectItem>
+                <SelectContent className="bg-white/95 backdrop-blur-sm border-0 shadow-xl">
+                  <SelectItem value="csv" className="cursor-pointer hover:bg-blue-50 transition-colors">
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-green-600" />
+                      CSV
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="excel" className="cursor-pointer hover:bg-blue-50 transition-colors">
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-green-600" />
+                      Excel
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="pdf" className="cursor-pointer hover:bg-blue-50 transition-colors">
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-red-600" />
+                      PDF
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="json" className="cursor-pointer hover:bg-blue-50 transition-colors">
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-blue-600" />
+                      JSON
+                    </div>
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setShowRunDialog(false)}>
+            <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
+              <Button 
+                variant="outline" 
+                onClick={() => setShowRunDialog(false)}
+                className="px-6 py-3 hover:bg-gray-50 transition-colors duration-200"
+              >
                 Cancel
               </Button>
               <Button 
@@ -714,6 +826,7 @@ export default function CustomReports() {
                   }
                 }}
                 disabled={runReport.isPending}
+                className="px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white border-0 shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
               >
                 <Download className="h-4 w-4 mr-2" />
                 Generate Report
