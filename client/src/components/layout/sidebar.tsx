@@ -79,10 +79,10 @@ const adminOnlyItems = [
 ];
 
 const enterpriseItems = [
-  { path: "/analytics", label: "Analytics", icon: TrendingUp },
-  { path: "/multi-tenant", label: "Multi-Tenant", icon: Globe },
-  { path: "/custom-reports", label: "Custom Reports", icon: FileText },
-  { path: "/database-monitoring", label: "Database", icon: Database },
+  { path: "/enterprise/analytics", label: "Analytics", icon: TrendingUp },
+  { path: "/enterprise/multi-tenant", label: "Multi-Tenant", icon: Globe },
+  { path: "/enterprise/custom-reports", label: "Custom Reports", icon: FileText },
+  { path: "/enterprise/database", label: "Database", icon: Database },
 ];
 
 export default function Sidebar() {
