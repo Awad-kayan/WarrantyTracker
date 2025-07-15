@@ -321,7 +321,7 @@ export default function CustomReports() {
                 </div>
                 <div>
                   <h1 className="text-5xl font-bold tracking-tight mb-2">
-                    Custom Report Builder
+                    🚀 Custom Report Builder
                   </h1>
                   <p className="text-blue-100 text-xl font-medium">
                     Create, manage, and export custom reports with advanced formatting options
