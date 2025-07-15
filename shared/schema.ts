@@ -174,6 +174,33 @@ export const internalNotes = pgTable("internal_notes", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// API Keys table for token-based authentication
+export const apiKeys = pgTable("api_keys", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  keyHash: varchar("key_hash", { length: 255 }).notNull(),
+  keyPrefix: varchar("key_prefix", { length: 32 }).notNull(),
+  userId: varchar("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  permissions: jsonb("permissions").default([]).notNull(), // Array of permissions like ["devices:read", "devices:write", "tickets:read"]
+  isActive: boolean("is_active").default(true).notNull(),
+  lastUsed: timestamp("last_used"),
+  expiresAt: timestamp("expires_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// System settings table for branding customization
+export const systemSettings = pgTable("system_settings", {
+  id: serial("id").primaryKey(),
+  logoUrl: varchar("logo_url"),
+  primaryColor: varchar("primary_color").default("#2563eb"),
+  accentColor: varchar("accent_color").default("#7c3aed"),
+  showLogoInHeader: boolean("show_logo_in_header").default(true),
+  darkMode: boolean("dark_mode").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const customersRelations = relations(customers, ({ many }) => ({
   devices: many(devices),
@@ -254,6 +281,13 @@ export const internalNotesRelations = relations(internalNotes, ({ one }) => ({
   }),
   createdBy: one(users, {
     fields: [internalNotes.createdById],
+    references: [users.id],
+  }),
+}));
+
+export const apiKeysRelations = relations(apiKeys, ({ one }) => ({
+  user: one(users, {
+    fields: [apiKeys.userId],
     references: [users.id],
   }),
 }));
@@ -345,6 +379,26 @@ export const insertInternalNoteSchema = createInsertSchema(internalNotes).omit({
   attachmentName: z.string().optional(),
 });
 
+export const insertApiKeySchema = createInsertSchema(apiKeys).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  lastUsed: true,
+}).extend({
+  name: z.string().min(1, "API key name is required"),
+  permissions: z.array(z.string()).default([]),
+  expiresAt: z.coerce.date().optional(),
+});
+
+export const insertSystemSettingsSchema = createInsertSchema(systemSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  primaryColor: z.string().regex(/^#[0-9A-F]{6}$/i, "Invalid hex color format"),
+  accentColor: z.string().regex(/^#[0-9A-F]{6}$/i, "Invalid hex color format"),
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -372,6 +426,12 @@ export type Ticket = typeof tickets.$inferSelect;
 
 export type InsertInternalNote = z.infer<typeof insertInternalNoteSchema>;
 export type InternalNote = typeof internalNotes.$inferSelect;
+
+export type InsertApiKey = z.infer<typeof insertApiKeySchema>;
+export type ApiKey = typeof apiKeys.$inferSelect;
+
+export type InsertSystemSettings = z.infer<typeof insertSystemSettingsSchema>;
+export type SystemSettings = typeof systemSettings.$inferSelect;
 
 // Device with relations
 export type DeviceWithRelations = Device & {

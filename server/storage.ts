@@ -8,6 +8,8 @@ import {
   deliveries,
   tickets,
   internalNotes,
+  apiKeys,
+  systemSettings,
   type User,
   type UpsertUser,
   type Customer,
@@ -27,6 +29,10 @@ import {
   type InsertTicket,
   type InternalNote,
   type InsertInternalNote,
+  type ApiKey,
+  type InsertApiKey,
+  type SystemSettings,
+  type InsertSystemSettings,
   type UpdateDeviceStatus,
 } from "@shared/schema";
 import { db } from "./db";
@@ -139,6 +145,18 @@ export interface IStorage {
   createInternalNote(note: InsertInternalNote): Promise<InternalNote>;
   updateInternalNote(id: number, note: Partial<InsertInternalNote>): Promise<InternalNote>;
   deleteInternalNote(id: number): Promise<boolean>;
+
+  // API Keys operations
+  getApiKeys(userId: string): Promise<(ApiKey & { user: User })[]>;
+  getApiKeyByHash(keyHash: string): Promise<ApiKey | undefined>;
+  createApiKey(apiKey: InsertApiKey): Promise<ApiKey>;
+  updateApiKey(id: number, apiKey: Partial<InsertApiKey>): Promise<ApiKey>;
+  updateApiKeyLastUsed(id: number): Promise<void>;
+  deleteApiKey(id: number): Promise<boolean>;
+
+  // System Settings operations
+  getSystemSettings(): Promise<SystemSettings | undefined>;
+  updateSystemSettings(settings: Partial<InsertSystemSettings>): Promise<SystemSettings>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1520,6 +1538,137 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error("Error deleting internal note:", error);
       return false;
+    }
+  }
+
+  // API Keys operations
+  async getApiKeys(userId: string): Promise<(ApiKey & { user: User })[]> {
+    try {
+      const keys = await db
+        .select({
+          id: apiKeys.id,
+          name: apiKeys.name,
+          keyHash: apiKeys.keyHash,
+          keyPrefix: apiKeys.keyPrefix,
+          userId: apiKeys.userId,
+          permissions: apiKeys.permissions,
+          isActive: apiKeys.isActive,
+          lastUsed: apiKeys.lastUsed,
+          expiresAt: apiKeys.expiresAt,
+          createdAt: apiKeys.createdAt,
+          updatedAt: apiKeys.updatedAt,
+          user: {
+            id: users.id,
+            email: users.email,
+            firstName: users.firstName,
+            lastName: users.lastName,
+            role: users.role,
+            profileImageUrl: users.profileImageUrl,
+            createdAt: users.createdAt,
+            updatedAt: users.updatedAt,
+          },
+        })
+        .from(apiKeys)
+        .leftJoin(users, eq(apiKeys.userId, users.id))
+        .where(eq(apiKeys.userId, userId))
+        .orderBy(desc(apiKeys.createdAt));
+
+      return keys as (ApiKey & { user: User })[];
+    } catch (error) {
+      console.error('Error getting API keys:', error);
+      return [];
+    }
+  }
+
+  async getApiKeyByHash(keyHash: string): Promise<ApiKey | undefined> {
+    try {
+      const [key] = await db
+        .select()
+        .from(apiKeys)
+        .where(eq(apiKeys.keyHash, keyHash))
+        .limit(1);
+      return key;
+    } catch (error) {
+      console.error('Error getting API key by hash:', error);
+      return undefined;
+    }
+  }
+
+  async createApiKey(apiKey: InsertApiKey): Promise<ApiKey> {
+    const [key] = await db
+      .insert(apiKeys)
+      .values(apiKey)
+      .returning();
+    return key;
+  }
+
+  async updateApiKey(id: number, apiKey: Partial<InsertApiKey>): Promise<ApiKey> {
+    const [key] = await db
+      .update(apiKeys)
+      .set({ ...apiKey, updatedAt: new Date() })
+      .where(eq(apiKeys.id, id))
+      .returning();
+    return key;
+  }
+
+  async updateApiKeyLastUsed(id: number): Promise<void> {
+    await db
+      .update(apiKeys)
+      .set({ lastUsed: new Date() })
+      .where(eq(apiKeys.id, id));
+  }
+
+  async deleteApiKey(id: number): Promise<boolean> {
+    try {
+      const [deleted] = await db
+        .delete(apiKeys)
+        .where(eq(apiKeys.id, id))
+        .returning();
+      return !!deleted;
+    } catch (error) {
+      console.error('Error deleting API key:', error);
+      return false;
+    }
+  }
+
+  // System Settings operations
+  async getSystemSettings(): Promise<SystemSettings | undefined> {
+    try {
+      const [settings] = await db
+        .select()
+        .from(systemSettings)
+        .limit(1);
+      return settings;
+    } catch (error) {
+      console.error('Error getting system settings:', error);
+      return undefined;
+    }
+  }
+
+  async updateSystemSettings(settings: Partial<InsertSystemSettings>): Promise<SystemSettings> {
+    try {
+      // Check if settings exist
+      const existing = await this.getSystemSettings();
+      
+      if (existing) {
+        // Update existing settings
+        const [updated] = await db
+          .update(systemSettings)
+          .set({ ...settings, updatedAt: new Date() })
+          .where(eq(systemSettings.id, existing.id))
+          .returning();
+        return updated;
+      } else {
+        // Create new settings
+        const [created] = await db
+          .insert(systemSettings)
+          .values(settings)
+          .returning();
+        return created;
+      }
+    } catch (error) {
+      console.error('Error updating system settings:', error);
+      throw error;
     }
   }
 }

@@ -10,6 +10,8 @@ import {
   updateDeviceStatusSchema,
   createUserSchema,
   updateUserSchema,
+  insertApiKeySchema,
+  insertSystemSettingsSchema,
 } from "@shared/schema";
 import { z } from "zod";
 import multer from "multer";
@@ -22,6 +24,7 @@ import {
   sendNewAgentTicketNotification, 
   sendDeviceDeliveredNotification 
 } from "./emailService";
+import { apiAuthentication, generateApiKey, type ApiAuthRequest } from "./apiAuth";
 
 function isAuthenticated(req: any, res: any, next: any) {
   // Check if user is authenticated via session
@@ -1376,6 +1379,244 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error exporting devices:", error);
       res.status(500).json({ message: "Failed to export devices" });
+    }
+  });
+
+  // === API Routes for External Integration ===
+  
+  // API Key Management (Admin only)
+  app.get("/api/admin/api-keys", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const apiKeys = await storage.getApiKeys(req.user.id);
+      res.json(apiKeys);
+    } catch (error) {
+      console.error("Error fetching API keys:", error);
+      res.status(500).json({ message: "Failed to fetch API keys" });
+    }
+  });
+
+  app.post("/api/admin/api-keys", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const validatedData = insertApiKeySchema.parse(req.body);
+      const { key, keyHash, keyPrefix } = generateApiKey();
+      
+      const apiKey = await storage.createApiKey({
+        ...validatedData,
+        keyHash,
+        keyPrefix,
+        userId: req.user.id,
+      });
+
+      res.json({ ...apiKey, key }); // Return the plain key only on creation
+    } catch (error) {
+      console.error("Error creating API key:", error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to create API key" });
+      }
+    }
+  });
+
+  app.patch("/api/admin/api-keys/:id", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const validatedData = insertApiKeySchema.partial().parse(req.body);
+      
+      const apiKey = await storage.updateApiKey(id, validatedData);
+      res.json(apiKey);
+    } catch (error) {
+      console.error("Error updating API key:", error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to update API key" });
+      }
+    }
+  });
+
+  app.delete("/api/admin/api-keys/:id", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteApiKey(id);
+      
+      if (success) {
+        res.json({ message: "API key deleted successfully" });
+      } else {
+        res.status(404).json({ message: "API key not found" });
+      }
+    } catch (error) {
+      console.error("Error deleting API key:", error);
+      res.status(500).json({ message: "Failed to delete API key" });
+    }
+  });
+
+  // System Settings (Admin only)
+  app.get("/api/admin/system-settings", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const settings = await storage.getSystemSettings();
+      res.json(settings);
+    } catch (error) {
+      console.error("Error fetching system settings:", error);
+      res.status(500).json({ message: "Failed to fetch system settings" });
+    }
+  });
+
+  app.patch("/api/admin/system-settings", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const validatedData = insertSystemSettingsSchema.partial().parse(req.body);
+      const settings = await storage.updateSystemSettings(validatedData);
+      res.json(settings);
+    } catch (error) {
+      console.error("Error updating system settings:", error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to update system settings" });
+      }
+    }
+  });
+
+  // === External API Routes ===
+  
+  // Device API endpoints
+  app.get("/api/external/devices", apiAuthentication("devices:read"), async (req: ApiAuthRequest, res) => {
+    try {
+      const { search, status } = req.query;
+      const devices = await storage.getDevices(
+        search as string,
+        status as string,
+        req.apiUserId,
+        "api"
+      );
+      res.json(devices);
+    } catch (error) {
+      console.error("Error fetching devices:", error);
+      res.status(500).json({ message: "Failed to fetch devices" });
+    }
+  });
+
+  app.get("/api/external/devices/:id", apiAuthentication("devices:read"), async (req: ApiAuthRequest, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid device ID" });
+      }
+
+      const device = await storage.getDevice(id, req.apiUserId, "api");
+      if (!device) {
+        return res.status(404).json({ message: "Device not found" });
+      }
+
+      res.json(device);
+    } catch (error) {
+      console.error("Error fetching device:", error);
+      res.status(500).json({ message: "Failed to fetch device" });
+    }
+  });
+
+  app.post("/api/external/devices", apiAuthentication("devices:write"), async (req: ApiAuthRequest, res) => {
+    try {
+      const validatedData = insertDeviceSchema.parse(req.body);
+      const device = await storage.createDevice(validatedData);
+      res.json(device);
+    } catch (error) {
+      console.error("Error creating device:", error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to create device" });
+      }
+    }
+  });
+
+  app.patch("/api/external/devices/:id", apiAuthentication("devices:write"), async (req: ApiAuthRequest, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid device ID" });
+      }
+
+      const validatedData = insertDeviceSchema.partial().parse(req.body);
+      const device = await storage.updateDevice(id, validatedData);
+      res.json(device);
+    } catch (error) {
+      console.error("Error updating device:", error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to update device" });
+      }
+    }
+  });
+
+  // Agent Ticket API endpoints
+  app.get("/api/external/agent-tickets", apiAuthentication("tickets:read"), async (req: ApiAuthRequest, res) => {
+    try {
+      const { deviceId } = req.query;
+      const tickets = await storage.getAgentTickets(deviceId ? parseInt(deviceId as string) : undefined);
+      res.json(tickets);
+    } catch (error) {
+      console.error("Error fetching agent tickets:", error);
+      res.status(500).json({ message: "Failed to fetch agent tickets" });
+    }
+  });
+
+  app.get("/api/external/agent-tickets/:id", apiAuthentication("tickets:read"), async (req: ApiAuthRequest, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid ticket ID" });
+      }
+
+      const ticket = await storage.getAgentTicket(id);
+      if (!ticket) {
+        return res.status(404).json({ message: "Ticket not found" });
+      }
+
+      res.json(ticket);
+    } catch (error) {
+      console.error("Error fetching agent ticket:", error);
+      res.status(500).json({ message: "Failed to fetch agent ticket" });
+    }
+  });
+
+  app.post("/api/external/agent-tickets", apiAuthentication("tickets:write"), async (req: ApiAuthRequest, res) => {
+    try {
+      const validatedData = insertAgentTicketSchema.parse({
+        ...req.body,
+        createdById: req.apiUserId,
+      });
+      
+      const ticket = await storage.createAgentTicket(validatedData);
+      res.json(ticket);
+    } catch (error) {
+      console.error("Error creating agent ticket:", error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to create agent ticket" });
+      }
+    }
+  });
+
+  app.patch("/api/external/agent-tickets/:id", apiAuthentication("tickets:write"), async (req: ApiAuthRequest, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid ticket ID" });
+      }
+
+      const validatedData = insertAgentTicketSchema.partial().parse(req.body);
+      const ticket = await storage.updateAgentTicket(id, validatedData);
+      res.json(ticket);
+    } catch (error) {
+      console.error("Error updating agent ticket:", error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to update agent ticket" });
+      }
     }
   });
 
