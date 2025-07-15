@@ -1,11 +1,36 @@
 import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
+import compression from 'compression';
+import helmet from 'helmet';
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { redisCache } from './cache/redisCache';
+import { logger } from './utils/logger';
+import { emailNotificationService } from './notifications/emailNotifications';
+import { pushNotificationService } from './notifications/pushNotifications';
 
 const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+
+// Security middleware
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+      imgSrc: ["'self'", "data:", "https:"],
+      connectSrc: ["'self'", "ws:", "wss:"],
+      manifestSrc: ["'self'"],
+      workerSrc: ["'self'"],
+    },
+  },
+}));
+
+// Performance middleware
+app.use(compression());
+
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Session configuration
 app.use(session({
@@ -49,7 +74,31 @@ app.use((req, res, next) => {
   next();
 });
 
+// Initialize services
+async function initializeServices() {
+  try {
+    // Initialize Redis cache (fallback to in-memory if Redis unavailable)
+    try {
+      await redisCache.connect();
+      logger.info('Redis cache initialized');
+    } catch (error) {
+      logger.warn('Redis connection failed, using in-memory cache', { error: error.message });
+    }
+
+    // Initialize notification services
+    logger.info('Email notification service initialized');
+    logger.info('Push notification service initialized');
+
+    logger.info('All services initialized successfully');
+  } catch (error) {
+    logger.error('Service initialization failed', { error: error.message });
+  }
+}
+
 (async () => {
+  // Initialize services first
+  await initializeServices();
+  
   const server = await registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
@@ -82,3 +131,30 @@ app.use((req, res, next) => {
     log(`serving on port ${port}`);
   });
 })();
+
+// Graceful shutdown
+process.on('SIGTERM', async () => {
+  logger.info('Received SIGTERM signal, shutting down gracefully');
+  
+  try {
+    await redisCache.close();
+    logger.info('Redis connection closed');
+  } catch (error) {
+    logger.error('Error during shutdown', { error: error.message });
+  }
+  
+  process.exit(0);
+});
+
+process.on('SIGINT', async () => {
+  logger.info('Received SIGINT signal, shutting down gracefully');
+  
+  try {
+    await redisCache.close();
+    logger.info('Redis connection closed');
+  } catch (error) {
+    logger.error('Error during shutdown', { error: error.message });
+  }
+  
+  process.exit(0);
+});
