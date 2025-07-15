@@ -116,6 +116,20 @@ export interface IStorage {
     devicesInProgress: number;
     recentActivity: number;
   }[]>;
+
+  // Notifications operations
+  getNotifications(): Promise<{
+    id: string;
+    type: 'delayed_device' | 'overdue_ticket' | 'technician_overload';
+    title: string;
+    description: string;
+    priority: 'low' | 'medium' | 'high';
+    deviceId?: number;
+    ticketId?: number;
+    technicianId?: string;
+    createdAt: Date;
+    actionUrl?: string;
+  }[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1232,6 +1246,139 @@ export class DatabaseStorage implements IStorage {
       return result.sort((a, b) => b.totalDevicesHandled - a.totalDevicesHandled);
     } catch (error) {
       console.error("Error fetching technician performance report:", error);
+      return [];
+    }
+  }
+
+  async getNotifications(): Promise<{
+    id: string;
+    type: 'delayed_device' | 'overdue_ticket' | 'technician_overload';
+    title: string;
+    description: string;
+    priority: 'low' | 'medium' | 'high';
+    deviceId?: number;
+    ticketId?: number;
+    technicianId?: string;
+    createdAt: Date;
+    actionUrl?: string;
+  }[]> {
+    try {
+      const notifications: any[] = [];
+      const now = new Date();
+
+      // 1. Check for delayed devices (no status update for more than 10 business days)
+      const delayedDevices = await db
+        .select({
+          id: devices.id,
+          serialNumber: devices.serialNumber,
+          model: devices.model,
+          status: devices.status,
+          receivedDate: devices.receivedDate,
+          updatedAt: devices.updatedAt,
+          customerName: customers.name,
+        })
+        .from(devices)
+        .leftJoin(customers, eq(devices.customerId, customers.id))
+        .where(and(
+          sql`${devices.status} != 'delivered_to_customer'`,
+          gte(devices.receivedDate, sql`NOW() - INTERVAL '60 days'`) // Only check recent devices
+        ));
+
+      for (const device of delayedDevices) {
+        const lastUpdateDate = new Date(device.updatedAt || device.receivedDate);
+        const businessDaysStale = this.getBusinessDaysDifference(lastUpdateDate, now);
+        
+        if (businessDaysStale > 10) {
+          notifications.push({
+            id: `delayed_device_${device.id}`,
+            type: 'delayed_device',
+            title: 'Device Status Update Overdue',
+            description: `${device.model} (${device.serialNumber}) from ${device.customerName} has no status update for ${businessDaysStale} business days`,
+            priority: businessDaysStale > 20 ? 'high' : businessDaysStale > 15 ? 'medium' : 'low',
+            deviceId: device.id,
+            createdAt: now,
+            actionUrl: `/device-details/${device.id}`,
+          });
+        }
+      }
+
+      // 2. Check for overdue tickets (open tickets created more than 7 days ago)
+      const overdueTickets = await db
+        .select({
+          id: agentTickets.id,
+          subject: agentTickets.subject,
+          priority: agentTickets.priority,
+          status: agentTickets.status,
+          createdAt: agentTickets.createdAt,
+          deviceId: agentTickets.deviceId,
+          deviceModel: devices.model,
+          deviceSerial: devices.serialNumber,
+          customerName: customers.name,
+        })
+        .from(agentTickets)
+        .leftJoin(devices, eq(agentTickets.deviceId, devices.id))
+        .leftJoin(customers, eq(devices.customerId, customers.id))
+        .where(and(
+          sql`${agentTickets.status} = 'open'`,
+          sql`${agentTickets.createdAt} < NOW() - INTERVAL '7 days'`
+        ));
+
+      for (const ticket of overdueTickets) {
+        const daysOld = Math.floor((now.getTime() - new Date(ticket.createdAt).getTime()) / (1000 * 60 * 60 * 24));
+        notifications.push({
+          id: `overdue_ticket_${ticket.id}`,
+          type: 'overdue_ticket',
+          title: 'Overdue Agent Ticket',
+          description: `Ticket "${ticket.subject}" for ${ticket.deviceModel} (${ticket.deviceSerial}) has been open for ${daysOld} days`,
+          priority: daysOld > 14 ? 'high' : daysOld > 10 ? 'medium' : 'low',
+          deviceId: ticket.deviceId,
+          ticketId: ticket.id,
+          createdAt: now,
+          actionUrl: `/device-details/${ticket.deviceId}`,
+        });
+      }
+
+      // 3. Check for technician overload (more than 5 devices in "Repair In Progress")
+      const technicianWorkload = await db
+        .select({
+          technicianId: users.id,
+          technicianName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
+          deviceCount: sql<number>`COUNT(DISTINCT ${devices.id})`,
+        })
+        .from(users)
+        .leftJoin(statusLogs, eq(users.id, statusLogs.technicianId))
+        .leftJoin(devices, eq(statusLogs.deviceId, devices.id))
+        .where(and(
+          or(eq(users.role, 'technician'), eq(users.role, 'admin')),
+          eq(devices.status, 'repair_in_progress')
+        ))
+        .groupBy(users.id, users.firstName, users.lastName)
+        .having(sql`COUNT(DISTINCT ${devices.id}) > 5`);
+
+      for (const technician of technicianWorkload) {
+        notifications.push({
+          id: `technician_overload_${technician.technicianId}`,
+          type: 'technician_overload',
+          title: 'Technician Workload Alert',
+          description: `${technician.technicianName} has ${technician.deviceCount} devices in "Repair In Progress" status`,
+          priority: technician.deviceCount > 10 ? 'high' : technician.deviceCount > 7 ? 'medium' : 'low',
+          technicianId: technician.technicianId,
+          createdAt: now,
+          actionUrl: `/reports?tab=technicians`,
+        });
+      }
+
+      // Sort notifications by priority (high > medium > low) and creation date
+      const priorityOrder = { high: 3, medium: 2, low: 1 };
+      notifications.sort((a, b) => {
+        const priorityDiff = priorityOrder[b.priority] - priorityOrder[a.priority];
+        if (priorityDiff !== 0) return priorityDiff;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+
+      return notifications;
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
       return [];
     }
   }

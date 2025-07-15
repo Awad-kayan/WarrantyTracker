@@ -1,0 +1,218 @@
+import { NotificationsPanel } from "@/components/notifications-panel";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { useQuery } from "@tanstack/react-query";
+import { 
+  AlertTriangle, 
+  Clock, 
+  Package, 
+  User, 
+  TrendingUp,
+  Bell
+} from "lucide-react";
+
+interface NotificationStats {
+  total: number;
+  high: number;
+  medium: number;
+  low: number;
+  delayedDevices: number;
+  overdueTickets: number;
+  technicianOverload: number;
+}
+
+export default function NotificationsPage() {
+  const { data: notifications = [] } = useQuery({
+    queryKey: ["/api/notifications"],
+    refetchInterval: 5 * 60 * 1000,
+  });
+
+  const stats: NotificationStats = {
+    total: notifications.length,
+    high: notifications.filter((n: any) => n.priority === 'high').length,
+    medium: notifications.filter((n: any) => n.priority === 'medium').length,
+    low: notifications.filter((n: any) => n.priority === 'low').length,
+    delayedDevices: notifications.filter((n: any) => n.type === 'delayed_device').length,
+    overdueTickets: notifications.filter((n: any) => n.type === 'overdue_ticket').length,
+    technicianOverload: notifications.filter((n: any) => n.type === 'technician_overload').length,
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-gray-900">Notifications</h1>
+          <p className="text-gray-500">Monitor system alerts and bottlenecks</p>
+        </div>
+        <div className="flex items-center space-x-2">
+          <Badge variant="outline" className="text-sm">
+            Last updated: {new Date().toLocaleTimeString()}
+          </Badge>
+        </div>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Notifications</CardTitle>
+            <Bell className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.total}</div>
+            <p className="text-xs text-muted-foreground">
+              {stats.total === 0 ? 'All clear' : 'Require attention'}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">High Priority</CardTitle>
+            <AlertTriangle className="h-4 w-4 text-red-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-red-600">{stats.high}</div>
+            <p className="text-xs text-muted-foreground">
+              {stats.high === 0 ? 'No urgent issues' : 'Urgent action needed'}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Delayed Devices</CardTitle>
+            <Package className="h-4 w-4 text-orange-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-orange-600">{stats.delayedDevices}</div>
+            <p className="text-xs text-muted-foreground">
+              Over 10 business days stale
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Overdue Tickets</CardTitle>
+            <Clock className="h-4 w-4 text-yellow-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-yellow-600">{stats.overdueTickets}</div>
+            <p className="text-xs text-muted-foreground">
+              Over 7 days without response
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Priority Breakdown */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Priority Breakdown</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                  <span className="text-sm font-medium">High Priority</span>
+                </div>
+                <Badge className="bg-red-100 text-red-800">{stats.high}</Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                  <span className="text-sm font-medium">Medium Priority</span>
+                </div>
+                <Badge className="bg-yellow-100 text-yellow-800">{stats.medium}</Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+                  <span className="text-sm font-medium">Low Priority</span>
+                </div>
+                <Badge className="bg-blue-100 text-blue-800">{stats.low}</Badge>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Notification Types</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <Package className="h-4 w-4 text-orange-500" />
+                  <span className="text-sm font-medium">Delayed Devices</span>
+                </div>
+                <Badge variant="outline">{stats.delayedDevices}</Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <Clock className="h-4 w-4 text-yellow-500" />
+                  <span className="text-sm font-medium">Overdue Tickets</span>
+                </div>
+                <Badge variant="outline">{stats.overdueTickets}</Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <User className="h-4 w-4 text-blue-500" />
+                  <span className="text-sm font-medium">Workload Alerts</span>
+                </div>
+                <Badge variant="outline">{stats.technicianOverload}</Badge>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">System Health</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">Overall Status</span>
+                <Badge className={
+                  stats.high > 0 ? 'bg-red-100 text-red-800' :
+                  stats.medium > 0 ? 'bg-yellow-100 text-yellow-800' :
+                  'bg-green-100 text-green-800'
+                }>
+                  {stats.high > 0 ? 'Critical' : 
+                   stats.medium > 0 ? 'Warning' : 
+                   'Good'}
+                </Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">Auto-refresh</span>
+                <Badge variant="outline" className="text-xs">
+                  5 min
+                </Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">Response Time</span>
+                <Badge variant="outline" className="text-xs">
+                  <TrendingUp className="h-3 w-3 mr-1" />
+                  Normal
+                </Badge>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Notifications List */}
+      <NotificationsPanel 
+        maxHeight="600px"
+        showTitle={false}
+        className="w-full"
+      />
+    </div>
+  );
+}

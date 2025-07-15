@@ -15,8 +15,10 @@ import {
   Settings,
   Network,
   LogOut,
-  Building2
+  Building2,
+  Bell
 } from "lucide-react";
+import { NotificationBadge } from "@/components/notifications-panel";
 // Logo will be served from public folder
 
 const navigationItems = [
@@ -26,6 +28,7 @@ const navigationItems = [
   { path: "/vendors", label: "Vendors", icon: Building2 },
   { path: "/tickets", label: "Agent Tickets", icon: Ticket },
   { path: "/deliveries", label: "Deliveries", icon: Truck },
+  { path: "/notifications", label: "Notifications", icon: Bell, hasBadge: true },
   { path: "/reports", label: "Reports", icon: BarChart3 },
   { path: "/settings", label: "Settings", icon: Settings },
 ];
@@ -94,12 +97,19 @@ export default function Sidebar() {
                 <Link href={item.path}>
                   <div
                     className={cn(
-                      "sidebar-nav-item",
+                      "sidebar-nav-item flex items-center justify-between",
                       isActive && "active"
                     )}
                   >
-                    <Icon className="w-4 h-4 mr-3" />
-                    {item.label}
+                    <div className="flex items-center">
+                      <Icon className="w-4 h-4 mr-3" />
+                      {item.label}
+                    </div>
+                    {item.hasBadge && (
+                      <div className="ml-2">
+                        <NotificationBadge />
+                      </div>
+                    )}
                   </div>
                 </Link>
               </li>

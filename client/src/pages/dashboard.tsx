@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { exportDevicesCSV } from "@/lib/exports";
 import { AdvancedDashboard } from "@/components/advanced-dashboard";
 import { DataBackup } from "@/components/data-backup";
+import { NotificationsPanel } from "@/components/notifications-panel";
 import { useLocation } from "wouter";
 import { 
   Search, 
@@ -366,6 +367,9 @@ function DashboardContent() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Notifications Panel */}
+          <NotificationsPanel maxHeight="300px" compact={true} />
 
           {/* Recent Activity */}
           <Card>
