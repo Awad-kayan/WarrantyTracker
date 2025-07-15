@@ -20,6 +20,14 @@ const pageTitle = {
   "/notifications": "Notifications",
   "/email-notifications": "Email Notifications",
   "/activity": "Activity",
+  "/analytics": "Analytics",
+  "/multi-tenant": "Multi-Tenant",
+  "/custom-reports": "Custom Reports",
+  "/database-monitoring": "Database Monitoring",
+  "/enterprise/analytics": "Analytics",
+  "/enterprise/multi-tenant": "Multi-Tenant",
+  "/enterprise/custom-reports": "Custom Reports",
+  "/enterprise/database": "Database Monitoring",
 };
 
 const pageDescription = {
@@ -37,6 +45,14 @@ const pageDescription = {
   "/notifications": "System notifications and alerts",
   "/email-notifications": "Email notification settings and templates",
   "/activity": "Complete system activity history and logs",
+  "/analytics": "AI-powered insights and forecasting for your warranty management system",
+  "/multi-tenant": "Multi-tenant architecture with isolated data management",
+  "/custom-reports": "Advanced reporting system with flexible field selection",
+  "/database-monitoring": "Database performance metrics and health monitoring",
+  "/enterprise/analytics": "AI-powered insights and forecasting for your warranty management system",
+  "/enterprise/multi-tenant": "Multi-tenant architecture with isolated data management",
+  "/enterprise/custom-reports": "Advanced reporting system with flexible field selection",
+  "/enterprise/database": "Database performance metrics and health monitoring",
 };
 
 export default function Header() {
