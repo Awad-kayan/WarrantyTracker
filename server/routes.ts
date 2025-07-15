@@ -676,6 +676,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/dashboard/top-returned-models", isAuthenticated, async (req, res) => {
+    try {
+      const models = await storage.getTopReturnedModels();
+      res.json(models);
+    } catch (error) {
+      console.error("Error fetching top returned models:", error);
+      res.status(500).json({ message: "Failed to fetch top returned models" });
+    }
+  });
+
   // Status logs
   app.get("/api/status-logs", isAuthenticated, async (req, res) => {
     try {

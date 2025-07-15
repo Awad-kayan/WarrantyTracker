@@ -72,6 +72,7 @@ export interface IStorage {
   getRecentActivity(): Promise<any[]>;
   getStatusCounts(): Promise<{ status: string; count: number; description: string }[]>;
   getDelayedDevicesCount(): Promise<number>;
+  getTopReturnedModels(): Promise<{ model: string; brand: string; count: number }[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -707,6 +708,37 @@ export class DatabaseStorage implements IStorage {
     }
 
     return delayedCount;
+  }
+
+  async getTopReturnedModels(): Promise<{ model: string; brand: string; count: number }[]> {
+    // Get all devices with their models
+    const allDevices = await db
+      .select({
+        model: devices.model,
+        status: devices.status
+      })
+      .from(devices);
+    
+    // Group by model and count occurrences
+    const modelCounts = new Map<string, number>();
+    
+    allDevices.forEach(device => {
+      const model = device.model || 'Unknown';
+      const currentCount = modelCounts.get(model) || 0;
+      modelCounts.set(model, currentCount + 1);
+    });
+    
+    // Convert to array and sort by count descending
+    const sortedModels = Array.from(modelCounts.entries())
+      .map(([model, count]) => {
+        // Extract brand from model (assuming brand is the first part before dash or space)
+        const brand = model.split(/[-\s]/)[0] || 'Unknown';
+        return { model, brand, count };
+      })
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10); // Top 10 models
+    
+    return sortedModels;
   }
 }
 

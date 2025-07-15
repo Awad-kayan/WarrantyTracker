@@ -31,7 +31,8 @@ import {
   Calendar,
   FileText,
   Download,
-  Filter
+  Filter,
+  Smartphone
 } from "lucide-react";
 import { format, subDays, startOfDay, endOfDay } from "date-fns";
 
@@ -89,6 +90,11 @@ export function AdvancedDashboard({ className }: DashboardProps) {
 
   const { data: customers } = useQuery({
     queryKey: ['/api/customers'],
+    retry: false,
+  });
+
+  const { data: topReturnedModels } = useQuery({
+    queryKey: ['/api/dashboard/top-returned-models'],
     retry: false,
   });
 
@@ -212,6 +218,38 @@ export function AdvancedDashboard({ className }: DashboardProps) {
 
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Top Returned Models */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Smartphone className="w-5 h-5 mr-2" />
+              Top Returned Device Models
+            </CardTitle>
+            <CardDescription>Most frequently returned device models and brands</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={safeArray(topReturnedModels)} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis 
+                    dataKey="model" 
+                    angle={-45}
+                    textAnchor="end"
+                    height={80}
+                    interval={0}
+                  />
+                  <YAxis />
+                  <Tooltip 
+                    formatter={(value, name) => [value, name === 'count' ? 'Count' : name]}
+                    labelFormatter={(label) => `Model: ${label}`}
+                  />
+                  <Bar dataKey="count" fill="#8884d8" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
         {/* Status Distribution */}
         <Card>
           <CardHeader>
