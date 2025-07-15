@@ -68,10 +68,25 @@ export const customers = pgTable("customers", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Vendors
+export const vendors = pgTable("vendors", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  contactEmail: varchar("contact_email", { length: 255 }),
+  contactPhone: varchar("contact_phone", { length: 50 }),
+  address: text("address"),
+  website: varchar("website", { length: 255 }),
+  notes: text("notes"),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Devices
 export const devices = pgTable("devices", {
   id: serial("id").primaryKey(),
   customerId: integer("customer_id").references(() => customers.id).notNull(),
+  vendorId: integer("vendor_id").references(() => vendors.id),
   model: varchar("model", { length: 255 }).notNull(),
   serialNumber: varchar("serial_number", { length: 255 }).notNull(),
   issueDescription: text("issue_description").notNull(),
@@ -149,10 +164,18 @@ export const customersRelations = relations(customers, ({ many }) => ({
   devices: many(devices),
 }));
 
+export const vendorsRelations = relations(vendors, ({ many }) => ({
+  devices: many(devices),
+}));
+
 export const devicesRelations = relations(devices, ({ one, many }) => ({
   customer: one(customers, {
     fields: [devices.customerId],
     references: [customers.id],
+  }),
+  vendor: one(vendors, {
+    fields: [devices.vendorId],
+    references: [vendors.id],
   }),
   statusLogs: many(statusLogs),
   agentTickets: many(agentTickets),
@@ -215,12 +238,27 @@ export const insertCustomerSchema = createInsertSchema(customers).omit({
   phone: z.string().min(1, "Phone is required"),
 });
 
+export const insertVendorSchema = createInsertSchema(vendors).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  name: z.string().min(1, "Vendor name is required"),
+  contactEmail: z.string().email("Invalid email format").optional(),
+  contactPhone: z.string().optional(),
+  address: z.string().optional(),
+  website: z.string().optional(),
+  notes: z.string().optional(),
+  isActive: z.boolean().default(true),
+});
+
 export const insertDeviceSchema = createInsertSchema(devices).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
 }).extend({
   receivedDate: z.coerce.date(),
+  vendorId: z.number().optional(),
 });
 
 export const insertStatusLogSchema = createInsertSchema(statusLogs).omit({
@@ -270,6 +308,9 @@ export type User = typeof users.$inferSelect;
 export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
 export type Customer = typeof customers.$inferSelect;
 
+export type InsertVendor = z.infer<typeof insertVendorSchema>;
+export type Vendor = typeof vendors.$inferSelect;
+
 export type InsertDevice = z.infer<typeof insertDeviceSchema>;
 export type Device = typeof devices.$inferSelect;
 
@@ -288,6 +329,7 @@ export type Ticket = typeof tickets.$inferSelect;
 // Device with relations
 export type DeviceWithRelations = Device & {
   customer: Customer;
+  vendor?: Vendor;
   statusLogs: (StatusLog & { technician: User })[];
   agentTickets: (AgentTicket & { createdBy: User })[];
   deliveries: (Delivery & { createdBy: User })[];

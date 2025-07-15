@@ -37,6 +37,7 @@ const deviceSchema = z.object({
   customerEmail: z.string().email("Valid email is required"),
   customerPhone: z.string().optional(),
   customerCompany: z.string().optional(),
+  vendorId: z.number().optional().nullable(),
   model: z.string().min(1, "Device model is required"),
   serialNumber: z.string().min(1, "Serial number is required"),
   issueDescription: z.string().min(1, "Issue description is required"),
@@ -63,6 +64,7 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
       customerEmail: "",
       customerPhone: "",
       customerCompany: "",
+      vendorId: null,
       model: "",
       serialNumber: "",
       issueDescription: "",
@@ -73,6 +75,10 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
 
   const { data: customers = [] } = useQuery({
     queryKey: ["/api/customers"],
+  });
+
+  const { data: vendors = [] } = useQuery({
+    queryKey: ["/api/vendors"],
   });
 
   const createCustomerMutation = useMutation({
@@ -172,6 +178,7 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
       // Create device
       await createDeviceMutation.mutateAsync({
         customerId: customer.id,
+        vendorId: data.vendorId || undefined,
         model: data.model,
         serialNumber: data.serialNumber,
         issueDescription: data.issueDescription,
@@ -271,6 +278,35 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
             <div>
               <h4 className="text-sm font-medium text-gray-900 mb-4">Device Information</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="vendorId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Vendor (Optional)</FormLabel>
+                      <Select
+                        value={field.value ? field.value.toString() : ""}
+                        onValueChange={(value) => field.onChange(value ? parseInt(value) : null)}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select vendor" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="">No vendor</SelectItem>
+                          {vendors.map((vendor: any) => (
+                            <SelectItem key={vendor.id} value={vendor.id.toString()}>
+                              {vendor.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
                 <FormField
                   control={form.control}
                   name="model"

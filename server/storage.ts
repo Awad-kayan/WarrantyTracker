@@ -1,6 +1,7 @@
 import {
   users,
   customers,
+  vendors,
   devices,
   statusLogs,
   agentTickets,
@@ -10,6 +11,8 @@ import {
   type UpsertUser,
   type Customer,
   type InsertCustomer,
+  type Vendor,
+  type InsertVendor,
   type Device,
   type InsertDevice,
   type DeviceWithRelations,
@@ -43,6 +46,13 @@ export interface IStorage {
   createCustomer(customer: InsertCustomer): Promise<Customer>;
   updateCustomer(id: number, customer: Partial<InsertCustomer>): Promise<Customer>;
   deleteCustomer(id: number): Promise<boolean>;
+
+  // Vendor operations
+  getVendors(search?: string): Promise<Vendor[]>;
+  getVendor(id: number): Promise<Vendor | undefined>;
+  createVendor(vendor: InsertVendor): Promise<Vendor>;
+  updateVendor(id: number, vendor: Partial<InsertVendor>): Promise<Vendor>;
+  deleteVendor(id: number): Promise<boolean>;
 
   // Device operations
   getDevices(search?: string, status?: string): Promise<DeviceWithRelations[]>;
@@ -216,12 +226,64 @@ export class DatabaseStorage implements IStorage {
     return (result.rowCount || 0) > 0;
   }
 
+  // Vendor operations
+  async getVendors(search?: string): Promise<Vendor[]> {
+    try {
+      let query = db.select().from(vendors);
+      
+      if (search) {
+        query = query.where(
+          or(
+            ilike(vendors.name, `%${search}%`),
+            ilike(vendors.contactEmail, `%${search}%`)
+          )
+        );
+      }
+      
+      const result = await query.orderBy(vendors.name);
+      return result;
+    } catch (error) {
+      console.error("Error fetching vendors:", error);
+      return [];
+    }
+  }
+
+  async getVendor(id: number): Promise<Vendor | undefined> {
+    try {
+      const [vendor] = await db.select().from(vendors).where(eq(vendors.id, id));
+      return vendor;
+    } catch (error) {
+      console.error("Error fetching vendor:", error);
+      return undefined;
+    }
+  }
+
+  async createVendor(vendor: InsertVendor): Promise<Vendor> {
+    const [newVendor] = await db.insert(vendors).values(vendor).returning();
+    return newVendor;
+  }
+
+  async updateVendor(id: number, vendor: Partial<InsertVendor>): Promise<Vendor> {
+    const [updatedVendor] = await db
+      .update(vendors)
+      .set({ ...vendor, updatedAt: new Date() })
+      .where(eq(vendors.id, id))
+      .returning();
+    return updatedVendor;
+  }
+
+  async deleteVendor(id: number): Promise<boolean> {
+    const result = await db.delete(vendors).where(eq(vendors.id, id));
+    return (result.rowCount || 0) > 0;
+  }
+
   // Device operations
   async getDevices(search?: string, status?: string): Promise<DeviceWithRelations[]> {
     const query = db
       .select()
       .from(devices)
       .leftJoin(customers, eq(devices.customerId, customers.id))
+      .leftJoin(vendors, eq(devices.vendorId, vendors.id))
       .leftJoin(statusLogs, eq(devices.id, statusLogs.deviceId))
       .leftJoin(users, eq(statusLogs.technicianId, users.id));
 
@@ -232,7 +294,8 @@ export class DatabaseStorage implements IStorage {
           like(devices.model, `%${search}%`),
           like(devices.serialNumber, `%${search}%`),
           like(customers.name, `%${search}%`),
-          like(customers.company, `%${search}%`)
+          like(customers.company, `%${search}%`),
+          like(vendors.name, `%${search}%`)
         )
       );
     }
@@ -252,6 +315,7 @@ export class DatabaseStorage implements IStorage {
     for (const row of results) {
       const device = row.devices;
       const customer = row.customers;
+      const vendor = row.vendors;
       const statusLog = row.status_logs;
       const technician = row.users;
 
@@ -259,9 +323,11 @@ export class DatabaseStorage implements IStorage {
         deviceMap.set(device.id, {
           ...device,
           customer: customer!,
+          vendor: vendor || undefined,
           statusLogs: [],
           agentTickets: [],
           deliveries: [],
+          tickets: [],
         });
       }
 
@@ -282,6 +348,7 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(devices)
       .leftJoin(customers, eq(devices.customerId, customers.id))
+      .leftJoin(vendors, eq(devices.vendorId, vendors.id))
       .where(eq(devices.id, id));
 
     if (!device) return undefined;
@@ -307,9 +374,17 @@ export class DatabaseStorage implements IStorage {
       .where(eq(deliveries.deviceId, id))
       .orderBy(desc(deliveries.createdAt));
 
+    const ticketsData = await db
+      .select()
+      .from(tickets)
+      .leftJoin(users, eq(tickets.createdById, users.id))
+      .where(eq(tickets.deviceId, id))
+      .orderBy(desc(tickets.createdAt));
+
     return {
       ...device.devices,
       customer: device.customers!,
+      vendor: device.vendors || undefined,
       statusLogs: statusLogsData.map(row => ({
         ...row.status_logs,
         technician: row.users!,
@@ -320,6 +395,10 @@ export class DatabaseStorage implements IStorage {
       })),
       deliveries: deliveriesData.map(row => ({
         ...row.deliveries,
+        createdBy: row.users!,
+      })),
+      tickets: ticketsData.map(row => ({
+        ...row.tickets,
         createdBy: row.users!,
       })),
     };

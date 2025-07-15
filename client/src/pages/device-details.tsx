@@ -213,6 +213,12 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
                         {formatStatus(device.warrantyStatus)}
                       </Badge>
                     </div>
+                    {device.vendor && (
+                      <div className="flex items-center">
+                        <span className="text-sm font-medium text-gray-500 w-20">Vendor:</span>
+                        <span className="text-sm text-gray-900">{device.vendor.name}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div>

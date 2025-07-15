@@ -173,6 +173,91 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Vendor routes
+  app.get("/api/vendors", isAuthenticated, async (req, res) => {
+    try {
+      const search = req.query.search as string;
+      const vendors = await storage.getVendors(search);
+      res.json(vendors);
+    } catch (error) {
+      console.error("Error fetching vendors:", error);
+      res.status(500).json({ message: "Failed to fetch vendors" });
+    }
+  });
+
+  app.get("/api/vendors/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const vendor = await storage.getVendor(id);
+      
+      if (!vendor) {
+        return res.status(404).json({ message: "Vendor not found" });
+      }
+      
+      res.json(vendor);
+    } catch (error) {
+      console.error("Error fetching vendor:", error);
+      res.status(500).json({ message: "Failed to fetch vendor" });
+    }
+  });
+
+  app.post("/api/vendors", isAuthenticated, async (req, res) => {
+    try {
+      const { insertVendorSchema } = await import("@shared/schema");
+      const result = insertVendorSchema.safeParse(req.body);
+
+      if (!result.success) {
+        return res.status(400).json({ 
+          message: "Invalid vendor data", 
+          errors: result.error.errors 
+        });
+      }
+
+      const vendor = await storage.createVendor(result.data);
+      res.status(201).json(vendor);
+    } catch (error) {
+      console.error("Error creating vendor:", error);
+      res.status(500).json({ message: "Failed to create vendor" });
+    }
+  });
+
+  app.put("/api/vendors/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { insertVendorSchema } = await import("@shared/schema");
+      const result = insertVendorSchema.partial().safeParse(req.body);
+
+      if (!result.success) {
+        return res.status(400).json({ 
+          message: "Invalid vendor data", 
+          errors: result.error.errors 
+        });
+      }
+
+      const vendor = await storage.updateVendor(id, result.data);
+      res.json(vendor);
+    } catch (error) {
+      console.error("Error updating vendor:", error);
+      res.status(500).json({ message: "Failed to update vendor" });
+    }
+  });
+
+  app.delete("/api/vendors/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteVendor(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Vendor not found" });
+      }
+      
+      res.json({ message: "Vendor deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting vendor:", error);
+      res.status(500).json({ message: "Failed to delete vendor" });
+    }
+  });
+
   app.get("/api/customers/:id", isAuthenticated, async (req, res) => {
     try {
       const id = parseInt(req.params.id);

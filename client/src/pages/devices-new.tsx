@@ -273,6 +273,7 @@ export default function DevicesNew() {
                     <th className="text-left p-4 font-medium">Model</th>
                     <th className="text-left p-4 font-medium">Serial Number</th>
                     <th className="text-left p-4 font-medium">Customer</th>
+                    <th className="text-left p-4 font-medium">Vendor</th>
                     <th className="text-left p-4 font-medium">Status</th>
                     <th className="text-left p-4 font-medium">Created Date</th>
                     <th className="text-left p-4 font-medium">Actions</th>
@@ -286,6 +287,7 @@ export default function DevicesNew() {
                       serialNumber: safeString(device.serialNumber),
                       status: safeString(device.status),
                       customerName: safeString(device.customer?.name || 'Not specified'),
+                      vendorName: safeString(device.vendor?.name || 'No vendor'),
                       createdAt: device.createdAt ? new Date(device.createdAt) : new Date(),
                     };
 
@@ -295,6 +297,7 @@ export default function DevicesNew() {
                         <td className="p-4">{deviceData.model}</td>
                         <td className="p-4 font-mono text-sm">{deviceData.serialNumber}</td>
                         <td className="p-4">{deviceData.customerName}</td>
+                        <td className="p-4 text-sm text-gray-600">{deviceData.vendorName}</td>
                         <td className="p-4">
                           <StatusBadge status={deviceData.status} />
                         </td>
