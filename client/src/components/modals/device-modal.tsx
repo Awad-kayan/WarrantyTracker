@@ -33,10 +33,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { Plus } from "lucide-react";
 
 const deviceSchema = z.object({
-  customerName: z.string().min(1, "Customer name is required"),
-  customerEmail: z.string().email("Valid email is required"),
-  customerPhone: z.string().optional(),
-  customerCompany: z.string().optional(),
+  customerId: z.number().min(1, "Customer selection is required"),
   vendorId: z.number().optional().nullable(),
   model: z.string().min(1, "Device model is required"),
   serialNumber: z.string().min(1, "Serial number is required"),
@@ -45,7 +42,16 @@ const deviceSchema = z.object({
   receivedDate: z.string().min(1, "Received date is required"),
 });
 
+const newCustomerSchema = z.object({
+  name: z.string().min(1, "Customer name is required"),
+  email: z.string().email("Valid email is required"),
+  phone: z.string().optional(),
+  company: z.string().optional(),
+  address: z.string().optional(),
+});
+
 type DeviceFormData = z.infer<typeof deviceSchema>;
+type NewCustomerFormData = z.infer<typeof newCustomerSchema>;
 
 interface DeviceModalProps {
   open: boolean;
@@ -60,16 +66,24 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
   const form = useForm<DeviceFormData>({
     resolver: zodResolver(deviceSchema),
     defaultValues: {
-      customerName: "",
-      customerEmail: "",
-      customerPhone: "",
-      customerCompany: "",
+      customerId: 0,
       vendorId: null,
       model: "",
       serialNumber: "",
       issueDescription: "",
       warrantyStatus: "under_warranty",
       receivedDate: new Date().toISOString().split('T')[0],
+    },
+  });
+
+  const newCustomerForm = useForm<NewCustomerFormData>({
+    resolver: zodResolver(newCustomerSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      phone: "",
+      company: "",
+      address: "",
     },
   });
 
@@ -86,8 +100,16 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
       const response = await apiRequest("POST", "/api/customers", customerData);
       return await response.json();
     },
-    onSuccess: () => {
+    onSuccess: (newCustomer) => {
       queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
+      // Set the newly created customer as selected
+      form.setValue("customerId", newCustomer.id);
+      setIsCreatingCustomer(false);
+      newCustomerForm.reset();
+      toast({
+        title: "Success",
+        description: "Customer created successfully",
+      });
     },
     onError: (error: any) => {
       console.error("Customer creation error:", error);
@@ -161,23 +183,9 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
 
   const onSubmit = async (data: DeviceFormData) => {
     try {
-      // Create or find customer
-      let customer = customers.find(
-        (c: any) => c.email === data.customerEmail
-      );
-
-      if (!customer) {
-        customer = await createCustomerMutation.mutateAsync({
-          name: data.customerName,
-          email: data.customerEmail,
-          phone: data.customerPhone,
-          company: data.customerCompany,
-        });
-      }
-
-      // Create device
+      // Create device with selected customer
       await createDeviceMutation.mutateAsync({
-        customerId: customer.id,
+        customerId: data.customerId,
         vendorId: data.vendorId || undefined,
         model: data.model,
         serialNumber: data.serialNumber,
@@ -190,7 +198,7 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
       
       // Error handling is now done in the mutation's onError callback
       // This catch block handles any unexpected errors not caught by mutations
-      if (!createCustomerMutation.error && !createDeviceMutation.error) {
+      if (!createDeviceMutation.error) {
         toast({
           title: "Unexpected Error",
           description: "An unexpected error occurred. Please try again.",
@@ -198,6 +206,10 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
         });
       }
     }
+  };
+
+  const onNewCustomerSubmit = async (data: NewCustomerFormData) => {
+    await createCustomerMutation.mutateAsync(data);
   };
 
   return (
@@ -210,69 +222,52 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
           </DialogDescription>
         </DialogHeader>
 
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            {/* Customer Information */}
-            <div>
-              <h4 className="text-sm font-medium text-gray-900 mb-4">Customer Information</h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="customerName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Customer Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Enter customer name" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+        {!isCreatingCustomer ? (
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              {/* Customer Selection */}
+              <div>
+                <div className="flex justify-between items-center mb-4">
+                  <h4 className="text-sm font-medium text-gray-900">Customer Selection</h4>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsCreatingCustomer(true)}
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    New Customer
+                  </Button>
+                </div>
                 
                 <FormField
                   control={form.control}
-                  name="customerEmail"
+                  name="customerId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Contact Email</FormLabel>
+                      <FormLabel>Select Customer</FormLabel>
                       <FormControl>
-                        <Input type="email" placeholder="Enter email address" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={form.control}
-                  name="customerPhone"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Phone Number</FormLabel>
-                      <FormControl>
-                        <Input type="tel" placeholder="Enter phone number" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={form.control}
-                  name="customerCompany"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Company</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Enter company name" {...field} />
+                        <Select 
+                          onValueChange={(value) => field.onChange(parseInt(value))}
+                          value={field.value ? field.value.toString() : ""}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select an existing customer" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {customers.map((customer: any) => (
+                              <SelectItem key={customer.id} value={customer.id.toString()}>
+                                {customer.name} - {customer.email}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
               </div>
-            </div>
 
             {/* Device Information */}
             <div>
@@ -426,7 +421,112 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
             </div>
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
-  );
+      ) : (
+        <Form {...newCustomerForm}>
+          <form onSubmit={newCustomerForm.handleSubmit(onNewCustomerSubmit)} className="space-y-6">
+            <div className="flex justify-between items-center mb-4">
+              <h4 className="text-sm font-medium text-gray-900">New Customer Information</h4>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsCreatingCustomer(false)}
+              >
+                Back to Selection
+              </Button>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={newCustomerForm.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Customer Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter customer name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={newCustomerForm.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email Address</FormLabel>
+                    <FormControl>
+                      <Input type="email" placeholder="Enter email address" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={newCustomerForm.control}
+                name="phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Phone Number</FormLabel>
+                    <FormControl>
+                      <Input type="tel" placeholder="Enter phone number" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={newCustomerForm.control}
+                name="company"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Company</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter company name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            
+            <FormField
+              control={newCustomerForm.control}
+              name="address"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Address</FormLabel>
+                  <FormControl>
+                    <Textarea placeholder="Enter customer address" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <div className="flex justify-end space-x-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsCreatingCustomer(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={createCustomerMutation.isPending}
+              >
+                {createCustomerMutation.isPending ? "Creating..." : "Create Customer"}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      )}
+    </DialogContent>
+  </Dialog>
+);
 }

@@ -124,6 +124,12 @@ Interface language: English (complete system conversion from Arabic to English c
 - **File Attachments**: Support for PDF, JPG, and PNG file uploads with 10MB limit and download functionality
 - **User Attribution**: Full user tracking with name, role, and timestamp for each note
 - **CRUD Operations**: Complete Create, Read, Update, Delete functionality for internal notes management
+- **Customer-Device Relationship Implementation (January 2025)**: Proper customer-device relationship to prevent duplicate entries
+- **Dropdown-Based Customer Selection**: Device registration now uses customer dropdown instead of inline data entry
+- **Dedicated Customer Management**: New customer management page with full CRUD operations and device count tracking
+- **Duplicate Prevention**: System prevents duplicate customer entries by linking devices to existing customer records
+- **Enhanced Customer Data**: Improved customer schema with address field and better organization
+- **Device Modal Redesign**: Two-step device registration with customer selection and new customer creation modes
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server
