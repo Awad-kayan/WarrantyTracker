@@ -44,11 +44,8 @@ export default function ApiKeys() {
 
   const createMutation = useMutation({
     mutationFn: async (data: ApiKeyForm) => {
-      const result = await apiRequest("/api/admin/api-keys", {
-        method: "POST",
-        body: data,
-      });
-      return result;
+      const response = await apiRequest("POST", "/api/admin/api-keys", data);
+      return await response.json();
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/api-keys"] });
@@ -70,9 +67,7 @@ export default function ApiKeys() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      await apiRequest(`/api/admin/api-keys/${id}`, {
-        method: "DELETE",
-      });
+      await apiRequest("DELETE", `/api/admin/api-keys/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/api-keys"] });
@@ -92,10 +87,7 @@ export default function ApiKeys() {
 
   const toggleActiveMutation = useMutation({
     mutationFn: async ({ id, isActive }: { id: number; isActive: boolean }) => {
-      await apiRequest(`/api/admin/api-keys/${id}`, {
-        method: "PATCH",
-        body: { isActive },
-      });
+      await apiRequest("PATCH", `/api/admin/api-keys/${id}`, { isActive });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/api-keys"] });

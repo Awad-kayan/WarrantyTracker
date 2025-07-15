@@ -45,10 +45,7 @@ export default function Branding() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: Partial<BrandingForm>) => {
-      return await apiRequest("/api/admin/system-settings", {
-        method: "PATCH",
-        body: data,
-      });
+      return await apiRequest("PATCH", "/api/admin/system-settings", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/system-settings"] });
