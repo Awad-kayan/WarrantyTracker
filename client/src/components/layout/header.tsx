@@ -13,6 +13,12 @@ const pageTitle = {
   "/deliveries": "Deliveries",
   "/reports": "Reports",
   "/settings": "Settings",
+  "/api-keys": "API Keys",
+  "/branding": "Branding",
+  "/users": "Users",
+  "/vendors": "Vendors",
+  "/notifications": "Notifications",
+  "/email-notifications": "Email Notifications",
 };
 
 const pageDescription = {
@@ -23,6 +29,12 @@ const pageDescription = {
   "/deliveries": "Delivery tracking and confirmations",
   "/reports": "Analytics and export functionality",
   "/settings": "System configuration and user management",
+  "/api-keys": "Manage API keys for external system integration",
+  "/branding": "Customize system branding, colors, and themes",
+  "/users": "User management and role assignments",
+  "/vendors": "Vendor information and partnerships",
+  "/notifications": "System notifications and alerts",
+  "/email-notifications": "Email notification settings and templates",
 };
 
 export default function Header() {

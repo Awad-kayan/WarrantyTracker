@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import MainLayout from "@/components/layout/main-layout";
 import { TranslationProvider } from "@/components/multilingual-interface";
+import { ThemeProvider } from "@/contexts/theme-context";
 import { useAuth } from "@/hooks/use-auth";
 import Dashboard from "@/pages/dashboard";
 import Devices from "@/pages/devices";
@@ -92,12 +93,14 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TranslationProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-        </TooltipProvider>
-      </TranslationProvider>
+      <ThemeProvider>
+        <TranslationProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Router />
+          </TooltipProvider>
+        </TranslationProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }
