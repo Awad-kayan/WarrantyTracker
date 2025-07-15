@@ -3,6 +3,7 @@ import { devices, deviceHealthAnalysis, predictiveAlerts } from "@shared/schema"
 import { eq, and, desc, gte, lte, sql } from "drizzle-orm";
 import { getCached, setCached, cacheKeys } from "../cache";
 import { logger } from "../utils/logger";
+import { storage } from "../storage";
 
 export interface DeviceHealthAnalysis {
   deviceId: number;
@@ -321,6 +322,17 @@ export class PredictiveMaintenanceEngine {
    * Generate predictive alerts based on health analysis
    */
   async generatePredictiveAlerts(deviceId: number): Promise<PredictiveAlert[]> {
+    console.log(`[AI] Generating predictive alerts for device ID: ${deviceId}`);
+    
+    // Check if device exists first
+    const device = await db.query.devices.findFirst({
+      where: eq(devices.id, deviceId)
+    });
+    if (!device) {
+      console.log(`[AI] Device ${deviceId} not found`);
+      throw new Error(`Device ${deviceId} not found`);
+    }
+    
     const healthAnalysis = await this.analyzeDeviceHealth(deviceId);
     const alerts = [];
 

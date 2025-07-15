@@ -2605,16 +2605,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/ai/predictive/generate-alerts/:deviceId', isAuthenticated, asyncHandler(async (req, res) => {
     const deviceId = parseInt(req.params.deviceId);
+    console.log(`[API] Generate alerts request for device ID: ${deviceId} (type: ${typeof deviceId})`);
+    
     if (isNaN(deviceId)) {
+      console.log(`[API] Invalid device ID: ${req.params.deviceId}`);
       return res.status(400).json({ message: 'Invalid device ID' });
     }
 
     try {
       const alerts = await predictiveEngine.generatePredictiveAlerts(deviceId);
+      console.log(`[API] Successfully generated ${alerts.length} alerts for device ${deviceId}`);
       res.json(alerts);
     } catch (error) {
+      console.log(`[API] Error generating alerts for device ${deviceId}:`, error);
       logger.error('Error generating predictive alerts:', error);
-      res.status(500).json({ message: 'Failed to generate predictive alerts' });
+      res.status(500).json({ message: `Failed to generate predictive alerts: ${error.message}` });
     }
   }));
 
