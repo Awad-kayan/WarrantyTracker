@@ -234,7 +234,7 @@ export default function CustomerDetails() {
       {/* Device Status Overview */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="cursor-pointer hover:shadow-md transition-shadow">
-          <Link href="/devices?status=under_review">
+          <Link href={`/devices?status=under_review&customer=${customer.id}`}>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -248,7 +248,7 @@ export default function CustomerDetails() {
         </Card>
 
         <Card className="cursor-pointer hover:shadow-md transition-shadow">
-          <Link href="/devices?status=repair_in_progress">
+          <Link href={`/devices?status=repair_in_progress&customer=${customer.id}`}>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -262,7 +262,7 @@ export default function CustomerDetails() {
         </Card>
 
         <Card className="cursor-pointer hover:shadow-md transition-shadow">
-          <Link href="/devices?status=repaired_ready">
+          <Link href={`/devices?status=repaired_ready&customer=${customer.id}`}>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -276,7 +276,7 @@ export default function CustomerDetails() {
         </Card>
 
         <Card className="cursor-pointer hover:shadow-md transition-shadow">
-          <Link href="/devices?status=delivered_to_customer">
+          <Link href={`/devices?status=delivered_to_customer&customer=${customer.id}`}>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>

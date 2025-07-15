@@ -36,26 +36,34 @@ export default function DevicesNew() {
     queryKey: ["/api/devices"],
   });
 
+  const { data: customers = [] } = useQuery({
+    queryKey: ["/api/customers"],
+  });
+
   // Handle confirm delivery
   const handleConfirmDelivery = (device: any) => {
     setSelectedDevice(device);
     setDeliveryConfirmationModalOpen(true);
   };
 
-  // Handle URL parameters for status filtering and delayed filter
+  // Handle URL parameters for status filtering, delayed filter, and customer filtering
   useEffect(() => {
     // Use both wouter location and browser location to handle URL parameters
     const browserLocation = window.location.search;
     const urlParams = new URLSearchParams(browserLocation);
     const statusParam = urlParams.get('status');
     const filterParam = urlParams.get('filter');
+    const customerParam = urlParams.get('customer');
     
     console.log('URL parsing:', { 
       wouterLocation: location, 
       browserSearch: browserLocation,
       statusParam, 
-      filterParam 
+      filterParam,
+      customerParam 
     });
+    
+    let newFilters = { ...filters };
     
     if (statusParam) {
       // Convert from display format back to database format
@@ -71,27 +79,40 @@ export default function DevicesNew() {
       
       const dbStatus = statusMap[statusParam] || statusParam;
       console.log('Setting status filter:', statusParam, '->', dbStatus);
-      setFilters(prev => ({ ...prev, status: dbStatus }));
+      newFilters.status = dbStatus;
+    }
+    
+    // Handle customer filter
+    if (customerParam) {
+      console.log('Setting customer filter:', customerParam);
+      // Find customer name from customer ID
+      const customer = customers.find((c: any) => c.id === parseInt(customerParam));
+      if (customer) {
+        newFilters.customerName = customer.name;
+        console.log('Found customer:', customer.name);
+      }
     }
     
     // Handle delayed filter
     if (filterParam === 'delayed') {
       console.log('Setting delayed filter');
-      setFilters(prev => ({ ...prev, delayed: true }));
+      newFilters.delayed = true;
     }
     
     // Handle replacement issued filter
     if (filterParam === 'replacement-issued') {
       console.log('Setting replacement issued filter');
-      setFilters(prev => ({ ...prev, replacementIssued: true }));
+      newFilters.replacementIssued = true;
     }
     
     // Reset filters if no parameters
-    if (!statusParam && !filterParam) {
+    if (!statusParam && !filterParam && !customerParam) {
       console.log('No query parameters, resetting filters');
-      setFilters(prev => ({ ...prev, status: "", delayed: false, replacementIssued: false }));
+      newFilters = { ...filters, status: "", delayed: false, replacementIssued: false, customerName: "" };
     }
-  }, [location]);
+    
+    setFilters(newFilters);
+  }, [location, customers]);
   
   // Also listen for popstate events to handle URL changes
   useEffect(() => {
@@ -100,8 +121,11 @@ export default function DevicesNew() {
       const urlParams = new URLSearchParams(browserLocation);
       const statusParam = urlParams.get('status');
       const filterParam = urlParams.get('filter');
+      const customerParam = urlParams.get('customer');
       
-      console.log('PopState event:', { browserLocation, statusParam, filterParam });
+      console.log('PopState event:', { browserLocation, statusParam, filterParam, customerParam });
+      
+      let newFilters = { ...filters };
       
       if (statusParam) {
         const statusMap: { [key: string]: string } = {
@@ -115,17 +139,32 @@ export default function DevicesNew() {
         };
         
         const dbStatus = statusMap[statusParam] || statusParam;
-        setFilters(prev => ({ ...prev, status: dbStatus }));
-      } else if (filterParam === 'delayed') {
-        setFilters(prev => ({ ...prev, delayed: true }));
-      } else {
-        setFilters(prev => ({ ...prev, status: "", delayed: false }));
+        newFilters.status = dbStatus;
       }
+      
+      if (customerParam) {
+        const customer = customers.find((c: any) => c.id === parseInt(customerParam));
+        if (customer) {
+          newFilters.customerName = customer.name;
+        }
+      }
+      
+      if (filterParam === 'delayed') {
+        newFilters.delayed = true;
+      } else if (filterParam === 'replacement-issued') {
+        newFilters.replacementIssued = true;
+      }
+      
+      if (!statusParam && !filterParam && !customerParam) {
+        newFilters = { ...filters, status: "", delayed: false, replacementIssued: false, customerName: "" };
+      }
+      
+      setFilters(newFilters);
     };
     
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  }, [customers]);
 
   const handleFiltersChange = (newFilters: DeviceFilters) => {
     setFilters(newFilters);
