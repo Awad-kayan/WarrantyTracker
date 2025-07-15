@@ -243,7 +243,7 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
                     <FileText className="w-4 h-4 text-gray-400 mr-2" />
                     <span className="text-sm text-gray-600">Status changes</span>
                   </div>
-                  <span className="text-sm font-medium">{statusLogs.length}</span>
+                  <span className="text-sm font-medium">{device.statusHistory?.length || 0}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center">
@@ -294,18 +294,18 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
               <CardDescription>Complete timeline of status changes for this device</CardDescription>
             </CardHeader>
             <CardContent>
-              {logsLoading ? (
+              {isLoading ? (
                 <div className="text-center py-4">
                   <div className="text-gray-500">Loading status history...</div>
                 </div>
-              ) : !Array.isArray(statusLogs) || statusLogs.length === 0 ? (
+              ) : !Array.isArray(device.statusHistory) || device.statusHistory.length === 0 ? (
                 <div className="text-center py-8">
                   <p className="text-gray-500">No status changes recorded yet.</p>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {Array.isArray(statusLogs) && statusLogs.map((log: any, index: number) => (
-                    <div key={log.id} className="flex items-start space-x-4 p-4 rounded-lg border bg-gray-50">
+                  {Array.isArray(device.statusHistory) && device.statusHistory.slice().reverse().map((historyEntry: any, index: number) => (
+                    <div key={`${historyEntry.changedAt}-${index}`} className="flex items-start space-x-4 p-4 rounded-lg border bg-gray-50">
                       <div className="flex-shrink-0">
                         <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
                           <span className="text-white text-xs font-medium">{index + 1}</span>
@@ -314,36 +314,36 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center space-x-2">
-                            {log.oldStatus && (
+                            {index > 0 && device.statusHistory[index - 1] && (
                               <>
-                                <Badge className={getStatusColor(log.oldStatus)}>
-                                  {formatStatus(log.oldStatus)}
+                                <Badge className={getStatusColor(device.statusHistory[index - 1].status)}>
+                                  {formatStatus(device.statusHistory[index - 1].status)}
                                 </Badge>
                                 <span className="text-gray-400">→</span>
                               </>
                             )}
-                            <Badge className={getStatusColor(log.newStatus)}>
-                              {formatStatus(log.newStatus)}
+                            <Badge className={getStatusColor(historyEntry.status)}>
+                              {formatStatus(historyEntry.status)}
                             </Badge>
                           </div>
                           <span className="text-sm text-gray-500">
-                            {format(new Date(log.createdAt), "MMM d, yyyy 'at' h:mm a")}
+                            {format(new Date(historyEntry.changedAt), "MMM d, yyyy 'at' h:mm a")}
                           </span>
                         </div>
                         <div className="mt-2 flex items-center space-x-4">
                           <div className="flex items-center">
                             <User className="w-4 h-4 text-gray-400 mr-1" />
                             <span className="text-sm text-gray-600">
-                              {log.technician?.firstName} {log.technician?.lastName}
+                              {historyEntry.changedBy}
                             </span>
                           </div>
                           <span className="text-sm text-gray-400">
-                            {formatDistanceToNow(new Date(log.createdAt), { addSuffix: true })}
+                            {formatDistanceToNow(new Date(historyEntry.changedAt), { addSuffix: true })}
                           </span>
                         </div>
-                        {log.notes && (
+                        {historyEntry.notes && (
                           <div className="mt-2 text-sm text-gray-700 bg-white p-2 rounded border">
-                            {log.notes}
+                            {historyEntry.notes}
                           </div>
                         )}
                       </div>

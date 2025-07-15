@@ -78,6 +78,7 @@ export const devices = pgTable("devices", {
   status: deviceStatusEnum("status").default("under_review").notNull(),
   warrantyStatus: warrantyStatusEnum("warranty_status").default("under_warranty").notNull(),
   receivedDate: timestamp("received_date").notNull(),
+  statusHistory: jsonb("status_history").default([]).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => [
@@ -270,3 +271,13 @@ export const updateUserSchema = createUserSchema.partial().extend({
 
 export type CreateUser = z.infer<typeof createUserSchema>;
 export type UpdateUser = z.infer<typeof updateUserSchema>;
+
+// Status History interfaces
+export interface StatusHistoryEntry {
+  status: string;
+  changedAt: string;
+  changedBy: string;
+  notes?: string;
+}
+
+export type StatusHistory = StatusHistoryEntry[];

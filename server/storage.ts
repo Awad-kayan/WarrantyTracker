@@ -316,7 +316,18 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createDevice(device: InsertDevice): Promise<Device> {
-    const [newDevice] = await db.insert(devices).values(device).returning();
+    // Create initial status history entry
+    const initialHistoryEntry = {
+      status: device.status || "under_review",
+      changedAt: new Date().toISOString(),
+      changedBy: "System",
+      notes: "Device registered"
+    };
+
+    const [newDevice] = await db.insert(devices).values({
+      ...device,
+      statusHistory: [initialHistoryEntry]
+    }).returning();
     return newDevice;
   }
 
@@ -342,10 +353,34 @@ export class DatabaseStorage implements IStorage {
       throw new Error("Device not found");
     }
 
-    // Update device status
+    // Get technician info
+    const [technician] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, technicianId));
+
+    const technicianName = technician ? `${technician.firstName} ${technician.lastName}` : technicianId;
+
+    // Create new status history entry
+    const newHistoryEntry = {
+      status: newStatus,
+      changedAt: new Date().toISOString(),
+      changedBy: technicianName,
+      notes: notes || undefined
+    };
+
+    // Get current status history and append new entry
+    const currentHistory = Array.isArray(currentDevice.statusHistory) ? currentDevice.statusHistory : [];
+    const updatedHistory = [...currentHistory, newHistoryEntry];
+
+    // Update device status and status history
     const [updatedDevice] = await db
       .update(devices)
-      .set({ status: newStatus, updatedAt: new Date() })
+      .set({ 
+        status: newStatus, 
+        statusHistory: updatedHistory,
+        updatedAt: new Date() 
+      })
       .where(eq(devices.id, deviceId))
       .returning();
 

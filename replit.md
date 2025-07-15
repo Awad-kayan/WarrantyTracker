@@ -71,6 +71,9 @@ Interface language: English (complete system conversion from Arabic to English c
 - **API Request Parameter Fix**: Corrected apiRequest function calls throughout the application to use proper parameter order
 - **Delayed Devices Business Intelligence**: Added business day calculation for delayed device tracking with 10+ business day threshold
 - **Dashboard Enhancement**: Implemented delayed devices alert card with proper orange warning styling and real-time count display
+- **Status History Tracking (January 2025)**: Implemented comprehensive status history tracking with statusHistory field in devices table
+- **Enhanced Device Details**: Device details page now shows complete status history timeline with user attribution and timestamps
+- **Automated Status Logging**: Status changes automatically append to device statusHistory with technician name, timestamp, and optional notes
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server
