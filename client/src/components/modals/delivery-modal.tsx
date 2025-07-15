@@ -149,13 +149,13 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
 
   const clearSignature = () => {
     signatureRef.current?.clear();
-    form.setValue("customerSignature", "");
+    form.setValue("signature", "");
   };
 
   const saveSignature = () => {
     if (signatureRef.current) {
       const signatureData = signatureRef.current.toDataURL();
-      form.setValue("customerSignature", signatureData);
+      form.setValue("signature", signatureData);
     }
   };
 
@@ -163,12 +163,12 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
     // Get signature data before submitting
     if (signatureRef.current && !signatureRef.current.isEmpty()) {
       const signatureData = signatureRef.current.toDataURL();
-      data.customerSignature = signatureData;
+      data.signature = signatureData;
     }
 
     const deliveryData = {
       ...data,
-      deliveredDate: new Date(data.deliveredDate),
+      deliveredDate: data.deliveredDate ? new Date(data.deliveredDate) : null,
     };
 
     if (delivery) {
@@ -252,7 +252,7 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
             <div>
               <FormField
                 control={form.control}
-                name="customerSignature"
+                name="signature"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Customer Signature</FormLabel>

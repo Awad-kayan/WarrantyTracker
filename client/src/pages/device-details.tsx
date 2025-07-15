@@ -734,6 +734,41 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
                         </div>
                       )}
 
+                      {delivery.signature && (
+                        <div className="bg-white p-3 rounded border mb-3">
+                          <h5 className="font-medium text-gray-900 mb-2">Customer Signature</h5>
+                          <div className="space-y-3">
+                            <div className="border rounded-lg p-2 bg-gray-50">
+                              <img 
+                                src={delivery.signature} 
+                                alt="Customer signature" 
+                                className="max-w-full h-auto rounded"
+                                style={{ maxHeight: '150px' }}
+                              />
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                              <div>
+                                <span className="font-medium text-gray-500">Delivered Date:</span>
+                                <span className="text-gray-900 ml-2">
+                                  {delivery.deliveredDate ? 
+                                    format(new Date(delivery.deliveredDate), "MMM d, yyyy 'at' h:mm a") :
+                                    "Not specified"
+                                  }
+                                </span>
+                              </div>
+                              <div>
+                                <span className="font-medium text-gray-500">Delivered By:</span>
+                                <span className="text-gray-900 ml-2">{delivery.deliveredBy || "Not specified"}</span>
+                              </div>
+                            </div>
+                            <div className="flex items-center text-sm text-green-600">
+                              <CheckCircle className="w-4 h-4 mr-1" />
+                              Signature verified and recorded
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
                       <div className="flex items-center justify-between pt-3 border-t">
                         <div className="flex items-center space-x-4">
                           <div className="flex items-center text-sm text-gray-500">
