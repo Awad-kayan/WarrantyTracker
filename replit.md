@@ -89,6 +89,12 @@ Interface language: English (complete system conversion from Arabic to English c
 - **Visual Alert System**: Color-coded badges and status indicators based on ticket age and alert level
 - **Professional Form Design**: Clean form layout with device selection, priority, subject, message, and notes fields
 - **Database Schema Alignment**: Updated agent tickets table with new fields and proper validation
+- **Alert Level Filtering System (January 2025)**: Added comprehensive alert level filtering for prioritization
+- **Device Details Filter**: Alert level filter in device details page under "Tickets" tab with dropdown selection
+- **General Tickets Filter**: Alert level filter in general tickets list page with search integration
+- **Three-Tier Alert System**: High Alert (Overdue >7 days), Medium Alert (Warning 3-7 days), Low Alert (Normal <3 days)
+- **Visual Priority Indicators**: Color-coded badges (red for high, yellow for medium, green for low) with clear labeling
+- **Seamless Integration**: Filter works alongside existing overdue filtering and search functionality
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server

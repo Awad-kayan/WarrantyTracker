@@ -4,10 +4,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import TicketModal from "@/components/modals/ticket-modal";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Search, Plus, Edit, Trash2, ExternalLink, Calendar, User } from "lucide-react";
+import { Search, Plus, Edit, Trash2, ExternalLink, Calendar, User, Filter } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 // Helper functions for safe data handling
@@ -18,6 +19,7 @@ const safeNumber = (num: any): number => typeof num === 'number' ? num : 0;
 export default function TicketsNew() {
   const [searchTerm, setSearchTerm] = useState("");
   const [showOverdueOnly, setShowOverdueOnly] = useState(false);
+  const [alertLevelFilter, setAlertLevelFilter] = useState<string>("all");
   const [isTicketModalOpen, setIsTicketModalOpen] = useState(false);
   const [editingTicket, setEditingTicket] = useState<any>(null);
   const { toast } = useToast();
@@ -50,6 +52,19 @@ export default function TicketsNew() {
     return getAlertLevel(ticket) === "Overdue";
   };
 
+  const getAlertLevelBadge = (alertLevel: string) => {
+    switch (alertLevel) {
+      case "Overdue":
+        return <Badge variant="destructive" className="bg-red-100 text-red-800">High Alert</Badge>;
+      case "Warning":
+        return <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">Medium Alert</Badge>;
+      case "Normal":
+        return <Badge variant="secondary" className="bg-green-100 text-green-800">Low Alert</Badge>;
+      default:
+        return <Badge variant="secondary">Low Alert</Badge>;
+    }
+  };
+
   const deleteTicketMutation = useMutation({
     mutationFn: async (id: number) => {
       await apiRequest("DELETE", `/api/agent-tickets/${id}`);
@@ -73,6 +88,11 @@ export default function TicketsNew() {
   const filteredTickets = safeArray(tickets).filter((ticket: any) => {
     // Apply overdue filter first
     if (showOverdueOnly && !isTicketOverdue(ticket)) {
+      return false;
+    }
+    
+    // Apply alert level filter
+    if (alertLevelFilter !== "all" && getAlertLevel(ticket) !== alertLevelFilter) {
       return false;
     }
     
@@ -215,14 +235,30 @@ export default function TicketsNew() {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-              <Input
-                placeholder="Search in tickets..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
+            <div className="flex items-center space-x-4">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                <Input
+                  placeholder="Search in tickets..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+              <div className="flex items-center space-x-2">
+                <Filter className="w-4 h-4 text-gray-500" />
+                <Select value={alertLevelFilter} onValueChange={setAlertLevelFilter}>
+                  <SelectTrigger className="w-40">
+                    <SelectValue placeholder="Filter by alert level" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Levels</SelectItem>
+                    <SelectItem value="Overdue">High Alert</SelectItem>
+                    <SelectItem value="Warning">Medium Alert</SelectItem>
+                    <SelectItem value="Normal">Low Alert</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             
             {/* Filter Toggle */}
@@ -305,9 +341,12 @@ export default function TicketsNew() {
                       </div>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <Badge className={getStatusColor(ticket)}>
-                        {getStatusText(ticket)}
-                      </Badge>
+                      <div className="flex flex-col items-end space-y-1">
+                        {getAlertLevelBadge(getAlertLevel(ticket))}
+                        <Badge className={getStatusColor(ticket)}>
+                          {getStatusText(ticket)}
+                        </Badge>
+                      </div>
                       <Button 
                         variant="outline" 
                         size="sm" 

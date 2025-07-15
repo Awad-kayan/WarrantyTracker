@@ -5,11 +5,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusBadge } from "@/components/status-badge";
 import { DeviceStatusDropdown } from "@/components/device-status-dropdown";
 import { DeviceTimeline } from "@/components/device-timeline";
 import DeviceTicketModal from "@/components/modals/device-ticket-modal";
-import { ArrowLeft, Calendar, Clock, User, FileText, Truck, MessageSquare, Package, CheckCircle, AlertCircle, Mail, Phone, Edit, Plus, Ticket, FileImage, Download } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, User, FileText, Truck, MessageSquare, Package, CheckCircle, AlertCircle, Mail, Phone, Edit, Plus, Ticket, FileImage, Download, Filter } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
@@ -24,6 +25,7 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
   const { user } = useAuth();
   const [isTicketModalOpen, setIsTicketModalOpen] = useState(false);
   const [editingTicket, setEditingTicket] = useState<any>(null);
+  const [alertLevelFilter, setAlertLevelFilter] = useState<string>("all");
 
   const { data: device, isLoading: deviceLoading } = useQuery({
     queryKey: ["/api/devices", deviceId],
@@ -113,6 +115,38 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
   const formatStatus = (status: string) => {
     if (!status || typeof status !== 'string') return 'Unknown';
     return status.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
+  };
+
+  // Helper function to calculate alert level based on ticket age
+  const getAlertLevel = (ticket: any) => {
+    const status = ticket.status?.toLowerCase();
+    if (status !== "open") {
+      return "Normal"; // Closed tickets are not urgent
+    }
+    
+    const createdDate = new Date(ticket.createdAt);
+    const daysSince = Math.floor((Date.now() - createdDate.getTime()) / (1000 * 60 * 60 * 24));
+    
+    if (daysSince > 7) {
+      return "Overdue";
+    } else if (daysSince > 3) {
+      return "Warning";
+    } else {
+      return "Normal";
+    }
+  };
+
+  const getAlertLevelBadge = (alertLevel: string) => {
+    switch (alertLevel) {
+      case "Overdue":
+        return <Badge variant="destructive" className="bg-red-100 text-red-800">High Alert</Badge>;
+      case "Warning":
+        return <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">Medium Alert</Badge>;
+      case "Normal":
+        return <Badge variant="secondary" className="bg-green-100 text-green-800">Low Alert</Badge>;
+      default:
+        return <Badge variant="secondary">Low Alert</Badge>;
+    }
   };
 
   return (
@@ -511,8 +545,26 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
         <TabsContent value="agent-tickets" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Agent Tickets</CardTitle>
-              <CardDescription>Communication history with external agents</CardDescription>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>Agent Tickets</CardTitle>
+                  <CardDescription>Communication history with external agents</CardDescription>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Filter className="w-4 h-4 text-gray-500" />
+                  <Select value={alertLevelFilter} onValueChange={setAlertLevelFilter}>
+                    <SelectTrigger className="w-40">
+                      <SelectValue placeholder="Filter by alert level" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Tickets</SelectItem>
+                      <SelectItem value="Overdue">High Alert</SelectItem>
+                      <SelectItem value="Warning">Medium Alert</SelectItem>
+                      <SelectItem value="Normal">Low Alert</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
               {ticketsLoading ? (
@@ -526,7 +578,12 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {Array.isArray(agentTickets) && agentTickets.map((ticket: any) => (
+                  {Array.isArray(agentTickets) && agentTickets
+                    .filter((ticket: any) => {
+                      if (alertLevelFilter === "all") return true;
+                      return getAlertLevel(ticket) === alertLevelFilter;
+                    })
+                    .map((ticket: any) => (
                     <div key={ticket.id} className="border rounded-lg p-4 bg-gray-50">
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex items-center space-x-3">
@@ -541,10 +598,13 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
                           </div>
                         </div>
                         <div className="text-right">
-                          <Badge variant={ticket.priority === 'high' ? 'destructive' : ticket.priority === 'medium' ? 'default' : 'secondary'}>
-                            {ticket.priority} priority
-                          </Badge>
-                          <p className="text-sm text-gray-500 mt-1">
+                          <div className="flex flex-col items-end space-y-1">
+                            {getAlertLevelBadge(getAlertLevel(ticket))}
+                            <Badge variant={ticket.priority === 'high' ? 'destructive' : ticket.priority === 'medium' ? 'default' : 'secondary'}>
+                              {ticket.priority} priority
+                            </Badge>
+                          </div>
+                          <p className="text-sm text-gray-500 mt-2">
                             {format(new Date(ticket.createdAt), "MMM d, yyyy 'at' h:mm a")}
                           </p>
                         </div>
