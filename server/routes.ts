@@ -31,6 +31,8 @@ import { healthCheck, readinessCheck, livenessCheck } from "./middleware/healthC
 import { logger } from "./utils/logger";
 import { handleError, asyncHandler } from "./utils/errorHandler";
 import { notificationEngine } from "./notifications/notificationEngine";
+import { PredictiveMaintenanceEngine } from "./ai/predictiveMaintenanceEngine";
+import { WorkflowAutomationEngine } from "./ai/workflowAutomationEngine";
 
 function isAuthenticated(req: any, res: any, next: any) {
   // Check if user is authenticated via session
@@ -2565,6 +2567,264 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: 'Failed to get available space' });
     }
   });
+
+  // Initialize AI services
+  const predictiveEngine = PredictiveMaintenanceEngine.getInstance();
+  const workflowEngine = WorkflowAutomationEngine.getInstance();
+
+  // AI-Powered Predictive Maintenance Engine API endpoints
+  app.get('/api/ai/predictive/device-health/:deviceId', isAuthenticated, asyncHandler(async (req, res) => {
+    const deviceId = parseInt(req.params.deviceId);
+    if (isNaN(deviceId)) {
+      return res.status(400).json({ message: 'Invalid device ID' });
+    }
+
+    try {
+      const healthAnalysis = await predictiveEngine.analyzeDeviceHealth(deviceId);
+      res.json(healthAnalysis);
+    } catch (error) {
+      logger.error('Error analyzing device health:', error);
+      res.status(500).json({ message: 'Failed to analyze device health' });
+    }
+  }));
+
+  app.get('/api/ai/predictive/alerts/:deviceId', isAuthenticated, asyncHandler(async (req, res) => {
+    const deviceId = parseInt(req.params.deviceId);
+    if (isNaN(deviceId)) {
+      return res.status(400).json({ message: 'Invalid device ID' });
+    }
+
+    try {
+      const alerts = await predictiveEngine.getActiveAlerts(deviceId);
+      res.json(alerts);
+    } catch (error) {
+      logger.error('Error getting device alerts:', error);
+      res.status(500).json({ message: 'Failed to get device alerts' });
+    }
+  }));
+
+  app.post('/api/ai/predictive/generate-alerts/:deviceId', isAuthenticated, asyncHandler(async (req, res) => {
+    const deviceId = parseInt(req.params.deviceId);
+    if (isNaN(deviceId)) {
+      return res.status(400).json({ message: 'Invalid device ID' });
+    }
+
+    try {
+      const alerts = await predictiveEngine.generatePredictiveAlerts(deviceId);
+      res.json(alerts);
+    } catch (error) {
+      logger.error('Error generating predictive alerts:', error);
+      res.status(500).json({ message: 'Failed to generate predictive alerts' });
+    }
+  }));
+
+  app.post('/api/ai/predictive/acknowledge-alert/:alertId', isAuthenticated, asyncHandler(async (req, res) => {
+    const alertId = parseInt(req.params.alertId);
+    if (isNaN(alertId)) {
+      return res.status(400).json({ message: 'Invalid alert ID' });
+    }
+
+    try {
+      await predictiveEngine.acknowledgeAlert(alertId, req.user.id);
+      res.json({ message: 'Alert acknowledged successfully' });
+    } catch (error) {
+      logger.error('Error acknowledging alert:', error);
+      res.status(500).json({ message: 'Failed to acknowledge alert' });
+    }
+  }));
+
+  app.post('/api/ai/predictive/resolve-alert/:alertId', isAuthenticated, asyncHandler(async (req, res) => {
+    const alertId = parseInt(req.params.alertId);
+    if (isNaN(alertId)) {
+      return res.status(400).json({ message: 'Invalid alert ID' });
+    }
+
+    try {
+      await predictiveEngine.resolveAlert(alertId);
+      res.json({ message: 'Alert resolved successfully' });
+    } catch (error) {
+      logger.error('Error resolving alert:', error);
+      res.status(500).json({ message: 'Failed to resolve alert' });
+    }
+  }));
+
+  app.post('/api/ai/predictive/device-analytics/:deviceId', isAuthenticated, asyncHandler(async (req, res) => {
+    const deviceId = parseInt(req.params.deviceId);
+    if (isNaN(deviceId)) {
+      return res.status(400).json({ message: 'Invalid device ID' });
+    }
+
+    try {
+      await predictiveEngine.updateDeviceAnalytics(deviceId, req.body);
+      res.json({ message: 'Device analytics updated successfully' });
+    } catch (error) {
+      logger.error('Error updating device analytics:', error);
+      res.status(500).json({ message: 'Failed to update device analytics' });
+    }
+  }));
+
+  app.post('/api/ai/predictive/bulk-health-analysis', isAuthenticated, asyncHandler(async (req, res) => {
+    const { deviceIds } = req.body;
+    if (!Array.isArray(deviceIds)) {
+      return res.status(400).json({ message: 'deviceIds must be an array' });
+    }
+
+    try {
+      const healthScores = await predictiveEngine.getDeviceHealthScores(deviceIds);
+      const results = Object.fromEntries(healthScores);
+      res.json(results);
+    } catch (error) {
+      logger.error('Error getting bulk health analysis:', error);
+      res.status(500).json({ message: 'Failed to get bulk health analysis' });
+    }
+  }));
+
+  // Advanced Workflow Automation Engine API endpoints
+  app.get('/api/ai/workflow/rules', isAuthenticated, asyncHandler(async (req, res) => {
+    try {
+      const rules = await workflowEngine.getWorkflowRules();
+      res.json(rules);
+    } catch (error) {
+      logger.error('Error getting workflow rules:', error);
+      res.status(500).json({ message: 'Failed to get workflow rules' });
+    }
+  }));
+
+  app.post('/api/ai/workflow/rules', isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    try {
+      const rule = await workflowEngine.createWorkflowRule({
+        ...req.body,
+        createdBy: req.user.id
+      });
+      res.json(rule);
+    } catch (error) {
+      logger.error('Error creating workflow rule:', error);
+      res.status(500).json({ message: 'Failed to create workflow rule' });
+    }
+  }));
+
+  app.post('/api/ai/workflow/rules/:ruleId/toggle', isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const ruleId = parseInt(req.params.ruleId);
+    if (isNaN(ruleId)) {
+      return res.status(400).json({ message: 'Invalid rule ID' });
+    }
+
+    const { isActive } = req.body;
+    if (typeof isActive !== 'boolean') {
+      return res.status(400).json({ message: 'isActive must be a boolean' });
+    }
+
+    try {
+      await workflowEngine.toggleWorkflowRule(ruleId, isActive);
+      res.json({ message: `Workflow rule ${isActive ? 'activated' : 'deactivated'} successfully` });
+    } catch (error) {
+      logger.error('Error toggling workflow rule:', error);
+      res.status(500).json({ message: 'Failed to toggle workflow rule' });
+    }
+  }));
+
+  app.post('/api/ai/workflow/rules/:ruleId/trigger', isAuthenticated, asyncHandler(async (req, res) => {
+    const ruleId = parseInt(req.params.ruleId);
+    if (isNaN(ruleId)) {
+      return res.status(400).json({ message: 'Invalid rule ID' });
+    }
+
+    const { deviceId } = req.body;
+    if (!deviceId) {
+      return res.status(400).json({ message: 'Device ID is required' });
+    }
+
+    try {
+      const execution = await workflowEngine.triggerWorkflowManually(ruleId, deviceId, req.user.id);
+      res.json(execution);
+    } catch (error) {
+      logger.error('Error triggering workflow manually:', error);
+      res.status(500).json({ message: 'Failed to trigger workflow manually' });
+    }
+  }));
+
+  app.get('/api/ai/workflow/executions/:deviceId', isAuthenticated, asyncHandler(async (req, res) => {
+    const deviceId = parseInt(req.params.deviceId);
+    if (isNaN(deviceId)) {
+      return res.status(400).json({ message: 'Invalid device ID' });
+    }
+
+    try {
+      const executions = await workflowEngine.getDeviceWorkflowExecutions(deviceId);
+      res.json(executions);
+    } catch (error) {
+      logger.error('Error getting device workflow executions:', error);
+      res.status(500).json({ message: 'Failed to get device workflow executions' });
+    }
+  }));
+
+  app.post('/api/ai/workflow/create-defaults', isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    try {
+      await workflowEngine.createDefaultWorkflowRules(req.user.id);
+      res.json({ message: 'Default workflow rules created successfully' });
+    } catch (error) {
+      logger.error('Error creating default workflow rules:', error);
+      res.status(500).json({ message: 'Failed to create default workflow rules' });
+    }
+  }));
+
+  // AI Dashboard endpoints for combined insights
+  app.get('/api/ai/dashboard/overview', isAuthenticated, asyncHandler(async (req, res) => {
+    try {
+      // Get all devices for analysis
+      const devices = await storage.getDevices();
+      const deviceIds = devices.map(d => d.id);
+      
+      // Get health scores for all devices
+      const healthScores = await predictiveEngine.getDeviceHealthScores(deviceIds);
+      
+      // Calculate risk distribution
+      const riskDistribution = {
+        low: 0,
+        medium: 0,
+        high: 0,
+        critical: 0
+      };
+      
+      let totalHealthScore = 0;
+      let deviceCount = 0;
+      
+      for (const [deviceId, analysis] of healthScores) {
+        riskDistribution[analysis.riskLevel]++;
+        totalHealthScore += analysis.healthScore;
+        deviceCount++;
+      }
+      
+      const averageHealthScore = deviceCount > 0 ? Math.round(totalHealthScore / deviceCount) : 0;
+      
+      // Get workflow rules statistics
+      const workflowRules = await workflowEngine.getWorkflowRules();
+      const activeRules = workflowRules.filter(r => r.isActive).length;
+      const totalExecutions = workflowRules.reduce((sum, rule) => sum + rule.executionCount, 0);
+      
+      const overview = {
+        devices: {
+          total: deviceCount,
+          averageHealthScore,
+          riskDistribution
+        },
+        workflows: {
+          totalRules: workflowRules.length,
+          activeRules,
+          totalExecutions
+        },
+        insights: {
+          highRiskDevices: riskDistribution.high + riskDistribution.critical,
+          automationRate: deviceCount > 0 ? Math.round((totalExecutions / deviceCount) * 100) : 0
+        }
+      };
+      
+      res.json(overview);
+    } catch (error) {
+      logger.error('Error getting AI dashboard overview:', error);
+      res.status(500).json({ message: 'Failed to get AI dashboard overview' });
+    }
+  }));
 
   const httpServer = createServer(app);
   return httpServer;

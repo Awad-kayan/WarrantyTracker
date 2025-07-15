@@ -22,7 +22,8 @@ import {
   TrendingUp,
   Database,
   FileText,
-  Globe
+  Globe,
+  Brain
 } from "lucide-react";
 import { NotificationBadge } from "@/components/notifications-panel";
 // Logo will be served from public folder
@@ -39,6 +40,7 @@ const getNavigationItems = (userRole: string) => {
     { path: "/tickets", label: "Agent Tickets", icon: Ticket },
     { path: "/deliveries", label: "Deliveries", icon: Truck },
     { path: "/notifications", label: "Notifications", icon: Bell, hasBadge: true },
+    { path: "/ai-management", label: "AI Management", icon: Brain },
     { path: "/reports", label: "Reports", icon: BarChart3 },
     { path: "/settings", label: "Settings", icon: Settings },
   ];
