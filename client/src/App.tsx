@@ -22,6 +22,7 @@ import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
 import SettingsNew from "@/pages/settings-new";
 import Users from "@/pages/users";
+import Vendors from "@/pages/vendors";
 import Login from "@/pages/login";
 import NotFound from "@/pages/not-found";
 
@@ -66,6 +67,7 @@ function Router() {
         <Route path="/reports" component={Reports} />
         <Route path="/settings" component={SettingsNew} />
         <Route path="/users" component={Users} />
+        <Route path="/vendors" component={Vendors} />
         <Route component={NotFound} />
       </Switch>
     </MainLayout>

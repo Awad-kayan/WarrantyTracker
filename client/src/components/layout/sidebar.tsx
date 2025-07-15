@@ -14,7 +14,8 @@ import {
   BarChart3, 
   Settings,
   Network,
-  LogOut
+  LogOut,
+  Building2
 } from "lucide-react";
 // Logo will be served from public folder
 
@@ -22,6 +23,7 @@ const navigationItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
   { path: "/devices", label: "Devices", icon: Laptop },
   { path: "/customers", label: "Customers", icon: Users },
+  { path: "/vendors", label: "Vendors", icon: Building2 },
   { path: "/tickets", label: "Agent Tickets", icon: Ticket },
   { path: "/deliveries", label: "Deliveries", icon: Truck },
   { path: "/reports", label: "Reports", icon: BarChart3 },

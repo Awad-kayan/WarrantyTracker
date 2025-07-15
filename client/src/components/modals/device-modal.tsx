@@ -77,7 +77,7 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
     queryKey: ["/api/customers"],
   });
 
-  const { data: vendors = [] } = useQuery({
+  const { data: vendors = [], isLoading: vendorsLoading, error: vendorsError } = useQuery({
     queryKey: ["/api/vendors"],
   });
 
@@ -295,11 +295,19 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
                         </FormControl>
                         <SelectContent>
                           <SelectItem value="">No vendor</SelectItem>
-                          {vendors.map((vendor: any) => (
-                            <SelectItem key={vendor.id} value={vendor.id.toString()}>
-                              {vendor.name}
-                            </SelectItem>
-                          ))}
+                          {vendorsLoading ? (
+                            <SelectItem value="" disabled>Loading vendors...</SelectItem>
+                          ) : vendorsError ? (
+                            <SelectItem value="" disabled>Error loading vendors</SelectItem>
+                          ) : vendors.length === 0 ? (
+                            <SelectItem value="" disabled>No vendors available</SelectItem>
+                          ) : (
+                            vendors.map((vendor: any) => (
+                              <SelectItem key={vendor.id} value={vendor.id.toString()}>
+                                {vendor.name}
+                              </SelectItem>
+                            ))
+                          )}
                         </SelectContent>
                       </Select>
                       <FormMessage />
