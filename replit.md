@@ -107,6 +107,12 @@ Interface language: English (complete system conversion from Arabic to English c
 - **Database Schema Enhancement**: Proper vendor-device relationships with foreign key constraints
 - **API Parameter Validation**: Enhanced route validation to prevent NaN parsing errors in device endpoints
 - **Professional Vendor UI**: Modern vendor cards with contact information, website links, and status indicators
+- **Internal Notifications System (January 2025)**: Comprehensive notification system for proactive bottleneck detection
+- **Notification Engine**: Backend analytics detecting delayed devices (10+ business days), overdue tickets (7+ days), and technician overload (5+ devices)
+- **Priority-Based Alerts**: Three-tier priority system (high/medium/low) with automatic sorting and real-time updates
+- **Dashboard Integration**: Notification panel in dashboard sidebar with live badge counts and quick access
+- **Clickable Categories**: Notification categories link to filtered device and ticket lists for immediate action
+- **Dedicated Notifications Page**: Complete notifications dashboard with stats, breakdowns, and system health indicators
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server

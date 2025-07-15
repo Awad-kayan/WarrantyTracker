@@ -1,14 +1,17 @@
 import { NotificationsPanel } from "@/components/notifications-panel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { 
   AlertTriangle, 
   Clock, 
   Package, 
   User, 
   TrendingUp,
-  Bell
+  Bell,
+  ExternalLink
 } from "lucide-react";
 
 interface NotificationStats {
@@ -80,30 +83,42 @@ export default function NotificationsPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Delayed Devices</CardTitle>
-            <Package className="h-4 w-4 text-orange-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-orange-600">{stats.delayedDevices}</div>
-            <p className="text-xs text-muted-foreground">
-              Over 10 business days stale
-            </p>
-          </CardContent>
+        <Card className="cursor-pointer hover:bg-orange-50 transition-colors">
+          <Link href="/devices?filter=delayed">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Delayed Devices</CardTitle>
+              <Package className="h-4 w-4 text-orange-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-orange-600">{stats.delayedDevices}</div>
+              <p className="text-xs text-muted-foreground">
+                Over 10 business days stale
+              </p>
+              <div className="flex items-center mt-2 text-xs text-orange-600">
+                <ExternalLink className="h-3 w-3 mr-1" />
+                Click to view filtered list
+              </div>
+            </CardContent>
+          </Link>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Overdue Tickets</CardTitle>
-            <Clock className="h-4 w-4 text-yellow-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{stats.overdueTickets}</div>
-            <p className="text-xs text-muted-foreground">
-              Over 7 days without response
-            </p>
-          </CardContent>
+        <Card className="cursor-pointer hover:bg-yellow-50 transition-colors">
+          <Link href="/tickets?filter=overdue">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Overdue Tickets</CardTitle>
+              <Clock className="h-4 w-4 text-yellow-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-yellow-600">{stats.overdueTickets}</div>
+              <p className="text-xs text-muted-foreground">
+                Over 7 days without response
+              </p>
+              <div className="flex items-center mt-2 text-xs text-yellow-600">
+                <ExternalLink className="h-3 w-3 mr-1" />
+                Click to view filtered list
+              </div>
+            </CardContent>
+          </Link>
         </Card>
       </div>
 

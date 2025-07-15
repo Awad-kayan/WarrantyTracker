@@ -1297,7 +1297,7 @@ export class DatabaseStorage implements IStorage {
             priority: businessDaysStale > 20 ? 'high' : businessDaysStale > 15 ? 'medium' : 'low',
             deviceId: device.id,
             createdAt: now,
-            actionUrl: `/device-details/${device.id}`,
+            actionUrl: `/devices/${device.id}`,
           });
         }
       }
@@ -1334,7 +1334,7 @@ export class DatabaseStorage implements IStorage {
           deviceId: ticket.deviceId,
           ticketId: ticket.id,
           createdAt: now,
-          actionUrl: `/device-details/${ticket.deviceId}`,
+          actionUrl: `/devices/${ticket.deviceId}`,
         });
       }
 

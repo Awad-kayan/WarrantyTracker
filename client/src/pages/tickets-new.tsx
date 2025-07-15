@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +18,7 @@ const safeString = (str: any): string => typeof str === 'string' ? str : '';
 const safeNumber = (num: any): number => typeof num === 'number' ? num : 0;
 
 export default function TicketsNew() {
+  const [location] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
   const [showOverdueOnly, setShowOverdueOnly] = useState(false);
   const [alertLevelFilter, setAlertLevelFilter] = useState<string>("all");
@@ -24,6 +26,20 @@ export default function TicketsNew() {
   const [editingTicket, setEditingTicket] = useState<any>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Handle URL parameters for filtering
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const filterParam = urlParams.get('filter');
+    
+    if (filterParam === 'overdue') {
+      setShowOverdueOnly(true);
+      setAlertLevelFilter("Overdue");
+    } else {
+      setShowOverdueOnly(false);
+      setAlertLevelFilter("all");
+    }
+  }, [location]);
 
   const { data: tickets = [], isLoading, error } = useQuery({
     queryKey: ["/api/agent-tickets"],

@@ -13,7 +13,7 @@ import {
   BellRing,
   CheckCircle
 } from "lucide-react";
-import { Link } from "wouter";
+import { useLocation } from "wouter";
 
 interface Notification {
   id: string;
@@ -41,6 +41,7 @@ export function NotificationsPanel({
   showTitle = true,
   compact = false
 }: NotificationsPanelProps) {
+  const [, setLocation] = useLocation();
   const { data: notifications = [], isLoading, error } = useQuery<Notification[]>({
     queryKey: ["/api/notifications"],
     refetchInterval: 5 * 60 * 1000, // Refresh every 5 minutes
@@ -210,16 +211,15 @@ export function NotificationsPanel({
                             {notification.priority.toUpperCase()} PRIORITY
                           </Badge>
                           {notification.actionUrl && (
-                            <Link href={notification.actionUrl}>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="text-xs h-7"
-                              >
-                                <ExternalLink className="h-3 w-3 mr-1" />
-                                View Details
-                              </Button>
-                            </Link>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-xs h-7"
+                              onClick={() => setLocation(notification.actionUrl!)}
+                            >
+                              <ExternalLink className="h-3 w-3 mr-1" />
+                              View Details
+                            </Button>
                           )}
                         </div>
                       </div>
