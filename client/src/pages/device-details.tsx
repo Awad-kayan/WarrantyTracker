@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,7 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusBadge } from "@/components/status-badge";
 import { DeviceStatusDropdown } from "@/components/device-status-dropdown";
 import { DeviceTimeline } from "@/components/device-timeline";
-import { ArrowLeft, Calendar, Clock, User, FileText, Truck, MessageSquare, Package, CheckCircle, AlertCircle, Mail, Phone, Edit } from "lucide-react";
+import DeviceTicketModal from "@/components/modals/device-ticket-modal";
+import { ArrowLeft, Calendar, Clock, User, FileText, Truck, MessageSquare, Package, CheckCircle, AlertCircle, Mail, Phone, Edit, Plus, Ticket } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
@@ -20,6 +22,8 @@ interface DeviceDetailsProps {
 export default function DeviceDetails({ params }: DeviceDetailsProps) {
   const deviceId = parseInt(params.id);
   const { user } = useAuth();
+  const [isTicketModalOpen, setIsTicketModalOpen] = useState(false);
+  const [editingTicket, setEditingTicket] = useState<any>(null);
 
   const { data: device, isLoading: deviceLoading } = useQuery({
     queryKey: ["/api/devices", deviceId],
@@ -50,6 +54,14 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
     queryKey: ["/api/deliveries", { deviceId }],
     queryFn: async () => {
       const response = await apiRequest("GET", `/api/deliveries?deviceId=${deviceId}`);
+      return response;
+    },
+  });
+
+  const { data: tickets = [], isLoading: ticketsLoading } = useQuery({
+    queryKey: ["/api/tickets", { deviceId }],
+    queryFn: async () => {
+      const response = await apiRequest("GET", `/api/tickets?deviceId=${deviceId}`);
       return response;
     },
   });
@@ -280,9 +292,10 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
 
       {/* Tabs for detailed information */}
       <Tabs defaultValue="status-history" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="status-history">Status History</TabsTrigger>
-          <TabsTrigger value="tickets">Agent Tickets ({agentTickets.length})</TabsTrigger>
+          <TabsTrigger value="tickets">Tickets ({tickets.length})</TabsTrigger>
+          <TabsTrigger value="agent-tickets">Agent Tickets ({agentTickets.length})</TabsTrigger>
           <TabsTrigger value="deliveries">Deliveries ({deliveries.length})</TabsTrigger>
           <TabsTrigger value="notes">Internal Notes</TabsTrigger>
         </TabsList>
@@ -356,6 +369,91 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
         </TabsContent>
 
         <TabsContent value="tickets" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>Device Tickets</CardTitle>
+                  <CardDescription>Internal tickets for this device</CardDescription>
+                </div>
+                <Button
+                  onClick={() => setIsTicketModalOpen(true)}
+                  size="sm"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  New Ticket
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {ticketsLoading ? (
+                <div className="text-center py-4">
+                  <div className="text-gray-500">Loading tickets...</div>
+                </div>
+              ) : tickets.length === 0 ? (
+                <div className="text-center py-8">
+                  <Ticket className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-500 mb-2">No tickets found</p>
+                  <p className="text-gray-400 text-sm">Create a new ticket to get started</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {tickets.map((ticket: any) => (
+                    <div key={ticket.id} className="flex items-center justify-between p-4 border rounded-lg">
+                      <div className="flex items-center space-x-4">
+                        <div className="flex-shrink-0">
+                          <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                            <Ticket className="w-5 h-5 text-blue-600" />
+                          </div>
+                        </div>
+                        <div>
+                          <div className="font-medium">#{ticket.ticketNumber}</div>
+                          <div className="text-sm text-gray-600 line-clamp-2">
+                            {ticket.notes}
+                          </div>
+                          <div className="text-xs text-gray-500 flex items-center mt-1">
+                            <User className="w-3 h-3 mr-1" />
+                            {ticket.createdBy?.firstName} {ticket.createdBy?.lastName}
+                            <span className="mx-2">•</span>
+                            <Calendar className="w-3 h-3 mr-1" />
+                            {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Badge 
+                          variant={ticket.status === 'open' ? 'default' : 
+                                 ticket.status === 'in_progress' ? 'secondary' : 
+                                 ticket.status === 'resolved' ? 'outline' : 'destructive'}
+                        >
+                          {ticket.status.replace('_', ' ')}
+                        </Badge>
+                        {ticket.attachmentUrl && (
+                          <Badge variant="outline" className="text-xs">
+                            {ticket.attachmentType === 'image' ? 'IMG' : 'PDF'}
+                          </Badge>
+                        )}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setEditingTicket(ticket);
+                            setIsTicketModalOpen(true);
+                          }}
+                        >
+                          <Edit className="w-4 h-4 mr-1" />
+                          Edit
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="agent-tickets" className="space-y-4">
           <Card>
             <CardHeader>
               <CardTitle>Agent Tickets</CardTitle>
@@ -599,6 +697,19 @@ export default function DeviceDetails({ params }: DeviceDetailsProps) {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Device Ticket Modal */}
+      <DeviceTicketModal
+        open={isTicketModalOpen}
+        onOpenChange={(open) => {
+          setIsTicketModalOpen(open);
+          if (!open) {
+            setEditingTicket(null);
+          }
+        }}
+        deviceId={deviceId}
+        ticket={editingTicket}
+      />
     </div>
   );
 }

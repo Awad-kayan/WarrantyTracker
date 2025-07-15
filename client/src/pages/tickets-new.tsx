@@ -17,6 +17,7 @@ const safeNumber = (num: any): number => typeof num === 'number' ? num : 0;
 
 export default function TicketsNew() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [showOverdueOnly, setShowOverdueOnly] = useState(false);
   const [isTicketModalOpen, setIsTicketModalOpen] = useState(false);
   const [editingTicket, setEditingTicket] = useState<any>(null);
   const { toast } = useToast();
@@ -47,6 +48,12 @@ export default function TicketsNew() {
   });
 
   const filteredTickets = safeArray(tickets).filter((ticket: any) => {
+    // Apply overdue filter first
+    if (showOverdueOnly && !isTicketOverdue(ticket)) {
+      return false;
+    }
+    
+    // Apply search filter
     if (!searchTerm) return true;
     
     const searchLower = searchTerm.toLowerCase();
@@ -58,6 +65,9 @@ export default function TicketsNew() {
            deviceModel.toLowerCase().includes(searchLower) ||
            customerName.toLowerCase().includes(searchLower);
   });
+
+  // Calculate overdue tickets count
+  const overdueTicketsCount = safeArray(tickets).filter(isTicketOverdue).length;
 
   const handleEditTicket = (ticket: any) => {
     setEditingTicket(ticket);
@@ -105,6 +115,19 @@ export default function TicketsNew() {
     } else {
       return "Sent";
     }
+  };
+
+  const isTicketOverdue = (ticket: any) => {
+    if (ticket.responseDate) {
+      return false; // Already responded
+    }
+    const status = safeString(ticket.status).toLowerCase();
+    if (status !== "open") {
+      return false; // Only open tickets can be overdue
+    }
+    const sentDate = new Date(ticket.sentDate);
+    const daysSince = Math.floor((Date.now() - sentDate.getTime()) / (1000 * 60 * 60 * 24));
+    return daysSince > 7;
   };
 
   if (error) {

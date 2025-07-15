@@ -125,6 +125,20 @@ export const deliveries = pgTable("deliveries", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Tickets
+export const tickets = pgTable("tickets", {
+  id: serial("id").primaryKey(),
+  ticketNumber: varchar("ticket_number", { length: 50 }).unique().notNull(),
+  deviceId: integer("device_id").references(() => devices.id).notNull(),
+  createdById: varchar("created_by_id").references(() => users.id).notNull(),
+  status: varchar("status", { length: 50 }).default("open").notNull(),
+  notes: text("notes"),
+  attachmentUrl: text("attachment_url"), // URL to uploaded attachment
+  attachmentType: varchar("attachment_type", { length: 20 }), // 'pdf' or 'image'
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const customersRelations = relations(customers, ({ many }) => ({
   devices: many(devices),
@@ -138,6 +152,7 @@ export const devicesRelations = relations(devices, ({ one, many }) => ({
   statusLogs: many(statusLogs),
   agentTickets: many(agentTickets),
   deliveries: many(deliveries),
+  tickets: many(tickets),
 }));
 
 export const statusLogsRelations = relations(statusLogs, ({ one }) => ({
@@ -169,6 +184,17 @@ export const deliveriesRelations = relations(deliveries, ({ one }) => ({
   }),
   createdBy: one(users, {
     fields: [deliveries.createdById],
+    references: [users.id],
+  }),
+}));
+
+export const ticketsRelations = relations(tickets, ({ one }) => ({
+  device: one(devices, {
+    fields: [tickets.deviceId],
+    references: [devices.id],
+  }),
+  createdBy: one(users, {
+    fields: [tickets.createdById],
     references: [users.id],
   }),
 }));
@@ -211,6 +237,16 @@ export const insertDeliverySchema = createInsertSchema(deliveries).omit({
   deliveredDate: z.coerce.date().optional(),
 });
 
+export const insertTicketSchema = createInsertSchema(tickets).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  deviceId: z.number().min(1, "Device is required"),
+  notes: z.string().min(1, "Notes are required"),
+  status: z.enum(["open", "in_progress", "resolved", "closed"]).default("open"),
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -230,12 +266,16 @@ export type AgentTicket = typeof agentTickets.$inferSelect;
 export type InsertDelivery = z.infer<typeof insertDeliverySchema>;
 export type Delivery = typeof deliveries.$inferSelect;
 
+export type InsertTicket = z.infer<typeof insertTicketSchema>;
+export type Ticket = typeof tickets.$inferSelect;
+
 // Device with relations
 export type DeviceWithRelations = Device & {
   customer: Customer;
   statusLogs: (StatusLog & { technician: User })[];
   agentTickets: (AgentTicket & { createdBy: User })[];
   deliveries: (Delivery & { createdBy: User })[];
+  tickets: (Ticket & { createdBy: User })[];
 };
 
 // Status update schema

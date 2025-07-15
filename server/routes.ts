@@ -590,6 +590,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Ticket routes
+  app.get("/api/tickets", isAuthenticated, async (req, res) => {
+    try {
+      const deviceId = req.query.deviceId ? parseInt(req.query.deviceId as string) : undefined;
+      const tickets = await storage.getTickets(deviceId);
+      res.json(tickets);
+    } catch (error) {
+      console.error("Error fetching tickets:", error);
+      res.status(500).json({ message: "Failed to fetch tickets" });
+    }
+  });
+
+  app.get("/api/tickets/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const ticket = await storage.getTicket(id);
+      if (!ticket) {
+        return res.status(404).json({ message: "Ticket not found" });
+      }
+      res.json(ticket);
+    } catch (error) {
+      console.error("Error fetching ticket:", error);
+      res.status(500).json({ message: "Failed to fetch ticket" });
+    }
+  });
+
+  app.post("/api/tickets", isAuthenticated, async (req, res) => {
+    try {
+      const ticketData = {
+        ...req.body,
+        createdById: req.user.id,
+      };
+      const newTicket = await storage.createTicket(ticketData);
+      res.status(201).json(newTicket);
+    } catch (error) {
+      console.error("Error creating ticket:", error);
+      res.status(500).json({ message: "Failed to create ticket" });
+    }
+  });
+
+  app.put("/api/tickets/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const updatedTicket = await storage.updateTicket(id, req.body);
+      res.json(updatedTicket);
+    } catch (error) {
+      console.error("Error updating ticket:", error);
+      res.status(500).json({ message: "Failed to update ticket" });
+    }
+  });
+
+  app.delete("/api/tickets/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteTicket(id);
+      if (success) {
+        res.json({ message: "Ticket deleted successfully" });
+      } else {
+        res.status(404).json({ message: "Ticket not found" });
+      }
+    } catch (error) {
+      console.error("Error deleting ticket:", error);
+      res.status(500).json({ message: "Failed to delete ticket" });
+    }
+  });
+
   app.get("/api/deliveries/:id", isAuthenticated, async (req, res) => {
     try {
       const id = parseInt(req.params.id);

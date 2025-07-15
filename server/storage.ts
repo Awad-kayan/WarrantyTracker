@@ -5,6 +5,7 @@ import {
   statusLogs,
   agentTickets,
   deliveries,
+  tickets,
   type User,
   type UpsertUser,
   type Customer,
@@ -18,6 +19,8 @@ import {
   type InsertAgentTicket,
   type Delivery,
   type InsertDelivery,
+  type Ticket,
+  type InsertTicket,
   type UpdateDeviceStatus,
 } from "@shared/schema";
 import { db } from "./db";
@@ -67,6 +70,13 @@ export interface IStorage {
   createDelivery(delivery: InsertDelivery): Promise<Delivery>;
   updateDelivery(id: number, delivery: Partial<InsertDelivery>): Promise<Delivery>;
   deleteDelivery(id: number): Promise<boolean>;
+
+  // Ticket operations
+  getTickets(deviceId?: number): Promise<(Ticket & { createdBy: User; device: Device & { customer: Customer } })[]>;
+  getTicket(id: number): Promise<Ticket | undefined>;
+  createTicket(ticket: InsertTicket): Promise<Ticket>;
+  updateTicket(id: number, ticket: Partial<InsertTicket>): Promise<Ticket>;
+  deleteTicket(id: number): Promise<boolean>;
 
   // Dashboard operations
   getRecentActivity(): Promise<any[]>;
@@ -787,6 +797,105 @@ export class DatabaseStorage implements IStorage {
       .slice(0, 10); // Top 10 models
     
     return sortedModels;
+  }
+
+  // Ticket operations
+  async getTickets(deviceId?: number): Promise<(Ticket & { createdBy: User; device: Device & { customer: Customer } })[]> {
+    const query = db
+      .select({
+        id: tickets.id,
+        ticketNumber: tickets.ticketNumber,
+        deviceId: tickets.deviceId,
+        createdById: tickets.createdById,
+        status: tickets.status,
+        notes: tickets.notes,
+        attachmentUrl: tickets.attachmentUrl,
+        attachmentType: tickets.attachmentType,
+        createdAt: tickets.createdAt,
+        updatedAt: tickets.updatedAt,
+        createdBy: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          email: users.email,
+          role: users.role,
+        },
+        device: {
+          id: devices.id,
+          model: devices.model,
+          serialNumber: devices.serialNumber,
+          status: devices.status,
+          customer: {
+            id: customers.id,
+            name: customers.name,
+            email: customers.email,
+            phone: customers.phone,
+            company: customers.company,
+          },
+        },
+      })
+      .from(tickets)
+      .innerJoin(users, eq(tickets.createdById, users.id))
+      .innerJoin(devices, eq(tickets.deviceId, devices.id))
+      .innerJoin(customers, eq(devices.customerId, customers.id))
+      .orderBy(desc(tickets.createdAt));
+
+    const result = deviceId 
+      ? await query.where(eq(tickets.deviceId, deviceId))
+      : await query;
+
+    return result.map(row => ({
+      ...row,
+      createdBy: {
+        id: row.createdBy.id,
+        firstName: row.createdBy.firstName,
+        lastName: row.createdBy.lastName,
+        email: row.createdBy.email,
+        role: row.createdBy.role,
+      },
+      device: {
+        ...row.device,
+        customer: row.device.customer,
+      },
+    }));
+  }
+
+  async getTicket(id: number): Promise<Ticket | undefined> {
+    const [ticket] = await db.select().from(tickets).where(eq(tickets.id, id));
+    return ticket;
+  }
+
+  async createTicket(ticket: InsertTicket): Promise<Ticket> {
+    // Generate unique ticket number
+    const ticketNumber = `TKT-${Date.now()}-${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
+    
+    const [newTicket] = await db
+      .insert(tickets)
+      .values({
+        ...ticket,
+        ticketNumber,
+      })
+      .returning();
+
+    return newTicket;
+  }
+
+  async updateTicket(id: number, ticket: Partial<InsertTicket>): Promise<Ticket> {
+    const [updatedTicket] = await db
+      .update(tickets)
+      .set({
+        ...ticket,
+        updatedAt: new Date(),
+      })
+      .where(eq(tickets.id, id))
+      .returning();
+
+    return updatedTicket;
+  }
+
+  async deleteTicket(id: number): Promise<boolean> {
+    const result = await db.delete(tickets).where(eq(tickets.id, id));
+    return result.rowCount > 0;
   }
 }
 

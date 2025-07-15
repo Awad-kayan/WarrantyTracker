@@ -74,6 +74,10 @@ Interface language: English (complete system conversion from Arabic to English c
 - **Status History Tracking (January 2025)**: Implemented comprehensive status history tracking with statusHistory field in devices table
 - **Enhanced Device Details**: Device details page now shows complete status history timeline with user attribution and timestamps
 - **Automated Status Logging**: Status changes automatically append to device statusHistory with technician name, timestamp, and optional notes
+- **Device Ticket System (January 2025)**: Added comprehensive ticket system linked to devices with full CRUD operations
+- **Ticket Management**: Created tickets table with ticketNumber, deviceId, createdBy, status, notes, and attachment support
+- **Device Integration**: Integrated tickets tab into device details page with real-time ticket creation and management
+- **Attachment Support**: Implemented file attachment functionality for PDF and image files in tickets
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server
