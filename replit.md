@@ -113,6 +113,12 @@ Interface language: English (complete system conversion from Arabic to English c
 - **Dashboard Integration**: Notification panel in dashboard sidebar with live badge counts and quick access
 - **Clickable Categories**: Notification categories link to filtered device and ticket lists for immediate action
 - **Dedicated Notifications Page**: Complete notifications dashboard with stats, breakdowns, and system health indicators
+- **Internal Notes System (January 2025)**: Comprehensive internal communication system for device details
+- **Internal Notes Tab**: Dedicated tab in device details page for internal team communication
+- **Priority Support**: High/Medium/Low priority levels with visual indicators and badges
+- **File Attachments**: Support for PDF, JPG, and PNG file uploads with 10MB limit and download functionality
+- **User Attribution**: Full user tracking with name, role, and timestamp for each note
+- **CRUD Operations**: Complete Create, Read, Update, Delete functionality for internal notes management
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server

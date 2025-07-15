@@ -7,6 +7,7 @@ import {
   agentTickets,
   deliveries,
   tickets,
+  internalNotes,
   type User,
   type UpsertUser,
   type Customer,
@@ -24,6 +25,8 @@ import {
   type InsertDelivery,
   type Ticket,
   type InsertTicket,
+  type InternalNote,
+  type InsertInternalNote,
   type UpdateDeviceStatus,
 } from "@shared/schema";
 import { db } from "./db";
@@ -130,6 +133,12 @@ export interface IStorage {
     createdAt: Date;
     actionUrl?: string;
   }[]>;
+
+  // Internal notes operations
+  getInternalNotes(deviceId: number): Promise<(InternalNote & { createdBy: User })[]>;
+  createInternalNote(note: InsertInternalNote): Promise<InternalNote>;
+  updateInternalNote(id: number, note: Partial<InsertInternalNote>): Promise<InternalNote>;
+  deleteInternalNote(id: number): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1380,6 +1389,80 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error("Error fetching notifications:", error);
       return [];
+    }
+  }
+
+  // Internal notes operations
+  async getInternalNotes(deviceId: number): Promise<(InternalNote & { createdBy: User })[]> {
+    try {
+      const notes = await db
+        .select({
+          id: internalNotes.id,
+          deviceId: internalNotes.deviceId,
+          content: internalNotes.content,
+          priority: internalNotes.priority,
+          attachmentUrl: internalNotes.attachmentUrl,
+          attachmentType: internalNotes.attachmentType,
+          attachmentName: internalNotes.attachmentName,
+          createdById: internalNotes.createdById,
+          createdAt: internalNotes.createdAt,
+          createdBy: {
+            id: users.id,
+            firstName: users.firstName,
+            lastName: users.lastName,
+            email: users.email,
+            role: users.role,
+          },
+        })
+        .from(internalNotes)
+        .leftJoin(users, eq(internalNotes.createdById, users.id))
+        .where(eq(internalNotes.deviceId, deviceId))
+        .orderBy(desc(internalNotes.createdAt));
+
+      return notes as (InternalNote & { createdBy: User })[];
+    } catch (error) {
+      console.error("Error fetching internal notes:", error);
+      return [];
+    }
+  }
+
+  async createInternalNote(note: InsertInternalNote): Promise<InternalNote> {
+    try {
+      const [newNote] = await db
+        .insert(internalNotes)
+        .values(note)
+        .returning();
+      return newNote;
+    } catch (error) {
+      console.error("Error creating internal note:", error);
+      throw error;
+    }
+  }
+
+  async updateInternalNote(id: number, note: Partial<InsertInternalNote>): Promise<InternalNote> {
+    try {
+      const [updatedNote] = await db
+        .update(internalNotes)
+        .set(note)
+        .where(eq(internalNotes.id, id))
+        .returning();
+      return updatedNote;
+    } catch (error) {
+      console.error("Error updating internal note:", error);
+      throw error;
+    }
+  }
+
+  async deleteInternalNote(id: number): Promise<boolean> {
+    try {
+      const result = await db
+        .delete(internalNotes)
+        .where(eq(internalNotes.id, id))
+        .returning();
+      return result.length > 0;
+    } catch (error) {
+      console.error("Error deleting internal note:", error);
+      return false;
     }
   }
 }

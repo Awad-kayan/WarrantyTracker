@@ -31,6 +31,7 @@ import {
 import { format, formatDistanceToNow } from "date-fns";
 import { DeviceStatusDropdown } from "@/components/device-status-dropdown";
 import { StatusBadge } from "@/components/status-badge";
+import { InternalNotes } from "@/components/internal-notes";
 
 interface DeviceDetailsProps {
   params: { id: string };
@@ -250,11 +251,12 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
 
       {/* Main Content */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="overview">نظرة عامة</TabsTrigger>
-          <TabsTrigger value="history">السجل</TabsTrigger>
-          <TabsTrigger value="tickets">التذاكر</TabsTrigger>
-          <TabsTrigger value="deliveries">التسليم</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-5">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="history">History</TabsTrigger>
+          <TabsTrigger value="tickets">Tickets</TabsTrigger>
+          <TabsTrigger value="deliveries">Deliveries</TabsTrigger>
+          <TabsTrigger value="internal-notes">Internal Notes</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
@@ -528,6 +530,11 @@ export default function DeviceDetailsNew({ params }: DeviceDetailsProps) {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Internal Notes Tab */}
+        <TabsContent value="internal-notes" className="space-y-6">
+          <InternalNotes deviceId={device.id} />
         </TabsContent>
       </Tabs>
     </div>

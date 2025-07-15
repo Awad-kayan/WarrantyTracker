@@ -937,6 +937,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Internal notes routes
+  app.get("/api/devices/:id/internal-notes", isAuthenticated, async (req, res) => {
+    try {
+      const deviceId = parseInt(req.params.id);
+      if (isNaN(deviceId)) {
+        return res.status(400).json({ message: "Invalid device ID" });
+      }
+      
+      const notes = await storage.getInternalNotes(deviceId);
+      res.json(notes);
+    } catch (error) {
+      console.error("Error fetching internal notes:", error);
+      res.status(500).json({ message: "Failed to fetch internal notes" });
+    }
+  });
+
+  app.post("/api/devices/:id/internal-notes", isAuthenticated, async (req: any, res) => {
+    try {
+      const deviceId = parseInt(req.params.id);
+      if (isNaN(deviceId)) {
+        return res.status(400).json({ message: "Invalid device ID" });
+      }
+
+      const noteData = {
+        ...req.body,
+        deviceId,
+        createdById: req.user.id,
+      };
+
+      const newNote = await storage.createInternalNote(noteData);
+      res.status(201).json(newNote);
+    } catch (error) {
+      console.error("Error creating internal note:", error);
+      res.status(500).json({ message: "Failed to create internal note" });
+    }
+  });
+
+  app.put("/api/internal-notes/:id", isAuthenticated, async (req, res) => {
+    try {
+      const noteId = parseInt(req.params.id);
+      if (isNaN(noteId)) {
+        return res.status(400).json({ message: "Invalid note ID" });
+      }
+
+      const updatedNote = await storage.updateInternalNote(noteId, req.body);
+      res.json(updatedNote);
+    } catch (error) {
+      console.error("Error updating internal note:", error);
+      res.status(500).json({ message: "Failed to update internal note" });
+    }
+  });
+
+  app.delete("/api/internal-notes/:id", isAuthenticated, async (req, res) => {
+    try {
+      const noteId = parseInt(req.params.id);
+      if (isNaN(noteId)) {
+        return res.status(400).json({ message: "Invalid note ID" });
+      }
+
+      const success = await storage.deleteInternalNote(noteId);
+      if (success) {
+        res.json({ message: "Internal note deleted successfully" });
+      } else {
+        res.status(404).json({ message: "Internal note not found" });
+      }
+    } catch (error) {
+      console.error("Error deleting internal note:", error);
+      res.status(500).json({ message: "Failed to delete internal note" });
+    }
+  });
+
   // Status logs
   app.get("/api/status-logs", isAuthenticated, async (req, res) => {
     try {

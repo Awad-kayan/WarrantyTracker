@@ -159,6 +159,19 @@ export const tickets = pgTable("tickets", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Internal Notes
+export const internalNotes = pgTable("internal_notes", {
+  id: serial("id").primaryKey(),
+  deviceId: integer("device_id").references(() => devices.id, { onDelete: "cascade" }).notNull(),
+  content: text("content").notNull(),
+  priority: varchar("priority", { length: 20 }),
+  attachmentUrl: text("attachment_url"),
+  attachmentType: varchar("attachment_type", { length: 100 }),
+  attachmentName: varchar("attachment_name", { length: 255 }),
+  createdById: varchar("created_by_id").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const customersRelations = relations(customers, ({ many }) => ({
   devices: many(devices),
@@ -181,6 +194,7 @@ export const devicesRelations = relations(devices, ({ one, many }) => ({
   agentTickets: many(agentTickets),
   deliveries: many(deliveries),
   tickets: many(tickets),
+  internalNotes: many(internalNotes),
 }));
 
 export const statusLogsRelations = relations(statusLogs, ({ one }) => ({
@@ -223,6 +237,17 @@ export const ticketsRelations = relations(tickets, ({ one }) => ({
   }),
   createdBy: one(users, {
     fields: [tickets.createdById],
+    references: [users.id],
+  }),
+}));
+
+export const internalNotesRelations = relations(internalNotes, ({ one }) => ({
+  device: one(devices, {
+    fields: [internalNotes.deviceId],
+    references: [devices.id],
+  }),
+  createdBy: one(users, {
+    fields: [internalNotes.createdById],
     references: [users.id],
   }),
 }));
@@ -301,6 +326,18 @@ export const insertTicketSchema = createInsertSchema(tickets).omit({
   status: z.enum(["open", "in_progress", "resolved", "closed"]).default("open"),
 });
 
+export const insertInternalNoteSchema = createInsertSchema(internalNotes).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  deviceId: z.number().min(1, "Device is required"),
+  content: z.string().min(1, "Content is required"),
+  priority: z.enum(["high", "medium", "low"]).optional(),
+  attachmentUrl: z.string().optional(),
+  attachmentType: z.string().optional(),
+  attachmentName: z.string().optional(),
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -326,6 +363,9 @@ export type Delivery = typeof deliveries.$inferSelect;
 export type InsertTicket = z.infer<typeof insertTicketSchema>;
 export type Ticket = typeof tickets.$inferSelect;
 
+export type InsertInternalNote = z.infer<typeof insertInternalNoteSchema>;
+export type InternalNote = typeof internalNotes.$inferSelect;
+
 // Device with relations
 export type DeviceWithRelations = Device & {
   customer: Customer;
@@ -334,6 +374,7 @@ export type DeviceWithRelations = Device & {
   agentTickets: (AgentTicket & { createdBy: User })[];
   deliveries: (Delivery & { createdBy: User })[];
   tickets: (Ticket & { createdBy: User })[];
+  internalNotes: (InternalNote & { createdBy: User })[];
 };
 
 // Status update schema
