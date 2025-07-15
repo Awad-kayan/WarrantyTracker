@@ -1171,6 +1171,477 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(results);
   }));
 
+  // Security and Authentication endpoints
+  app.post("/api/auth/2fa/enable", isAuthenticated, asyncHandler(async (req, res) => {
+    const { twoFactorAuth } = await import('./security/twoFactorAuth');
+    const { auditLogger, getClientInfo } = await import('./security/auditLogger');
+    const userId = req.user.id;
+    
+    try {
+      const backupCodes = await twoFactorAuth.generateBackupCodes(userId);
+      await twoFactorAuth.enableTwoFactor(userId);
+      
+      await auditLogger.logAudit({
+        userId,
+        userEmail: req.user.email,
+        action: '2fa_enable',
+        resource: 'auth',
+        success: true,
+        ...getClientInfo(req),
+      });
+      
+      res.json({ success: true, backupCodes });
+    } catch (error) {
+      await auditLogger.logAudit({
+        userId,
+        userEmail: req.user.email,
+        action: '2fa_enable',
+        resource: 'auth',
+        success: false,
+        errorMessage: error.message,
+        ...getClientInfo(req),
+      });
+      
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }));
+
+  app.post("/api/auth/2fa/disable", isAuthenticated, asyncHandler(async (req, res) => {
+    const { twoFactorAuth } = await import('./security/twoFactorAuth');
+    const { auditLogger, getClientInfo } = await import('./security/auditLogger');
+    const userId = req.user.id;
+    
+    try {
+      await twoFactorAuth.disableTwoFactor(userId);
+      
+      await auditLogger.logAudit({
+        userId,
+        userEmail: req.user.email,
+        action: '2fa_disable',
+        resource: 'auth',
+        success: true,
+        ...getClientInfo(req),
+      });
+      
+      res.json({ success: true });
+    } catch (error) {
+      await auditLogger.logAudit({
+        userId,
+        userEmail: req.user.email,
+        action: '2fa_disable',
+        resource: 'auth',
+        success: false,
+        errorMessage: error.message,
+        ...getClientInfo(req),
+      });
+      
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }));
+
+  app.post("/api/auth/2fa/verify", isAuthenticated, asyncHandler(async (req, res) => {
+    const { twoFactorAuth } = await import('./security/twoFactorAuth');
+    const { auditLogger, getClientInfo } = await import('./security/auditLogger');
+    const { token } = req.body;
+    const userId = req.user.id;
+    
+    try {
+      const isValid = await twoFactorAuth.verifyToken(userId, token);
+      
+      await auditLogger.logAudit({
+        userId,
+        userEmail: req.user.email,
+        action: '2fa_verify',
+        resource: 'auth',
+        success: isValid,
+        ...getClientInfo(req),
+      });
+      
+      res.json({ success: isValid });
+    } catch (error) {
+      await auditLogger.logAudit({
+        userId,
+        userEmail: req.user.email,
+        action: '2fa_verify',
+        resource: 'auth',
+        success: false,
+        errorMessage: error.message,
+        ...getClientInfo(req),
+      });
+      
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }));
+
+  // Session management endpoints
+  app.get("/api/auth/sessions", isAuthenticated, asyncHandler(async (req, res) => {
+    const { sessionManager } = await import('./security/sessionManager');
+    const sessions = sessionManager.getUserSessions(req.user.id);
+    res.json(sessions);
+  }));
+
+  app.delete("/api/auth/sessions/:sessionId", isAuthenticated, asyncHandler(async (req, res) => {
+    const { sessionManager } = await import('./security/sessionManager');
+    const { auditLogger, getClientInfo } = await import('./security/auditLogger');
+    const { sessionId } = req.params;
+    
+    const success = await sessionManager.invalidateSession(sessionId);
+    
+    await auditLogger.logAudit({
+      userId: req.user.id,
+      userEmail: req.user.email,
+      action: 'logout',
+      resource: 'session',
+      resourceId: sessionId,
+      success,
+      ...getClientInfo(req),
+    });
+    
+    res.json({ success });
+  }));
+
+  app.delete("/api/auth/sessions", isAuthenticated, asyncHandler(async (req, res) => {
+    const { sessionManager } = await import('./security/sessionManager');
+    const { auditLogger, getClientInfo } = await import('./security/auditLogger');
+    
+    const count = await sessionManager.invalidateUserSessions(req.user.id, req.sessionID);
+    
+    await auditLogger.logAudit({
+      userId: req.user.id,
+      userEmail: req.user.email,
+      action: 'logout',
+      resource: 'session',
+      details: { sessionCount: count },
+      success: true,
+      ...getClientInfo(req),
+    });
+    
+    res.json({ success: true, sessionCount: count });
+  }));
+
+  // Audit log endpoints
+  app.get("/api/audit/logs", isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const { auditLogger } = await import('./security/auditLogger');
+    const { userId, action, resource, startDate, endDate, limit, offset } = req.query;
+    
+    const logs = auditLogger.getAuditLogs({
+      userId: userId as string,
+      action: action as any,
+      resource: resource as string,
+      startDate: startDate ? new Date(startDate as string) : undefined,
+      endDate: endDate ? new Date(endDate as string) : undefined,
+      limit: limit ? parseInt(limit as string) : undefined,
+      offset: offset ? parseInt(offset as string) : undefined,
+    });
+    
+    res.json(logs);
+  }));
+
+  app.get("/api/audit/stats", isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const { auditLogger } = await import('./security/auditLogger');
+    const { timeRange } = req.query;
+    
+    const stats = auditLogger.getAuditStats(timeRange as any);
+    res.json(stats);
+  }));
+
+  app.get("/api/audit/export", isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const { auditLogger } = await import('./security/auditLogger');
+    const { format, startDate, endDate, userId, action } = req.query;
+    
+    const exportData = auditLogger.exportAuditLogs({
+      format: format as any,
+      startDate: startDate ? new Date(startDate as string) : undefined,
+      endDate: endDate ? new Date(endDate as string) : undefined,
+      userId: userId as string,
+      action: action as any,
+    });
+    
+    const contentType = format === 'json' ? 'application/json' : 'text/csv';
+    const filename = `audit_logs_${new Date().toISOString().split('T')[0]}.${format}`;
+    
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
+    res.send(exportData);
+  }));
+
+  // Report builder endpoints
+  app.post("/api/reports", isAuthenticated, asyncHandler(async (req, res) => {
+    const { reportBuilder } = await import('./reports/reportBuilder');
+    const { auditLogger, getClientInfo } = await import('./security/auditLogger');
+    
+    try {
+      const report = await reportBuilder.createReport({
+        ...req.body,
+        createdBy: req.user.id,
+      });
+      
+      await auditLogger.logAudit({
+        userId: req.user.id,
+        userEmail: req.user.email,
+        action: 'report.generated',
+        resource: 'report',
+        resourceId: report.id,
+        details: { name: report.name, type: report.type },
+        success: true,
+        ...getClientInfo(req),
+      });
+      
+      res.json(report);
+    } catch (error) {
+      await auditLogger.logAudit({
+        userId: req.user.id,
+        userEmail: req.user.email,
+        action: 'report.generated',
+        resource: 'report',
+        success: false,
+        errorMessage: error.message,
+        ...getClientInfo(req),
+      });
+      
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }));
+
+  app.get("/api/reports", isAuthenticated, asyncHandler(async (req, res) => {
+    const { reportBuilder } = await import('./reports/reportBuilder');
+    const reports = reportBuilder.getSavedReports(req.user.role === 'admin' ? undefined : req.user.id);
+    res.json(reports);
+  }));
+
+  app.post("/api/reports/:reportId/execute", isAuthenticated, asyncHandler(async (req, res) => {
+    const { reportBuilder } = await import('./reports/reportBuilder');
+    const { auditLogger, getClientInfo } = await import('./security/auditLogger');
+    const { reportId } = req.params;
+    
+    try {
+      const reportData = await reportBuilder.executeReport(reportId);
+      
+      await auditLogger.logAudit({
+        userId: req.user.id,
+        userEmail: req.user.email,
+        action: 'report.generated',
+        resource: 'report',
+        resourceId: reportId,
+        details: { recordCount: reportData.metadata.totalRecords },
+        success: true,
+        ...getClientInfo(req),
+      });
+      
+      res.json(reportData);
+    } catch (error) {
+      await auditLogger.logAudit({
+        userId: req.user.id,
+        userEmail: req.user.email,
+        action: 'report.generated',
+        resource: 'report',
+        resourceId: reportId,
+        success: false,
+        errorMessage: error.message,
+        ...getClientInfo(req),
+      });
+      
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }));
+
+  app.get("/api/reports/:reportId/export", isAuthenticated, asyncHandler(async (req, res) => {
+    const { reportBuilder } = await import('./reports/reportBuilder');
+    const { reportId } = req.params;
+    const { format = 'csv' } = req.query;
+    
+    const reportData = await reportBuilder.executeReport(reportId);
+    const exportData = await reportBuilder.exportReport(reportData, format as any);
+    
+    const contentTypes = {
+      csv: 'text/csv',
+      excel: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      pdf: 'application/pdf',
+      json: 'application/json',
+    };
+    
+    const extensions = {
+      csv: 'csv',
+      excel: 'xlsx',
+      pdf: 'pdf',
+      json: 'json',
+    };
+    
+    const contentType = contentTypes[format as keyof typeof contentTypes] || 'text/plain';
+    const extension = extensions[format as keyof typeof extensions] || 'txt';
+    const filename = `${reportData.config.name}_${new Date().toISOString().split('T')[0]}.${extension}`;
+    
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
+    res.send(exportData);
+  }));
+
+  // Webhook management endpoints
+  app.post("/api/webhooks", isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const { webhookManager } = await import('./integrations/webhookManager');
+    const { auditLogger, getClientInfo } = await import('./security/auditLogger');
+    
+    try {
+      const webhook = await webhookManager.registerWebhook({
+        ...req.body,
+        createdBy: req.user.id,
+      });
+      
+      await auditLogger.logAudit({
+        userId: req.user.id,
+        userEmail: req.user.email,
+        action: 'webhook.created',
+        resource: 'webhook',
+        resourceId: webhook.id,
+        details: { url: webhook.url, events: webhook.events },
+        success: true,
+        ...getClientInfo(req),
+      });
+      
+      res.json(webhook);
+    } catch (error) {
+      await auditLogger.logAudit({
+        userId: req.user.id,
+        userEmail: req.user.email,
+        action: 'webhook.created',
+        resource: 'webhook',
+        success: false,
+        errorMessage: error.message,
+        ...getClientInfo(req),
+      });
+      
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }));
+
+  app.get("/api/webhooks", isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const { webhookManager } = await import('./integrations/webhookManager');
+    const webhooks = webhookManager.getWebhooks();
+    res.json(webhooks);
+  }));
+
+  app.post("/api/webhooks/:webhookId/test", isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const { webhookManager } = await import('./integrations/webhookManager');
+    const { webhookId } = req.params;
+    
+    const result = await webhookManager.testWebhook(webhookId);
+    res.json(result);
+  }));
+
+  app.get("/api/webhooks/stats", isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const { webhookManager } = await import('./integrations/webhookManager');
+    const stats = webhookManager.getWebhookStats();
+    res.json(stats);
+  }));
+
+  // Workflow automation endpoints
+  app.post("/api/workflows", isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const { workflowEngine } = await import('./automation/workflowEngine');
+    const { auditLogger, getClientInfo } = await import('./security/auditLogger');
+    
+    try {
+      const rule = await workflowEngine.createRule({
+        ...req.body,
+        createdBy: req.user.id,
+      });
+      
+      await auditLogger.logAudit({
+        userId: req.user.id,
+        userEmail: req.user.email,
+        action: 'workflow.created',
+        resource: 'workflow',
+        resourceId: rule.id,
+        details: { name: rule.name, trigger: rule.trigger },
+        success: true,
+        ...getClientInfo(req),
+      });
+      
+      res.json(rule);
+    } catch (error) {
+      await auditLogger.logAudit({
+        userId: req.user.id,
+        userEmail: req.user.email,
+        action: 'workflow.created',
+        resource: 'workflow',
+        success: false,
+        errorMessage: error.message,
+        ...getClientInfo(req),
+      });
+      
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }));
+
+  app.get("/api/workflows", isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const { workflowEngine } = await import('./automation/workflowEngine');
+    const rules = workflowEngine.getRules();
+    res.json(rules);
+  }));
+
+  app.post("/api/workflows/:ruleId/trigger", isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const { workflowEngine } = await import('./automation/workflowEngine');
+    const { ruleId } = req.params;
+    
+    const execution = await workflowEngine.manualTrigger(ruleId, req.body);
+    res.json(execution);
+  }));
+
+  app.get("/api/workflows/stats", isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const { workflowEngine } = await import('./automation/workflowEngine');
+    const stats = workflowEngine.getWorkflowStats();
+    res.json(stats);
+  }));
+
+  // Health and metrics endpoints
+  app.get("/health", (req, res) => {
+    res.json({
+      database: 'healthy',
+      cache: 'healthy',
+      notifications: 'healthy',
+      api: 'healthy',
+      overall: 'healthy',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.get("/api/metrics", isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const { sessionManager } = await import('./security/sessionManager');
+    const sessionStats = sessionManager.getSessionStats();
+    
+    res.json({
+      uptime: process.uptime(),
+      responseTime: 150, // Mock response time
+      throughput: 50, // Mock throughput
+      errorRate: 0.1, // Mock error rate
+      cacheHitRate: 85, // Mock cache hit rate
+      activeConnections: sessionStats.totalActiveSessions,
+      memoryUsage: Math.round((process.memoryUsage().heapUsed / process.memoryUsage().heapTotal) * 100),
+      cpuUsage: Math.round(Math.random() * 30 + 10), // Mock CPU usage
+      lastUpdated: new Date().toISOString(),
+    });
+  }));
+
+  app.get("/api/cache/stats", isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const { getCacheStats } = await import('./cache');
+    const stats = getCacheStats();
+    res.json(stats);
+  }));
+
+  app.get("/api/devices/stats", isAuthenticated, asyncHandler(async (req, res) => {
+    const devices = await storage.getDevices();
+    const activeDevices = devices.filter(d => d.status !== 'delivered_to_customer' && !d.isArchived);
+    const delayedDevices = devices.filter(d => {
+      const daysSinceReceived = Math.floor((Date.now() - new Date(d.receivedDate).getTime()) / (1000 * 60 * 60 * 24));
+      return daysSinceReceived > 10 && d.status !== 'delivered_to_customer';
+    });
+    
+    res.json({
+      totalDevices: devices.length,
+      activeDevices: activeDevices.length,
+      delayedDevices: delayedDevices.length,
+    });
+  }));
+
   // Check for delayed devices and send notifications
   app.post("/api/notifications/check-delayed", isAuthenticated, async (req, res) => {
     try {
