@@ -148,6 +148,18 @@ Interface language: English (complete system conversion from Arabic to English c
 - **Device Details Display**: Signatures displayed in device details delivery section with delivery date and collector information
 - **Base64 Storage**: Signatures saved as base64 encoded PNG images in database for PDF export compatibility
 - **Professional UI**: Clean signature interface with verification indicators and proper formatting
+- **Archived Device Management (January 2025)**: Complete archived device system for completed warranty processes
+- **Archive Functionality**: Devices can be archived from device details page with dedicated archive button
+- **Archived Devices Page**: Separate listing page for archived devices with search and CSV export capabilities
+- **Main List Filtering**: Archived devices excluded from main active device list for cleaner view
+- **Status Badge Integration**: Archive status with proper color coding and Archive icon display
+- **Email Notification System (January 2025)**: Comprehensive automated email notifications for key device events
+- **SendGrid Integration**: Professional email delivery using SendGrid API with HTML templates
+- **Four Key Triggers**: New device registered, device delayed 10+ days, new agent ticket created, device delivered to customer
+- **Admin Email Notifications**: All notifications sent to admin@nsea.local with device and customer details
+- **Manual Delayed Check**: Admin interface to manually trigger delayed device notifications
+- **Professional Templates**: HTML email templates with device information, customer details, and branding
+- **Error Handling**: Robust error handling ensures device operations continue even if email fails
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server

@@ -16,6 +16,12 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import express from "express";
+import { 
+  sendNewDeviceNotification, 
+  sendDelayedDeviceNotification, 
+  sendNewAgentTicketNotification, 
+  sendDeviceDeliveredNotification 
+} from "./emailService";
 
 function isAuthenticated(req: any, res: any, next: any) {
   // Check if user is authenticated via session
@@ -468,6 +474,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         technicianId: req.user.id,
       });
 
+      // Get customer info for email notification
+      const customer = await storage.getCustomer(deviceData.customerId);
+      
+      // Send new device notification email
+      try {
+        await sendNewDeviceNotification(device, customer);
+      } catch (error) {
+        console.error("Failed to send new device notification:", error);
+        // Don't fail the device creation if email fails
+      }
+
       res.status(201).json(device);
     } catch (error) {
       console.error("Error creating device:", error);
@@ -577,6 +594,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       const device = await storage.updateDeviceStatus(statusUpdate);
+      
+      // Send delivery notification if device is marked as delivered
+      if (statusUpdate.newStatus === 'delivered_to_customer') {
+        try {
+          const customer = await storage.getCustomer(device.customerId);
+          await sendDeviceDeliveredNotification(device, customer);
+        } catch (error) {
+          console.error("Failed to send device delivered notification:", error);
+        }
+      }
+      
       res.json(device);
     } catch (error) {
       console.error("Error updating device status:", error);
@@ -715,6 +743,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         createdById: req.user.id,
       });
       const ticket = await storage.createAgentTicket(ticketData);
+      
+      // Send agent ticket notification email
+      try {
+        const device = await storage.getDevice(ticketData.deviceId);
+        const customer = device ? await storage.getCustomer(device.customerId) : null;
+        await sendNewAgentTicketNotification(ticket, device, customer);
+      } catch (error) {
+        console.error("Failed to send agent ticket notification:", error);
+      }
+      
       res.status(201).json(ticket);
     } catch (error) {
       console.error("Error creating agent ticket:", error);
@@ -972,6 +1010,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching notifications:", error);
       res.status(500).json({ message: "Failed to fetch notifications" });
+    }
+  });
+
+  // Check for delayed devices and send notifications
+  app.post("/api/notifications/check-delayed", isAuthenticated, async (req, res) => {
+    try {
+      const devices = await storage.getDevices();
+      const delayedDevices = devices.filter(device => {
+        if (device.status === 'delivered_to_customer' || device.status === 'archived') {
+          return false; // Skip delivered and archived devices
+        }
+        
+        const lastUpdate = device.updatedAt ? new Date(device.updatedAt) : new Date(device.createdAt);
+        const now = new Date();
+        const diffTime = now.getTime() - lastUpdate.getTime();
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        
+        return diffDays > 10; // More than 10 days without update
+      });
+
+      console.log(`Found ${delayedDevices.length} delayed devices`);
+      
+      let sentNotifications = 0;
+      for (const device of delayedDevices) {
+        try {
+          const customer = await storage.getCustomer(device.customerId);
+          const lastUpdate = device.updatedAt ? new Date(device.updatedAt) : new Date(device.createdAt);
+          const now = new Date();
+          const diffTime = now.getTime() - lastUpdate.getTime();
+          const daysSinceUpdate = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+          
+          await sendDelayedDeviceNotification(device, customer, daysSinceUpdate);
+          sentNotifications++;
+        } catch (error) {
+          console.error(`Failed to send delayed notification for device ${device.id}:`, error);
+        }
+      }
+
+      res.json({ 
+        message: `Checked ${devices.length} devices, sent ${sentNotifications} delayed device notifications`,
+        delayedDevicesCount: delayedDevices.length,
+        sentNotifications 
+      });
+    } catch (error) {
+      console.error("Error checking delayed devices:", error);
+      res.status(500).json({ message: "Failed to check delayed devices" });
     }
   });
 

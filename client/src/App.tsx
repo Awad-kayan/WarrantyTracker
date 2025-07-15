@@ -27,6 +27,7 @@ import SettingsNew from "@/pages/settings-new";
 import Users from "@/pages/users";
 import Vendors from "@/pages/vendors";
 import Notifications from "@/pages/notifications";
+import EmailNotifications from "@/pages/email-notifications";
 import Login from "@/pages/login";
 import NotFound from "@/pages/not-found";
 
@@ -75,6 +76,7 @@ function Router() {
         <Route path="/users" component={Users} />
         <Route path="/vendors" component={Vendors} />
         <Route path="/notifications" component={Notifications} />
+        <Route path="/email-notifications" component={EmailNotifications} />
         <Route component={NotFound} />
       </Switch>
     </MainLayout>
