@@ -415,19 +415,65 @@ export function InternalNotes({ deviceId }: InternalNotesProps) {
                     </div>
                     
                     <div className="pl-6">
-                      <p className="text-sm whitespace-pre-wrap">{note.content}</p>
-                      
-                      {note.attachmentUrl && (
-                        <div className="mt-2 flex items-center gap-2 text-sm text-blue-600">
-                          <FileText className="h-4 w-4" />
-                          <a 
-                            href={note.attachmentUrl} 
-                            download={note.attachmentName}
-                            className="hover:underline"
+                      {editingNote?.id === note.id ? (
+                        // Edit form
+                        <div className="space-y-3">
+                          <Textarea
+                            value={editingNote.content}
+                            onChange={(e) => setEditingNote(prev => prev ? { ...prev, content: e.target.value } : null)}
+                            placeholder="Edit note content..."
+                            className="min-h-[80px]"
+                          />
+                          
+                          <Select 
+                            value={editingNote.priority || "low"} 
+                            onValueChange={(value) => setEditingNote(prev => prev ? { ...prev, priority: value as "high" | "medium" | "low" } : null)}
                           >
-                            <Download className="h-3 w-3 inline mr-1" />
-                            {note.attachmentName || "Download Attachment"}
-                          </a>
+                            <SelectTrigger className="w-40">
+                              <SelectValue placeholder="Priority" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="high">High Priority</SelectItem>
+                              <SelectItem value="medium">Medium Priority</SelectItem>
+                              <SelectItem value="low">Low Priority</SelectItem>
+                            </SelectContent>
+                          </Select>
+
+                          <div className="flex gap-2">
+                            <Button 
+                              size="sm"
+                              onClick={handleUpdateNote}
+                              disabled={updateNoteMutation.isPending}
+                            >
+                              {updateNoteMutation.isPending ? "Saving..." : "Save"}
+                            </Button>
+                            <Button 
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setEditingNote(null)}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        // Display mode
+                        <div>
+                          <p className="text-sm whitespace-pre-wrap">{note.content}</p>
+                          
+                          {note.attachmentUrl && (
+                            <div className="mt-2 flex items-center gap-2 text-sm text-blue-600">
+                              <FileText className="h-4 w-4" />
+                              <a 
+                                href={note.attachmentUrl} 
+                                download={note.attachmentName}
+                                className="hover:underline"
+                              >
+                                <Download className="h-3 w-3 inline mr-1" />
+                                {note.attachmentName || "Download Attachment"}
+                              </a>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
