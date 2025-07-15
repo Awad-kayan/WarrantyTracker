@@ -1,5 +1,6 @@
 import { useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { 
   Card, 
   CardContent, 
@@ -31,7 +32,8 @@ import {
   MapPin,
   Calendar,
   TrendingUp,
-  Activity
+  Activity,
+  Eye
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -231,52 +233,60 @@ export default function CustomerDetails() {
 
       {/* Device Status Overview */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Under Review</p>
-                <p className="text-2xl font-bold text-yellow-600">{deviceMetrics.underReview}</p>
+        <Card className="cursor-pointer hover:shadow-md transition-shadow">
+          <Link href="/devices?status=under_review">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Under Review</p>
+                  <p className="text-2xl font-bold text-yellow-600">{deviceMetrics.underReview}</p>
+                </div>
+                <Clock className="w-8 h-8 text-yellow-600" />
               </div>
-              <Clock className="w-8 h-8 text-yellow-600" />
-            </div>
-          </CardContent>
+            </CardContent>
+          </Link>
         </Card>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">In Repair</p>
-                <p className="text-2xl font-bold text-blue-600">{deviceMetrics.inRepair}</p>
+        <Card className="cursor-pointer hover:shadow-md transition-shadow">
+          <Link href="/devices?status=repair_in_progress">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600">In Repair</p>
+                  <p className="text-2xl font-bold text-blue-600">{deviceMetrics.inRepair}</p>
+                </div>
+                <Wrench className="w-8 h-8 text-blue-600" />
               </div>
-              <Wrench className="w-8 h-8 text-blue-600" />
-            </div>
-          </CardContent>
+            </CardContent>
+          </Link>
         </Card>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Repaired</p>
-                <p className="text-2xl font-bold text-green-600">{deviceMetrics.repaired}</p>
+        <Card className="cursor-pointer hover:shadow-md transition-shadow">
+          <Link href="/devices?status=repaired_ready">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Repaired</p>
+                  <p className="text-2xl font-bold text-green-600">{deviceMetrics.repaired}</p>
+                </div>
+                <CheckCircle className="w-8 h-8 text-green-600" />
               </div>
-              <CheckCircle className="w-8 h-8 text-green-600" />
-            </div>
-          </CardContent>
+            </CardContent>
+          </Link>
         </Card>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Delivered</p>
-                <p className="text-2xl font-bold text-gray-600">{deviceMetrics.delivered}</p>
+        <Card className="cursor-pointer hover:shadow-md transition-shadow">
+          <Link href="/devices?status=delivered_to_customer">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Delivered</p>
+                  <p className="text-2xl font-bold text-gray-600">{deviceMetrics.delivered}</p>
+                </div>
+                <CheckCircle className="w-8 h-8 text-gray-600" />
               </div>
-              <Package className="w-8 h-8 text-gray-600" />
-            </div>
-          </CardContent>
+            </CardContent>
+          </Link>
         </Card>
       </div>
 
@@ -360,6 +370,7 @@ export default function CustomerDetails() {
                   <TableHead>Warranty</TableHead>
                   <TableHead>Received Date</TableHead>
                   <TableHead>Issue</TableHead>
+                  <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -402,6 +413,13 @@ export default function CustomerDetails() {
                         <div className="max-w-xs truncate text-sm text-gray-600">
                           {safeString(device.issueDescription)}
                         </div>
+                      </TableCell>
+                      <TableCell>
+                        <Button variant="ghost" size="sm" asChild>
+                          <Link href={`/devices/${device.id}`}>
+                            <Eye className="w-4 h-4" />
+                          </Link>
+                        </Button>
                       </TableCell>
                     </TableRow>
                   );

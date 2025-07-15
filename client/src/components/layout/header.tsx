@@ -43,8 +43,35 @@ export default function Header() {
   const [location] = useLocation();
   const [isDeviceModalOpen, setIsDeviceModalOpen] = useState(false);
 
-  const title = pageTitle[location as keyof typeof pageTitle] || "Page Not Found";
-  const description = pageDescription[location as keyof typeof pageDescription] || "";
+  // Handle dynamic routes
+  const getDynamicTitle = (path: string): string => {
+    if (path.startsWith('/customers/') && path !== '/customers') {
+      return "Customer Details";
+    }
+    if (path.startsWith('/devices/') && path !== '/devices' && !path.includes('/edit')) {
+      return "Device Details";
+    }
+    if (path.startsWith('/devices/') && path.includes('/edit')) {
+      return "Edit Device";
+    }
+    return pageTitle[path as keyof typeof pageTitle] || "Page Not Found";
+  };
+
+  const getDynamicDescription = (path: string): string => {
+    if (path.startsWith('/customers/') && path !== '/customers') {
+      return "View customer information and device history";
+    }
+    if (path.startsWith('/devices/') && path !== '/devices' && !path.includes('/edit')) {
+      return "View device details and manage warranty status";
+    }
+    if (path.startsWith('/devices/') && path.includes('/edit')) {
+      return "Edit device information and settings";
+    }
+    return pageDescription[path as keyof typeof pageDescription] || "";
+  };
+
+  const title = getDynamicTitle(location);
+  const description = getDynamicDescription(location);
 
   return (
     <>
