@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Upload, Palette, Moon, Sun, Eye, Save, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,7 @@ const DEFAULT_SETTINGS: BrandingForm = {
 export default function Branding() {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
+  const formInitialized = useRef(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -69,15 +70,18 @@ export default function Branding() {
   });
 
   // Update form when settings are loaded
-  if (settings && !form.formState.isDirty) {
-    form.reset({
-      logoUrl: settings.logoUrl || "",
-      primaryColor: settings.primaryColor || "#2563eb",
-      accentColor: settings.accentColor || "#7c3aed",
-      showLogoInHeader: settings.showLogoInHeader !== false,
-      darkMode: settings.darkMode || false,
-    });
-  }
+  useEffect(() => {
+    if (settings && !formInitialized.current) {
+      form.reset({
+        logoUrl: settings.logoUrl || "",
+        primaryColor: settings.primaryColor || "#2563eb",
+        accentColor: settings.accentColor || "#7c3aed",
+        showLogoInHeader: settings.showLogoInHeader !== false,
+        darkMode: settings.darkMode || false,
+      });
+      formInitialized.current = true;
+    }
+  }, [settings, form]);
 
   const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
