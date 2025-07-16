@@ -9,7 +9,8 @@ import {
   pgEnum,
   jsonb,
   index,
-  unique
+  unique,
+  numeric
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
@@ -226,8 +227,8 @@ export const products = pgTable("products", {
   description: text("description"),
   category: productCategoryEnum("category").notNull(),
   sku: varchar("sku", { length: 100 }).unique().notNull(),
-  price: integer("price").notNull(), // Price in cents
-  costPrice: integer("cost_price"), // Cost price in cents
+  price: numeric("price").notNull(), // Price in decimal
+  costPrice: numeric("cost_price"), // Cost price in decimal
   brand: varchar("brand", { length: 100 }),
   model: varchar("model", { length: 100 }),
   specifications: jsonb("specifications"), // JSON field for technical specs
@@ -235,7 +236,7 @@ export const products = pgTable("products", {
   minimumStock: integer("minimum_stock").default(0),
   isActive: boolean("is_active").default(true),
   imageUrl: varchar("image_url"),
-  warranty: varchar("warranty", { length: 100 }),
+  warrantyPeriod: integer("warranty_period"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

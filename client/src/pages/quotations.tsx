@@ -78,13 +78,12 @@ export default function Quotations() {
   // Fetch quotations
   const { data: quotations = [], isLoading, error } = useQuery<QuotationWithRelations[]>({
     queryKey: ['/api/quotations'],
-    queryFn: () => apiRequest('/api/quotations'),
     refetchInterval: 30000,
   });
 
   // Delete quotation mutation
   const deleteQuotationMutation = useMutation({
-    mutationFn: (id: number) => apiRequest(`/api/quotations/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: number) => apiRequest('DELETE', `/api/quotations/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/quotations'] });
       toast({ title: 'Success', description: 'Quotation deleted successfully' });

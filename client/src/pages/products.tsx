@@ -79,13 +79,12 @@ export default function Products() {
   // Fetch products
   const { data: products = [], isLoading, error } = useQuery<Product[]>({
     queryKey: ['/api/products'],
-    queryFn: () => apiRequest('/api/products'),
     refetchInterval: 30000,
   });
 
   // Delete product mutation
   const deleteProductMutation = useMutation({
-    mutationFn: (id: number) => apiRequest(`/api/products/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: number) => apiRequest('DELETE', `/api/products/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/products'] });
       toast({ title: 'Success', description: 'Product deleted successfully' });
