@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, FileText, Search, Edit, Trash2, Eye, Calculator, ShoppingCart, Minus } from 'lucide-react';
+import { Plus, FileText, Search, Edit, Trash2, Eye, Calculator, ShoppingCart, Minus, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -271,6 +271,40 @@ export default function Quotations() {
   const handleConvertToOrder = (id: number) => {
     if (window.confirm('Are you sure you want to convert this quotation to an order?')) {
       convertToOrderMutation.mutate(id);
+    }
+  };
+
+  const handleExportPDF = async (id: number) => {
+    try {
+      const response = await fetch(`/api/quotations/${id}/pdf`, {
+        method: 'GET',
+        credentials: 'include',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to export PDF');
+      }
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `quotation-${id}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
+      toast({
+        title: 'Success',
+        description: 'PDF exported successfully',
+      });
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to export PDF',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -732,6 +766,15 @@ export default function Quotations() {
                           title="Edit quotation"
                         >
                           <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0 text-green-600 hover:text-green-700"
+                          onClick={() => handleExportPDF(quotation.id)}
+                          title="Export PDF"
+                        >
+                          <Download className="h-4 w-4" />
                         </Button>
                         {quotation.status === 'accepted' && (
                           <Button

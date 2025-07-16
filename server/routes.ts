@@ -42,6 +42,7 @@ import { handleError, asyncHandler } from "./utils/errorHandler";
 import { notificationEngine } from "./notifications/notificationEngine";
 import { PredictiveMaintenanceEngine } from "./ai/predictiveMaintenanceEngine";
 import { WorkflowAutomationEngine } from "./ai/workflowAutomationEngine";
+import { generateQuotationPDF } from "./pdfTemplates/quotationTemplate";
 
 function isAuthenticated(req: any, res: any, next: any) {
   // Check if user is authenticated via session
@@ -2945,6 +2946,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     
     res.status(204).send();
+  }));
+
+  // CRM - Quotation PDF Export
+  app.get('/api/quotations/:id/pdf', isAuthenticated, asyncHandler(async (req, res) => {
+    const quotationId = parseInt(req.params.id);
+    if (isNaN(quotationId)) {
+      return res.status(400).json({ message: 'Invalid quotation ID' });
+    }
+    
+    const quotation = await storage.getQuotation(quotationId);
+    if (!quotation) {
+      return res.status(404).json({ message: 'Quotation not found' });
+    }
+    
+    // Generate PDF
+    const pdfBuffer = generateQuotationPDF(quotation);
+    
+    // Set headers for PDF download
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="quotation-${quotation.quotationNumber}.pdf"`);
+    res.setHeader('Content-Length', pdfBuffer.length);
+    
+    res.send(pdfBuffer);
   }));
 
   // CRM - Quotation Items API
