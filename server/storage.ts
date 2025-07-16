@@ -10,6 +10,11 @@ import {
   internalNotes,
   apiKeys,
   systemSettings,
+  products,
+  quotations,
+  quotationItems,
+  communicationLogs,
+  followUpReminders,
   type User,
   type UpsertUser,
   type Customer,
@@ -34,6 +39,17 @@ import {
   type SystemSettings,
   type InsertSystemSettings,
   type UpdateDeviceStatus,
+  type Product,
+  type InsertProduct,
+  type Quotation,
+  type InsertQuotation,
+  type QuotationItem,
+  type InsertQuotationItem,
+  type QuotationWithRelations,
+  type CommunicationLog,
+  type InsertCommunicationLog,
+  type FollowUpReminder,
+  type InsertFollowUpReminder,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, sql, like, and, or, count, asc, gte, ne, lte, isNull } from "drizzle-orm";
@@ -176,6 +192,38 @@ export interface IStorage {
     createdAt?: string;
     updatedAt?: string;
   }[]>;
+
+  // CRM - Product operations
+  getProducts(search?: string): Promise<Product[]>;
+  getProduct(id: number): Promise<Product | undefined>;
+  createProduct(product: InsertProduct): Promise<Product>;
+  updateProduct(id: number, product: Partial<InsertProduct>): Promise<Product>;
+  deleteProduct(id: number): Promise<boolean>;
+
+  // CRM - Quotation operations
+  getQuotations(search?: string): Promise<QuotationWithRelations[]>;
+  getQuotation(id: number): Promise<QuotationWithRelations | undefined>;
+  createQuotation(quotation: InsertQuotation): Promise<Quotation>;
+  updateQuotation(id: number, quotation: Partial<InsertQuotation>): Promise<Quotation>;
+  deleteQuotation(id: number): Promise<boolean>;
+
+  // CRM - Quotation item operations
+  getQuotationItems(quotationId: number): Promise<(QuotationItem & { product: Product })[]>;
+  createQuotationItem(item: InsertQuotationItem): Promise<QuotationItem>;
+  updateQuotationItem(id: number, item: Partial<InsertQuotationItem>): Promise<QuotationItem>;
+  deleteQuotationItem(id: number): Promise<boolean>;
+
+  // CRM - Communication log operations
+  getCommunicationLogs(customerId?: number, quotationId?: number): Promise<(CommunicationLog & { user: User })[]>;
+  createCommunicationLog(log: InsertCommunicationLog): Promise<CommunicationLog>;
+  updateCommunicationLog(id: number, log: Partial<InsertCommunicationLog>): Promise<CommunicationLog>;
+  deleteCommunicationLog(id: number): Promise<boolean>;
+
+  // CRM - Follow-up reminder operations
+  getFollowUpReminders(customerId?: number, quotationId?: number): Promise<(FollowUpReminder & { user: User })[]>;
+  createFollowUpReminder(reminder: InsertFollowUpReminder): Promise<FollowUpReminder>;
+  updateFollowUpReminder(id: number, reminder: Partial<InsertFollowUpReminder>): Promise<FollowUpReminder>;
+  deleteFollowUpReminder(id: number): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1941,6 +1989,467 @@ export class DatabaseStorage implements IStorage {
     }
     
     return score;
+  }
+
+  // CRM - Product operations
+  async getProducts(search?: string): Promise<Product[]> {
+    try {
+      const cacheKey = cacheKeys.products(search);
+      let productsList = await getCached<Product[]>(cacheKey);
+      
+      if (!productsList) {
+        const query = db.select().from(products);
+        if (search) {
+          query.where(
+            or(
+              like(products.name, `%${search}%`),
+              like(products.sku, `%${search}%`),
+              like(products.brand, `%${search}%`)
+            )
+          );
+        }
+        productsList = await query.orderBy(asc(products.name));
+        await setCached(cacheKey, productsList, 300); // 5 minutes
+      }
+      
+      logger.debug('Products loaded', { search, count: productsList.length });
+      return productsList;
+    } catch (error) {
+      logger.error('Error loading products', { error });
+      throw new DatabaseError('Failed to load products');
+    }
+  }
+
+  async getProduct(id: number): Promise<Product | undefined> {
+    try {
+      const [product] = await db.select().from(products).where(eq(products.id, id));
+      return product;
+    } catch (error) {
+      logger.error('Error loading product', { id, error });
+      throw new DatabaseError('Failed to load product');
+    }
+  }
+
+  async createProduct(product: InsertProduct): Promise<Product> {
+    try {
+      const [newProduct] = await db.insert(products).values(product).returning();
+      invalidateProductCache();
+      logger.info('Product created', { id: newProduct.id, name: newProduct.name });
+      return newProduct;
+    } catch (error) {
+      logger.error('Error creating product', { error });
+      throw new DatabaseError('Failed to create product');
+    }
+  }
+
+  async updateProduct(id: number, product: Partial<InsertProduct>): Promise<Product> {
+    try {
+      const [updatedProduct] = await db.update(products).set(product).where(eq(products.id, id)).returning();
+      if (!updatedProduct) {
+        throw new NotFoundError('Product not found');
+      }
+      invalidateProductCache();
+      logger.info('Product updated', { id, name: updatedProduct.name });
+      return updatedProduct;
+    } catch (error) {
+      logger.error('Error updating product', { id, error });
+      throw new DatabaseError('Failed to update product');
+    }
+  }
+
+  async deleteProduct(id: number): Promise<boolean> {
+    try {
+      const result = await db.delete(products).where(eq(products.id, id));
+      invalidateProductCache();
+      logger.info('Product deleted', { id });
+      return result.rowCount > 0;
+    } catch (error) {
+      logger.error('Error deleting product', { id, error });
+      throw new DatabaseError('Failed to delete product');
+    }
+  }
+
+  // CRM - Quotation operations
+  async getQuotations(search?: string): Promise<QuotationWithRelations[]> {
+    try {
+      const cacheKey = cacheKeys.quotations(search);
+      let quotationsList = await getCached<QuotationWithRelations[]>(cacheKey);
+      
+      if (!quotationsList) {
+        const query = db.select({
+          id: quotations.id,
+          quotationNumber: quotations.quotationNumber,
+          customerId: quotations.customerId,
+          status: quotations.status,
+          totalAmount: quotations.totalAmount,
+          discountAmount: quotations.discountAmount,
+          taxRate: quotations.taxRate,
+          validityPeriod: quotations.validityPeriod,
+          paymentTerms: quotations.paymentTerms,
+          notes: quotations.notes,
+          createdById: quotations.createdById,
+          createdAt: quotations.createdAt,
+          updatedAt: quotations.updatedAt,
+          customer: customers,
+          createdBy: users,
+        })
+        .from(quotations)
+        .leftJoin(customers, eq(quotations.customerId, customers.id))
+        .leftJoin(users, eq(quotations.createdById, users.id));
+        
+        if (search) {
+          query.where(
+            or(
+              like(quotations.quotationNumber, `%${search}%`),
+              like(customers.name, `%${search}%`),
+              like(customers.email, `%${search}%`)
+            )
+          );
+        }
+        
+        const results = await query.orderBy(desc(quotations.createdAt));
+        
+        // Get items and other relations for each quotation
+        quotationsList = await Promise.all(results.map(async (quotation) => {
+          const items = await this.getQuotationItems(quotation.id);
+          const communicationLogs = await this.getCommunicationLogs(quotation.customerId, quotation.id);
+          const followUpReminders = await this.getFollowUpReminders(quotation.customerId, quotation.id);
+          
+          return {
+            ...quotation,
+            items,
+            communicationLogs,
+            followUpReminders,
+          };
+        }));
+        
+        await setCached(cacheKey, quotationsList, 300);
+      }
+      
+      logger.debug('Quotations loaded', { search, count: quotationsList.length });
+      return quotationsList;
+    } catch (error) {
+      logger.error('Error loading quotations', { error });
+      throw new DatabaseError('Failed to load quotations');
+    }
+  }
+
+  async getQuotation(id: number): Promise<QuotationWithRelations | undefined> {
+    try {
+      const [quotation] = await db.select({
+        id: quotations.id,
+        quotationNumber: quotations.quotationNumber,
+        customerId: quotations.customerId,
+        status: quotations.status,
+        totalAmount: quotations.totalAmount,
+        discountAmount: quotations.discountAmount,
+        taxRate: quotations.taxRate,
+        validityPeriod: quotations.validityPeriod,
+        paymentTerms: quotations.paymentTerms,
+        notes: quotations.notes,
+        createdById: quotations.createdById,
+        createdAt: quotations.createdAt,
+        updatedAt: quotations.updatedAt,
+        customer: customers,
+        createdBy: users,
+      })
+      .from(quotations)
+      .leftJoin(customers, eq(quotations.customerId, customers.id))
+      .leftJoin(users, eq(quotations.createdById, users.id))
+      .where(eq(quotations.id, id));
+
+      if (!quotation) {
+        return undefined;
+      }
+
+      const items = await this.getQuotationItems(quotation.id);
+      const communicationLogs = await this.getCommunicationLogs(quotation.customerId, quotation.id);
+      const followUpReminders = await this.getFollowUpReminders(quotation.customerId, quotation.id);
+
+      return {
+        ...quotation,
+        items,
+        communicationLogs,
+        followUpReminders,
+      };
+    } catch (error) {
+      logger.error('Error loading quotation', { id, error });
+      throw new DatabaseError('Failed to load quotation');
+    }
+  }
+
+  async createQuotation(quotation: InsertQuotation): Promise<Quotation> {
+    try {
+      // Generate quotation number
+      const quotationNumber = `Q${Date.now()}`;
+      
+      const [newQuotation] = await db.insert(quotations).values({
+        ...quotation,
+        quotationNumber,
+      }).returning();
+      
+      invalidateQuotationCache();
+      logger.info('Quotation created', { id: newQuotation.id, quotationNumber });
+      return newQuotation;
+    } catch (error) {
+      logger.error('Error creating quotation', { error });
+      throw new DatabaseError('Failed to create quotation');
+    }
+  }
+
+  async updateQuotation(id: number, quotation: Partial<InsertQuotation>): Promise<Quotation> {
+    try {
+      const [updatedQuotation] = await db.update(quotations).set(quotation).where(eq(quotations.id, id)).returning();
+      if (!updatedQuotation) {
+        throw new NotFoundError('Quotation not found');
+      }
+      invalidateQuotationCache();
+      logger.info('Quotation updated', { id, quotationNumber: updatedQuotation.quotationNumber });
+      return updatedQuotation;
+    } catch (error) {
+      logger.error('Error updating quotation', { id, error });
+      throw new DatabaseError('Failed to update quotation');
+    }
+  }
+
+  async deleteQuotation(id: number): Promise<boolean> {
+    try {
+      const result = await db.delete(quotations).where(eq(quotations.id, id));
+      invalidateQuotationCache();
+      logger.info('Quotation deleted', { id });
+      return result.rowCount > 0;
+    } catch (error) {
+      logger.error('Error deleting quotation', { id, error });
+      throw new DatabaseError('Failed to delete quotation');
+    }
+  }
+
+  // CRM - Quotation item operations
+  async getQuotationItems(quotationId: number): Promise<(QuotationItem & { product: Product })[]> {
+    try {
+      const items = await db.select({
+        id: quotationItems.id,
+        quotationId: quotationItems.quotationId,
+        productId: quotationItems.productId,
+        quantity: quotationItems.quantity,
+        unitPrice: quotationItems.unitPrice,
+        totalPrice: quotationItems.totalPrice,
+        createdAt: quotationItems.createdAt,
+        product: products,
+      })
+      .from(quotationItems)
+      .leftJoin(products, eq(quotationItems.productId, products.id))
+      .where(eq(quotationItems.quotationId, quotationId))
+      .orderBy(asc(quotationItems.createdAt));
+      
+      return items;
+    } catch (error) {
+      logger.error('Error loading quotation items', { quotationId, error });
+      throw new DatabaseError('Failed to load quotation items');
+    }
+  }
+
+  async createQuotationItem(item: InsertQuotationItem): Promise<QuotationItem> {
+    try {
+      const totalPrice = item.quantity * item.unitPrice;
+      
+      const [newItem] = await db.insert(quotationItems).values({
+        ...item,
+        totalPrice,
+      }).returning();
+      
+      invalidateQuotationCache();
+      logger.info('Quotation item created', { id: newItem.id, quotationId: newItem.quotationId });
+      return newItem;
+    } catch (error) {
+      logger.error('Error creating quotation item', { error });
+      throw new DatabaseError('Failed to create quotation item');
+    }
+  }
+
+  async updateQuotationItem(id: number, item: Partial<InsertQuotationItem>): Promise<QuotationItem> {
+    try {
+      const updateData: any = { ...item };
+      
+      if (item.quantity !== undefined || item.unitPrice !== undefined) {
+        const [existingItem] = await db.select().from(quotationItems).where(eq(quotationItems.id, id));
+        if (existingItem) {
+          const quantity = item.quantity !== undefined ? item.quantity : existingItem.quantity;
+          const unitPrice = item.unitPrice !== undefined ? item.unitPrice : existingItem.unitPrice;
+          updateData.totalPrice = quantity * unitPrice;
+        }
+      }
+      
+      const [updatedItem] = await db.update(quotationItems).set(updateData).where(eq(quotationItems.id, id)).returning();
+      if (!updatedItem) {
+        throw new NotFoundError('Quotation item not found');
+      }
+      
+      invalidateQuotationCache();
+      logger.info('Quotation item updated', { id });
+      return updatedItem;
+    } catch (error) {
+      logger.error('Error updating quotation item', { id, error });
+      throw new DatabaseError('Failed to update quotation item');
+    }
+  }
+
+  async deleteQuotationItem(id: number): Promise<boolean> {
+    try {
+      const result = await db.delete(quotationItems).where(eq(quotationItems.id, id));
+      invalidateQuotationCache();
+      logger.info('Quotation item deleted', { id });
+      return result.rowCount > 0;
+    } catch (error) {
+      logger.error('Error deleting quotation item', { id, error });
+      throw new DatabaseError('Failed to delete quotation item');
+    }
+  }
+
+  // CRM - Communication log operations
+  async getCommunicationLogs(customerId?: number, quotationId?: number): Promise<(CommunicationLog & { user: User })[]> {
+    try {
+      const query = db.select({
+        id: communicationLogs.id,
+        customerId: communicationLogs.customerId,
+        quotationId: communicationLogs.quotationId,
+        userId: communicationLogs.userId,
+        type: communicationLogs.type,
+        subject: communicationLogs.subject,
+        content: communicationLogs.content,
+        direction: communicationLogs.direction,
+        scheduledDate: communicationLogs.scheduledDate,
+        completedDate: communicationLogs.completedDate,
+        followUpDate: communicationLogs.followUpDate,
+        createdAt: communicationLogs.createdAt,
+        user: users,
+      })
+      .from(communicationLogs)
+      .leftJoin(users, eq(communicationLogs.userId, users.id));
+      
+      if (customerId) {
+        query.where(eq(communicationLogs.customerId, customerId));
+      }
+      
+      if (quotationId) {
+        query.where(eq(communicationLogs.quotationId, quotationId));
+      }
+      
+      const logs = await query.orderBy(desc(communicationLogs.createdAt));
+      return logs;
+    } catch (error) {
+      logger.error('Error loading communication logs', { customerId, quotationId, error });
+      throw new DatabaseError('Failed to load communication logs');
+    }
+  }
+
+  async createCommunicationLog(log: InsertCommunicationLog): Promise<CommunicationLog> {
+    try {
+      const [newLog] = await db.insert(communicationLogs).values(log).returning();
+      logger.info('Communication log created', { id: newLog.id, type: newLog.type });
+      return newLog;
+    } catch (error) {
+      logger.error('Error creating communication log', { error });
+      throw new DatabaseError('Failed to create communication log');
+    }
+  }
+
+  async updateCommunicationLog(id: number, log: Partial<InsertCommunicationLog>): Promise<CommunicationLog> {
+    try {
+      const [updatedLog] = await db.update(communicationLogs).set(log).where(eq(communicationLogs.id, id)).returning();
+      if (!updatedLog) {
+        throw new NotFoundError('Communication log not found');
+      }
+      logger.info('Communication log updated', { id });
+      return updatedLog;
+    } catch (error) {
+      logger.error('Error updating communication log', { id, error });
+      throw new DatabaseError('Failed to update communication log');
+    }
+  }
+
+  async deleteCommunicationLog(id: number): Promise<boolean> {
+    try {
+      const result = await db.delete(communicationLogs).where(eq(communicationLogs.id, id));
+      logger.info('Communication log deleted', { id });
+      return result.rowCount > 0;
+    } catch (error) {
+      logger.error('Error deleting communication log', { id, error });
+      throw new DatabaseError('Failed to delete communication log');
+    }
+  }
+
+  // CRM - Follow-up reminder operations
+  async getFollowUpReminders(customerId?: number, quotationId?: number): Promise<(FollowUpReminder & { user: User })[]> {
+    try {
+      const query = db.select({
+        id: followUpReminders.id,
+        customerId: followUpReminders.customerId,
+        quotationId: followUpReminders.quotationId,
+        userId: followUpReminders.userId,
+        title: followUpReminders.title,
+        description: followUpReminders.description,
+        reminderDate: followUpReminders.reminderDate,
+        priority: followUpReminders.priority,
+        isCompleted: followUpReminders.isCompleted,
+        completedAt: followUpReminders.completedAt,
+        createdAt: followUpReminders.createdAt,
+        updatedAt: followUpReminders.updatedAt,
+        user: users,
+      })
+      .from(followUpReminders)
+      .leftJoin(users, eq(followUpReminders.userId, users.id));
+      
+      if (customerId) {
+        query.where(eq(followUpReminders.customerId, customerId));
+      }
+      
+      if (quotationId) {
+        query.where(eq(followUpReminders.quotationId, quotationId));
+      }
+      
+      const reminders = await query.orderBy(desc(followUpReminders.reminderDate));
+      return reminders;
+    } catch (error) {
+      logger.error('Error loading follow-up reminders', { customerId, quotationId, error });
+      throw new DatabaseError('Failed to load follow-up reminders');
+    }
+  }
+
+  async createFollowUpReminder(reminder: InsertFollowUpReminder): Promise<FollowUpReminder> {
+    try {
+      const [newReminder] = await db.insert(followUpReminders).values(reminder).returning();
+      logger.info('Follow-up reminder created', { id: newReminder.id, title: newReminder.title });
+      return newReminder;
+    } catch (error) {
+      logger.error('Error creating follow-up reminder', { error });
+      throw new DatabaseError('Failed to create follow-up reminder');
+    }
+  }
+
+  async updateFollowUpReminder(id: number, reminder: Partial<InsertFollowUpReminder>): Promise<FollowUpReminder> {
+    try {
+      const [updatedReminder] = await db.update(followUpReminders).set(reminder).where(eq(followUpReminders.id, id)).returning();
+      if (!updatedReminder) {
+        throw new NotFoundError('Follow-up reminder not found');
+      }
+      logger.info('Follow-up reminder updated', { id });
+      return updatedReminder;
+    } catch (error) {
+      logger.error('Error updating follow-up reminder', { id, error });
+      throw new DatabaseError('Failed to update follow-up reminder');
+    }
+  }
+
+  async deleteFollowUpReminder(id: number): Promise<boolean> {
+    try {
+      const result = await db.delete(followUpReminders).where(eq(followUpReminders.id, id));
+      logger.info('Follow-up reminder deleted', { id });
+      return result.rowCount > 0;
+    } catch (error) {
+      logger.error('Error deleting follow-up reminder', { id, error });
+      throw new DatabaseError('Failed to delete follow-up reminder');
+    }
   }
 }
 

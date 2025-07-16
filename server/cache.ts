@@ -14,6 +14,13 @@ export const cacheKeys = {
   DELAYED_DEVICES: 'delayed_devices',
   RECENT_ACTIVITY: 'recent_activity',
   NOTIFICATIONS: 'notifications',
+  PRODUCTS: 'products',
+  QUOTATIONS: 'quotations',
+  products: (search?: string) => `products:${search || 'all'}`,
+  quotations: (search?: string) => `quotations:${search || 'all'}`,
+  customers: (search?: string) => `customers:${search || 'all'}`,
+  devices: (search?: string) => `devices:${search || 'all'}`,
+  vendors: (search?: string) => `vendors:${search || 'all'}`,
 };
 
 export const getCached = <T>(key: string): T | undefined => {
@@ -48,4 +55,24 @@ export const invalidateCustomerCache = (): void => {
 
 export const invalidateVendorCache = (): void => {
   deleteCached(cacheKeys.VENDORS);
+};
+
+export const invalidateProductCache = (): void => {
+  deleteCached(cacheKeys.PRODUCTS);
+  // Delete all product cache keys
+  for (const key of cache.keys()) {
+    if (key.startsWith('products:')) {
+      deleteCached(key);
+    }
+  }
+};
+
+export const invalidateQuotationCache = (): void => {
+  deleteCached(cacheKeys.QUOTATIONS);
+  // Delete all quotation cache keys
+  for (const key of cache.keys()) {
+    if (key.startsWith('quotations:')) {
+      deleteCached(key);
+    }
+  }
 };

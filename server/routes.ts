@@ -12,6 +12,11 @@ import {
   updateUserSchema,
   insertApiKeySchema,
   insertSystemSettingsSchema,
+  insertProductSchema,
+  insertQuotationSchema,
+  insertQuotationItemSchema,
+  insertCommunicationLogSchema,
+  insertFollowUpReminderSchema,
 } from "@shared/schema";
 import { z } from "zod";
 import multer from "multer";
@@ -2829,6 +2834,251 @@ export async function registerRoutes(app: Express): Promise<Server> {
       logger.error('Error getting AI dashboard overview:', error);
       res.status(500).json({ message: 'Failed to get AI dashboard overview' });
     }
+  }));
+
+  // CRM - Products API
+  app.get('/api/products', isAuthenticated, asyncHandler(async (req, res) => {
+    const { search } = req.query;
+    const products = await storage.getProducts(search as string);
+    res.json(products);
+  }));
+
+  app.get('/api/products/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid product ID' });
+    }
+    
+    const product = await storage.getProduct(id);
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+    
+    res.json(product);
+  }));
+
+  app.post('/api/products', isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const validatedData = insertProductSchema.parse(req.body);
+    const product = await storage.createProduct(validatedData);
+    res.status(201).json(product);
+  }));
+
+  app.put('/api/products/:id', isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid product ID' });
+    }
+    
+    const validatedData = insertProductSchema.partial().parse(req.body);
+    const product = await storage.updateProduct(id, validatedData);
+    res.json(product);
+  }));
+
+  app.delete('/api/products/:id', isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid product ID' });
+    }
+    
+    const deleted = await storage.deleteProduct(id);
+    if (!deleted) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+    
+    res.status(204).send();
+  }));
+
+  // CRM - Quotations API
+  app.get('/api/quotations', isAuthenticated, asyncHandler(async (req, res) => {
+    const { search } = req.query;
+    const quotations = await storage.getQuotations(search as string);
+    res.json(quotations);
+  }));
+
+  app.get('/api/quotations/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid quotation ID' });
+    }
+    
+    const quotation = await storage.getQuotation(id);
+    if (!quotation) {
+      return res.status(404).json({ message: 'Quotation not found' });
+    }
+    
+    res.json(quotation);
+  }));
+
+  app.post('/api/quotations', isAuthenticated, asyncHandler(async (req, res) => {
+    const validatedData = insertQuotationSchema.parse({
+      ...req.body,
+      createdById: req.user.id
+    });
+    const quotation = await storage.createQuotation(validatedData);
+    res.status(201).json(quotation);
+  }));
+
+  app.put('/api/quotations/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid quotation ID' });
+    }
+    
+    const validatedData = insertQuotationSchema.partial().parse(req.body);
+    const quotation = await storage.updateQuotation(id, validatedData);
+    res.json(quotation);
+  }));
+
+  app.delete('/api/quotations/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid quotation ID' });
+    }
+    
+    const deleted = await storage.deleteQuotation(id);
+    if (!deleted) {
+      return res.status(404).json({ message: 'Quotation not found' });
+    }
+    
+    res.status(204).send();
+  }));
+
+  // CRM - Quotation Items API
+  app.get('/api/quotations/:id/items', isAuthenticated, asyncHandler(async (req, res) => {
+    const quotationId = parseInt(req.params.id);
+    if (isNaN(quotationId)) {
+      return res.status(400).json({ message: 'Invalid quotation ID' });
+    }
+    
+    const items = await storage.getQuotationItems(quotationId);
+    res.json(items);
+  }));
+
+  app.post('/api/quotations/:id/items', isAuthenticated, asyncHandler(async (req, res) => {
+    const quotationId = parseInt(req.params.id);
+    if (isNaN(quotationId)) {
+      return res.status(400).json({ message: 'Invalid quotation ID' });
+    }
+    
+    const validatedData = insertQuotationItemSchema.parse({
+      ...req.body,
+      quotationId
+    });
+    const item = await storage.createQuotationItem(validatedData);
+    res.status(201).json(item);
+  }));
+
+  app.put('/api/quotation-items/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid quotation item ID' });
+    }
+    
+    const validatedData = insertQuotationItemSchema.partial().parse(req.body);
+    const item = await storage.updateQuotationItem(id, validatedData);
+    res.json(item);
+  }));
+
+  app.delete('/api/quotation-items/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid quotation item ID' });
+    }
+    
+    const deleted = await storage.deleteQuotationItem(id);
+    if (!deleted) {
+      return res.status(404).json({ message: 'Quotation item not found' });
+    }
+    
+    res.status(204).send();
+  }));
+
+  // CRM - Communication Logs API
+  app.get('/api/communication-logs', isAuthenticated, asyncHandler(async (req, res) => {
+    const { customerId, quotationId } = req.query;
+    const logs = await storage.getCommunicationLogs(
+      customerId ? parseInt(customerId as string) : undefined,
+      quotationId ? parseInt(quotationId as string) : undefined
+    );
+    res.json(logs);
+  }));
+
+  app.post('/api/communication-logs', isAuthenticated, asyncHandler(async (req, res) => {
+    const validatedData = insertCommunicationLogSchema.parse({
+      ...req.body,
+      userId: req.user.id
+    });
+    const log = await storage.createCommunicationLog(validatedData);
+    res.status(201).json(log);
+  }));
+
+  app.put('/api/communication-logs/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid communication log ID' });
+    }
+    
+    const validatedData = insertCommunicationLogSchema.partial().parse(req.body);
+    const log = await storage.updateCommunicationLog(id, validatedData);
+    res.json(log);
+  }));
+
+  app.delete('/api/communication-logs/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid communication log ID' });
+    }
+    
+    const deleted = await storage.deleteCommunicationLog(id);
+    if (!deleted) {
+      return res.status(404).json({ message: 'Communication log not found' });
+    }
+    
+    res.status(204).send();
+  }));
+
+  // CRM - Follow-up Reminders API
+  app.get('/api/follow-up-reminders', isAuthenticated, asyncHandler(async (req, res) => {
+    const { customerId, quotationId } = req.query;
+    const reminders = await storage.getFollowUpReminders(
+      customerId ? parseInt(customerId as string) : undefined,
+      quotationId ? parseInt(quotationId as string) : undefined
+    );
+    res.json(reminders);
+  }));
+
+  app.post('/api/follow-up-reminders', isAuthenticated, asyncHandler(async (req, res) => {
+    const validatedData = insertFollowUpReminderSchema.parse({
+      ...req.body,
+      userId: req.user.id
+    });
+    const reminder = await storage.createFollowUpReminder(validatedData);
+    res.status(201).json(reminder);
+  }));
+
+  app.put('/api/follow-up-reminders/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid follow-up reminder ID' });
+    }
+    
+    const validatedData = insertFollowUpReminderSchema.partial().parse(req.body);
+    const reminder = await storage.updateFollowUpReminder(id, validatedData);
+    res.json(reminder);
+  }));
+
+  app.delete('/api/follow-up-reminders/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid follow-up reminder ID' });
+    }
+    
+    const deleted = await storage.deleteFollowUpReminder(id);
+    if (!deleted) {
+      return res.status(404).json({ message: 'Follow-up reminder not found' });
+    }
+    
+    res.status(204).send();
   }));
 
   const httpServer = createServer(app);

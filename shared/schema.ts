@@ -44,6 +44,12 @@ export const workflowPriorityEnum = pgEnum("workflow_priority", ["low", "medium"
 export const executionStatusEnum = pgEnum("execution_status", ["pending", "running", "completed", "failed", "cancelled"]);
 export const actionStatusEnum = pgEnum("action_status", ["pending", "completed", "failed", "skipped"]);
 
+// CRM Quotation System Enums
+export const productCategoryEnum = pgEnum("product_category", ["routers", "switches", "access_points", "firewalls", "cables", "adapters", "accessories"]);
+export const quotationStatusEnum = pgEnum("quotation_status", ["draft", "sent", "accepted", "rejected", "expired", "converted"]);
+export const quotationValidityEnum = pgEnum("quotation_validity", ["7_days", "15_days", "30_days", "60_days", "90_days"]);
+export const paymentTermsEnum = pgEnum("payment_terms", ["net_30", "net_60", "net_90", "cash_on_delivery", "advance_payment"]);
+
 // Session storage table (mandatory for auth)
 export const sessions = pgTable(
   "sessions",
@@ -209,6 +215,99 @@ export const systemSettings = pgTable("system_settings", {
   accentColor: varchar("accent_color").default("#7c3aed"),
   showLogoInHeader: boolean("show_logo_in_header").default(true),
   darkMode: boolean("dark_mode").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// CRM Product Management Tables
+export const products = pgTable("products", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  category: productCategoryEnum("category").notNull(),
+  sku: varchar("sku", { length: 100 }).unique().notNull(),
+  price: integer("price").notNull(), // Price in cents
+  costPrice: integer("cost_price"), // Cost price in cents
+  brand: varchar("brand", { length: 100 }),
+  model: varchar("model", { length: 100 }),
+  specifications: jsonb("specifications"), // JSON field for technical specs
+  stockQuantity: integer("stock_quantity").default(0),
+  minimumStock: integer("minimum_stock").default(0),
+  isActive: boolean("is_active").default(true),
+  imageUrl: varchar("image_url"),
+  warranty: varchar("warranty", { length: 100 }),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// CRM Quotation Management Tables
+export const quotations = pgTable("quotations", {
+  id: serial("id").primaryKey(),
+  quotationNumber: varchar("quotation_number", { length: 50 }).unique().notNull(),
+  customerId: integer("customer_id").references(() => customers.id).notNull(),
+  createdById: varchar("created_by_id").references(() => users.id).notNull(),
+  status: quotationStatusEnum("status").default("draft").notNull(),
+  validityPeriod: quotationValidityEnum("validity_period").default("30_days").notNull(),
+  paymentTerms: paymentTermsEnum("payment_terms").default("net_30").notNull(),
+  subtotal: integer("subtotal").notNull(), // Subtotal in cents
+  taxRate: integer("tax_rate").default(0), // Tax rate in basis points (e.g., 1500 = 15%)
+  taxAmount: integer("tax_amount").default(0), // Tax amount in cents
+  discountAmount: integer("discount_amount").default(0), // Discount in cents
+  totalAmount: integer("total_amount").notNull(), // Total amount in cents
+  notes: text("notes"),
+  internalNotes: text("internal_notes"),
+  sentDate: timestamp("sent_date"),
+  expiryDate: timestamp("expiry_date"),
+  acceptedDate: timestamp("accepted_date"),
+  rejectedDate: timestamp("rejected_date"),
+  rejectionReason: text("rejection_reason"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// CRM Quotation Items Table
+export const quotationItems = pgTable("quotation_items", {
+  id: serial("id").primaryKey(),
+  quotationId: integer("quotation_id").references(() => quotations.id, { onDelete: "cascade" }).notNull(),
+  productId: integer("product_id").references(() => products.id).notNull(),
+  quantity: integer("quantity").notNull(),
+  unitPrice: integer("unit_price").notNull(), // Unit price in cents
+  totalPrice: integer("total_price").notNull(), // Total price in cents
+  description: text("description"), // Custom description override
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// CRM Communication Log Table
+export const communicationLogs = pgTable("communication_logs", {
+  id: serial("id").primaryKey(),
+  customerId: integer("customer_id").references(() => customers.id).notNull(),
+  quotationId: integer("quotation_id").references(() => quotations.id),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  type: varchar("type", { length: 50 }).notNull(), // email, call, meeting, note
+  subject: varchar("subject", { length: 255 }),
+  content: text("content").notNull(),
+  attachmentUrl: varchar("attachment_url"),
+  attachmentType: varchar("attachment_type", { length: 20 }),
+  scheduledDate: timestamp("scheduled_date"),
+  completedDate: timestamp("completed_date"),
+  isFollowUp: boolean("is_follow_up").default(false),
+  followUpDate: timestamp("follow_up_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// CRM Follow-up Reminders Table
+export const followUpReminders = pgTable("follow_up_reminders", {
+  id: serial("id").primaryKey(),
+  customerId: integer("customer_id").references(() => customers.id).notNull(),
+  quotationId: integer("quotation_id").references(() => quotations.id),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  description: text("description"),
+  reminderDate: timestamp("reminder_date").notNull(),
+  isCompleted: boolean("is_completed").default(false),
+  completedDate: timestamp("completed_date"),
+  priority: varchar("priority", { length: 20 }).default("medium"), // high, medium, low
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -434,6 +533,66 @@ export const workflowActionsRelations = relations(workflowActions, ({ one }) => 
   }),
 }));
 
+// CRM Relations
+export const productsRelations = relations(products, ({ many }) => ({
+  quotationItems: many(quotationItems),
+}));
+
+export const quotationsRelations = relations(quotations, ({ one, many }) => ({
+  customer: one(customers, {
+    fields: [quotations.customerId],
+    references: [customers.id],
+  }),
+  createdBy: one(users, {
+    fields: [quotations.createdById],
+    references: [users.id],
+  }),
+  items: many(quotationItems),
+  communicationLogs: many(communicationLogs),
+  followUpReminders: many(followUpReminders),
+}));
+
+export const quotationItemsRelations = relations(quotationItems, ({ one }) => ({
+  quotation: one(quotations, {
+    fields: [quotationItems.quotationId],
+    references: [quotations.id],
+  }),
+  product: one(products, {
+    fields: [quotationItems.productId],
+    references: [products.id],
+  }),
+}));
+
+export const communicationLogsRelations = relations(communicationLogs, ({ one }) => ({
+  customer: one(customers, {
+    fields: [communicationLogs.customerId],
+    references: [customers.id],
+  }),
+  quotation: one(quotations, {
+    fields: [communicationLogs.quotationId],
+    references: [quotations.id],
+  }),
+  user: one(users, {
+    fields: [communicationLogs.userId],
+    references: [users.id],
+  }),
+}));
+
+export const followUpRemindersRelations = relations(followUpReminders, ({ one }) => ({
+  customer: one(customers, {
+    fields: [followUpReminders.customerId],
+    references: [customers.id],
+  }),
+  quotation: one(quotations, {
+    fields: [followUpReminders.quotationId],
+    references: [quotations.id],
+  }),
+  user: one(users, {
+    fields: [followUpReminders.userId],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas
 export const insertCustomerSchema = createInsertSchema(customers).omit({
   id: true,
@@ -541,6 +700,67 @@ export const insertSystemSettingsSchema = createInsertSchema(systemSettings).omi
   accentColor: z.string().regex(/^#[0-9A-F]{6}$/i, "Invalid hex color format"),
 });
 
+// CRM Insert Schemas
+export const insertProductSchema = createInsertSchema(products).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  name: z.string().min(1, "Product name is required"),
+  category: z.enum(["routers", "switches", "access_points", "firewalls", "cables", "adapters", "accessories"]),
+  sku: z.string().min(1, "SKU is required"),
+  price: z.number().min(0, "Price must be positive"),
+  costPrice: z.number().min(0, "Cost price must be positive").optional(),
+  stockQuantity: z.number().min(0, "Stock quantity must be non-negative").default(0),
+  minimumStock: z.number().min(0, "Minimum stock must be non-negative").default(0),
+});
+
+export const insertQuotationSchema = createInsertSchema(quotations).omit({
+  id: true,
+  quotationNumber: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  customerId: z.number().min(1, "Customer is required"),
+  validityPeriod: z.enum(["7_days", "15_days", "30_days", "60_days", "90_days"]).default("30_days"),
+  paymentTerms: z.enum(["net_30", "net_60", "net_90", "cash_on_delivery", "advance_payment"]).default("net_30"),
+  taxRate: z.number().min(0).max(10000).default(0), // In basis points
+  discountAmount: z.number().min(0).default(0),
+});
+
+export const insertQuotationItemSchema = createInsertSchema(quotationItems).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  quotationId: z.number().min(1, "Quotation is required"),
+  productId: z.number().min(1, "Product is required"),
+  quantity: z.number().min(1, "Quantity must be at least 1"),
+  unitPrice: z.number().min(0, "Unit price must be positive"),
+});
+
+export const insertCommunicationLogSchema = createInsertSchema(communicationLogs).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  customerId: z.number().min(1, "Customer is required"),
+  type: z.enum(["email", "call", "meeting", "note"]),
+  content: z.string().min(1, "Content is required"),
+  scheduledDate: z.coerce.date().optional(),
+  completedDate: z.coerce.date().optional(),
+  followUpDate: z.coerce.date().optional(),
+});
+
+export const insertFollowUpReminderSchema = createInsertSchema(followUpReminders).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  customerId: z.number().min(1, "Customer is required"),
+  title: z.string().min(1, "Title is required"),
+  reminderDate: z.coerce.date(),
+  priority: z.enum(["high", "medium", "low"]).default("medium"),
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -574,6 +794,31 @@ export type ApiKey = typeof apiKeys.$inferSelect;
 
 export type InsertSystemSettings = z.infer<typeof insertSystemSettingsSchema>;
 export type SystemSettings = typeof systemSettings.$inferSelect;
+
+// CRM Types
+export type InsertProduct = z.infer<typeof insertProductSchema>;
+export type Product = typeof products.$inferSelect;
+
+export type InsertQuotation = z.infer<typeof insertQuotationSchema>;
+export type Quotation = typeof quotations.$inferSelect;
+
+export type InsertQuotationItem = z.infer<typeof insertQuotationItemSchema>;
+export type QuotationItem = typeof quotationItems.$inferSelect;
+
+export type InsertCommunicationLog = z.infer<typeof insertCommunicationLogSchema>;
+export type CommunicationLog = typeof communicationLogs.$inferSelect;
+
+export type InsertFollowUpReminder = z.infer<typeof insertFollowUpReminderSchema>;
+export type FollowUpReminder = typeof followUpReminders.$inferSelect;
+
+// CRM Types with Relations
+export type QuotationWithRelations = Quotation & {
+  customer: Customer;
+  createdBy: User;
+  items: (QuotationItem & { product: Product })[];
+  communicationLogs: (CommunicationLog & { user: User })[];
+  followUpReminders: (FollowUpReminder & { user: User })[];
+};
 
 // Device with relations
 export type DeviceWithRelations = Device & {

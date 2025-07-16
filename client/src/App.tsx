@@ -38,6 +38,8 @@ import MultiTenant from "@/pages/MultiTenant";
 import CustomReports from "@/pages/CustomReports";
 import DatabaseMonitoring from "@/pages/DatabaseMonitoring";
 import AIManagement from "@/pages/AIManagement";
+import Products from "@/pages/products";
+import Quotations from "@/pages/quotations";
 import Login from "@/pages/login";
 import NotFound from "@/pages/not-found";
 
@@ -100,6 +102,8 @@ function Router() {
         <Route path="/enterprise/multi-tenant" component={MultiTenant} />
         <Route path="/enterprise/custom-reports" component={CustomReports} />
         <Route path="/enterprise/database" component={DatabaseMonitoring} />
+        <Route path="/products" component={Products} />
+        <Route path="/quotations" component={Quotations} />
         <Route component={NotFound} />
       </Switch>
     </MainLayout>

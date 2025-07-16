@@ -23,7 +23,9 @@ import {
   Database,
   FileText,
   Globe,
-  Brain
+  Brain,
+  Package,
+  Calculator
 } from "lucide-react";
 import { NotificationBadge } from "@/components/notifications-panel";
 // Logo will be served from public folder
@@ -37,6 +39,8 @@ const getNavigationItems = (userRole: string) => {
     { path: "/devices", label: "All Devices", icon: Laptop },
     { path: "/customers", label: "Customers", icon: Users },
     { path: "/vendors", label: "Vendors", icon: Building2 },
+    { path: "/products", label: "Products", icon: Package },
+    { path: "/quotations", label: "Quotations", icon: Calculator },
     { path: "/tickets", label: "Agent Tickets", icon: Ticket },
     { path: "/deliveries", label: "Deliveries", icon: Truck },
     { path: "/notifications", label: "Notifications", icon: Bell, hasBadge: true },
@@ -49,6 +53,8 @@ const getNavigationItems = (userRole: string) => {
     { path: "/devices/assigned", label: "My Devices", icon: Laptop },
     { path: "/devices", label: "All Devices", icon: Laptop },
     { path: "/customers", label: "Customers", icon: Users },
+    { path: "/products", label: "Products", icon: Package },
+    { path: "/quotations", label: "Quotations", icon: Calculator },
     { path: "/tickets", label: "Agent Tickets", icon: Ticket },
     { path: "/deliveries", label: "Deliveries", icon: Truck },
     { path: "/notifications", label: "Notifications", icon: Bell, hasBadge: true },
