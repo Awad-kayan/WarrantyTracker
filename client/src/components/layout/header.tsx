@@ -28,6 +28,10 @@ const pageTitle = {
   "/enterprise/multi-tenant": "Multi-Tenant",
   "/enterprise/custom-reports": "Custom Reports",
   "/enterprise/database": "Database Monitoring",
+  "/products": "Products",
+  "/quotations": "Quotations",
+  "/orders": "Orders",
+  "/invoices": "Invoices",
 };
 
 const pageDescription = {
@@ -53,6 +57,10 @@ const pageDescription = {
   "/enterprise/multi-tenant": "Multi-tenant architecture with isolated data management",
   "/enterprise/custom-reports": "Advanced reporting system with flexible field selection",
   "/enterprise/database": "Database performance metrics and health monitoring",
+  "/products": "Manage networking hardware products and inventory",
+  "/quotations": "Create and manage customer quotations",
+  "/orders": "Track and manage customer orders",
+  "/invoices": "Generate and manage customer invoices",
 };
 
 export default function Header() {
