@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -34,6 +35,7 @@ import {
 export default function Reports() {
   const [dateRange, setDateRange] = useState("30");
   const [reportType, setReportType] = useState("devices");
+  const [, setLocation] = useLocation();
 
   const { data: statusCounts = [] } = useQuery({
     queryKey: ["/api/dashboard/status-counts"],
@@ -170,7 +172,10 @@ export default function Reports() {
 
           {/* Enhanced Key Metrics */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <Card className="group border-0 cursor-pointer hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 shadow-lg hover:shadow-blue-200/50">
+            <Card 
+              onClick={() => setLocation('/devices-new')}
+              className="group border-0 cursor-pointer hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 shadow-lg hover:shadow-blue-200/50"
+            >
               <CardContent className="p-6 relative overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-br from-blue-400/5 to-indigo-400/5"></div>
                 <div className="absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-blue-200/20 to-indigo-200/20 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
@@ -185,11 +190,17 @@ export default function Reports() {
                   </div>
                   <h3 className="text-base font-bold text-blue-800 mb-2">Total Devices</h3>
                   <p className="text-sm text-blue-700 leading-relaxed">All registered devices in the system</p>
+                  <div className="mt-3 flex items-center text-xs text-blue-600 font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <span>Click to view all devices →</span>
+                  </div>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="group border-0 cursor-pointer hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-green-50 to-emerald-50 hover:from-green-100 hover:to-emerald-100 shadow-lg hover:shadow-green-200/50">
+            <Card 
+              onClick={() => setLocation('/devices-new?status=delivered_to_customer')}
+              className="group border-0 cursor-pointer hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-green-50 to-emerald-50 hover:from-green-100 hover:to-emerald-100 shadow-lg hover:shadow-green-200/50"
+            >
               <CardContent className="p-6 relative overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-br from-green-400/5 to-emerald-400/5"></div>
                 <div className="absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-green-200/20 to-emerald-200/20 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
@@ -204,11 +215,17 @@ export default function Reports() {
                   </div>
                   <h3 className="text-base font-bold text-green-800 mb-2">Completion Rate</h3>
                   <p className="text-sm text-green-700 leading-relaxed">Devices delivered to customers</p>
+                  <div className="mt-3 flex items-center text-xs text-green-600 font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <span>Click to view delivered devices →</span>
+                  </div>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="group border-0 cursor-pointer hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-purple-50 to-violet-50 hover:from-purple-100 hover:to-violet-100 shadow-lg hover:shadow-purple-200/50">
+            <Card 
+              onClick={() => setLocation('/customers')}
+              className="group border-0 cursor-pointer hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-purple-50 to-violet-50 hover:from-purple-100 hover:to-violet-100 shadow-lg hover:shadow-purple-200/50"
+            >
               <CardContent className="p-6 relative overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-br from-purple-400/5 to-violet-400/5"></div>
                 <div className="absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-purple-200/20 to-violet-200/20 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
@@ -223,11 +240,17 @@ export default function Reports() {
                   </div>
                   <h3 className="text-base font-bold text-purple-800 mb-2">Total Customers</h3>
                   <p className="text-sm text-purple-700 leading-relaxed">Unique customers served</p>
+                  <div className="mt-3 flex items-center text-xs text-purple-600 font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <span>Click to view customer list →</span>
+                  </div>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="group border-0 cursor-pointer hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-orange-50 to-amber-50 hover:from-orange-100 hover:to-amber-100 shadow-lg hover:shadow-orange-200/50">
+            <Card 
+              onClick={() => setLocation('/devices-new?view=processing-time')}
+              className="group border-0 cursor-pointer hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-orange-50 to-amber-50 hover:from-orange-100 hover:to-amber-100 shadow-lg hover:shadow-orange-200/50"
+            >
               <CardContent className="p-6 relative overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-br from-orange-400/5 to-amber-400/5"></div>
                 <div className="absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-orange-200/20 to-amber-200/20 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
@@ -242,6 +265,9 @@ export default function Reports() {
                   </div>
                   <h3 className="text-base font-bold text-orange-800 mb-2">Avg Processing Time</h3>
                   <p className="text-sm text-orange-700 leading-relaxed">Days from receipt to completion</p>
+                  <div className="mt-3 flex items-center text-xs text-orange-600 font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <span>Click to view processing times →</span>
+                  </div>
                 </div>
               </CardContent>
             </Card>
