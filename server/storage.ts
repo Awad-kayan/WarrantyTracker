@@ -2251,7 +2251,11 @@ export class DatabaseStorage implements IStorage {
       // Convert numeric fields to integers for the database
       const quotationData = {
         quotationNumber,
+        title: quotation.title,
         customerId: quotation.customerId,
+        clientName: quotation.clientName,
+        clientEmail: quotation.clientEmail,
+        clientPhone: quotation.clientPhone,
         createdById: quotation.createdById,
         status: quotation.status || 'draft',
         validityPeriod: quotation.validityPeriod || '30_days',
@@ -2259,6 +2263,8 @@ export class DatabaseStorage implements IStorage {
         subtotal: Math.round((quotation.subtotal || 0) * 100), // Convert to cents
         taxRate: Math.round((quotation.taxRate || 0) * 100), // Convert percentage to basis points
         taxAmount: Math.round((quotation.taxAmount || 0) * 100), // Convert to cents
+        discountType: quotation.discountType || 'amount',
+        discountValue: Math.round((quotation.discountValue || 0) * 100), // Convert to cents
         discountAmount: Math.round((quotation.discountAmount || 0) * 100), // Convert to cents
         totalAmount: Math.round((quotation.totalAmount || 0) * 100), // Convert to cents
         notes: quotation.notes || null,
@@ -2330,12 +2336,32 @@ export class DatabaseStorage implements IStorage {
 
   async createQuotationItem(item: InsertQuotationItem): Promise<QuotationItem> {
     try {
-      const totalPrice = Math.round(item.quantity * item.unitPrice * 100); // Convert to cents
+      // Calculate item-level discount amount
+      const unitPriceInCents = Math.round(item.unitPrice * 100);
+      const costInCents = Math.round(item.cost * 100);
+      let itemDiscountAmount = 0;
+      
+      if (item.itemDiscountType === 'percentage') {
+        itemDiscountAmount = Math.round((unitPriceInCents * item.quantity * item.itemDiscountValue) / 100);
+      } else if (item.itemDiscountType === 'amount') {
+        itemDiscountAmount = Math.round(item.itemDiscountValue * 100);
+      }
+      
+      const totalPrice = Math.round(item.quantity * unitPriceInCents) - itemDiscountAmount;
       
       const [newItem] = await db.insert(quotationItems).values({
-        ...item,
-        unitPrice: Math.round(item.unitPrice * 100), // Convert to cents
+        quotationId: item.quotationId,
+        productId: item.productId,
+        modelNumber: item.modelNumber,
+        description: item.description,
+        quantity: item.quantity,
+        unitPrice: unitPriceInCents,
+        cost: costInCents,
+        itemDiscountType: item.itemDiscountType || 'none',
+        itemDiscountValue: Math.round((item.itemDiscountValue || 0) * 100),
+        itemDiscountAmount,
         totalPrice,
+        notes: item.notes || null,
       }).returning();
       
       invalidateQuotationCache();

@@ -251,7 +251,11 @@ export const products = pgTable("products", {
 export const quotations = pgTable("quotations", {
   id: serial("id").primaryKey(),
   quotationNumber: varchar("quotation_number", { length: 50 }).unique().notNull(),
+  title: varchar("title", { length: 255 }).notNull(), // Quotation Title
   customerId: integer("customer_id").references(() => customers.id).notNull(),
+  clientName: varchar("client_name", { length: 255 }).notNull(), // Client Name
+  clientEmail: varchar("client_email", { length: 255 }).notNull(), // Email Address
+  clientPhone: varchar("client_phone", { length: 50 }).notNull(), // Phone Number
   createdById: varchar("created_by_id").references(() => users.id).notNull(),
   status: quotationStatusEnum("status").default("draft").notNull(),
   validityPeriod: quotationValidityEnum("validity_period").default("30_days").notNull(),
@@ -259,7 +263,9 @@ export const quotations = pgTable("quotations", {
   subtotal: integer("subtotal").notNull(), // Subtotal in cents
   taxRate: integer("tax_rate").default(0), // Tax rate in basis points (e.g., 1500 = 15%)
   taxAmount: integer("tax_amount").default(0), // Tax amount in cents
-  discountAmount: integer("discount_amount").default(0), // Discount in cents
+  discountType: varchar("discount_type", { length: 20 }).default("amount"), // "percentage" or "amount"
+  discountValue: integer("discount_value").default(0), // Discount value (percentage or amount in cents)
+  discountAmount: integer("discount_amount").default(0), // Calculated discount amount in cents
   totalAmount: integer("total_amount").notNull(), // Total amount in cents
   notes: text("notes"),
   internalNotes: text("internal_notes"),
@@ -277,10 +283,15 @@ export const quotationItems = pgTable("quotation_items", {
   id: serial("id").primaryKey(),
   quotationId: integer("quotation_id").references(() => quotations.id, { onDelete: "cascade" }).notNull(),
   productId: integer("product_id").references(() => products.id).notNull(),
-  quantity: integer("quantity").notNull(),
+  modelNumber: varchar("model_number", { length: 100 }).notNull(), // Model Number
+  description: text("description").notNull(), // Description
+  quantity: integer("quantity").notNull(), // Quantity
   unitPrice: integer("unit_price").notNull(), // Unit price in cents
-  totalPrice: integer("total_price").notNull(), // Total price in cents
-  description: text("description"), // Custom description override
+  cost: integer("cost").notNull(), // Cost in cents
+  itemDiscountType: varchar("item_discount_type", { length: 20 }).default("none"), // "none", "percentage", "amount"
+  itemDiscountValue: integer("item_discount_value").default(0), // Item-level discount value
+  itemDiscountAmount: integer("item_discount_amount").default(0), // Item-level discount amount in cents
+  totalPrice: integer("total_price").notNull(), // Total price in cents (after item discount)
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow(),
 });

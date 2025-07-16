@@ -85,17 +85,27 @@ const getStatusText = (status: string) => {
 
 // Quotation form schema
 const quotationFormSchema = z.object({
+  title: z.string().min(1, "Quotation title is required"),
   customerId: z.number().min(1, "Customer is required"),
+  clientName: z.string().min(1, "Client name is required"),
+  clientEmail: z.string().email("Valid email is required"),
+  clientPhone: z.string().min(1, "Phone number is required"),
   validityPeriod: z.enum(["7_days", "15_days", "30_days", "60_days", "90_days"]).default("30_days"),
   paymentTerms: z.enum(["net_30", "net_60", "net_90", "cash_on_delivery", "advance_payment"]).default("net_30"),
   taxRate: z.number().min(0).max(100).default(0), // Display as percentage
-  discountAmount: z.number().min(0).default(0), // Display as currency
+  discountType: z.enum(["percentage", "amount"]).default("amount"),
+  discountValue: z.number().min(0).default(0), // Discount value (percentage or amount)
   notes: z.string().optional(),
   internalNotes: z.string().optional(),
   items: z.array(z.object({
     productId: z.number().min(1, "Product is required"),
+    modelNumber: z.string().min(1, "Model number is required"),
+    description: z.string().min(1, "Description is required"),
     quantity: z.number().min(1, "Quantity must be at least 1"),
     unitPrice: z.number().min(0, "Unit price must be positive"),
+    cost: z.number().min(0, "Cost must be positive"),
+    itemDiscountType: z.enum(["none", "percentage", "amount"]).default("none"),
+    itemDiscountValue: z.number().min(0).default(0),
     notes: z.string().optional(),
   })).min(1, "At least one item is required"),
 });
@@ -141,14 +151,29 @@ export default function Quotations() {
   const form = useForm<QuotationFormData>({
     resolver: zodResolver(quotationFormSchema),
     defaultValues: {
+      title: '',
       customerId: 0,
+      clientName: '',
+      clientEmail: '',
+      clientPhone: '',
       validityPeriod: '30_days',
       paymentTerms: 'net_30',
       taxRate: 0,
-      discountAmount: 0,
+      discountType: 'amount',
+      discountValue: 0,
       notes: '',
       internalNotes: '',
-      items: [{ productId: 0, quantity: 1, unitPrice: 0, notes: '' }],
+      items: [{ 
+        productId: 0, 
+        modelNumber: '', 
+        description: '', 
+        quantity: 1, 
+        unitPrice: 0, 
+        cost: 0, 
+        itemDiscountType: 'none', 
+        itemDiscountValue: 0, 
+        notes: '' 
+      }],
     },
   });
 
@@ -160,22 +185,47 @@ export default function Quotations() {
   // Create quotation mutation
   const createQuotationMutation = useMutation({
     mutationFn: async (data: QuotationFormData) => {
-      // Calculate totals in dollars first
-      const subtotalDollars = data.items.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
-      const discountAmountDollars = data.discountAmount || 0;
-      const subtotalAfterDiscount = subtotalDollars - discountAmountDollars;
+      // Calculate totals with item-level discounts
+      const subtotalDollars = data.items.reduce((sum, item) => {
+        const itemTotal = item.unitPrice * item.quantity;
+        let itemDiscountAmount = 0;
+        
+        if (item.itemDiscountType === 'percentage') {
+          itemDiscountAmount = (itemTotal * item.itemDiscountValue) / 100;
+        } else if (item.itemDiscountType === 'amount') {
+          itemDiscountAmount = item.itemDiscountValue;
+        }
+        
+        return sum + (itemTotal - itemDiscountAmount);
+      }, 0);
+
+      // Calculate overall discount
+      let overallDiscountAmount = 0;
+      if (data.discountType === 'percentage') {
+        overallDiscountAmount = (subtotalDollars * data.discountValue) / 100;
+      } else if (data.discountType === 'amount') {
+        overallDiscountAmount = data.discountValue;
+      }
+
+      const subtotalAfterDiscount = subtotalDollars - overallDiscountAmount;
       const taxAmountDollars = (subtotalAfterDiscount * data.taxRate) / 100;
       const totalAmountDollars = subtotalAfterDiscount + taxAmountDollars;
 
       // Create quotation - backend expects dollars, will convert to cents
       const quotation = await apiRequest('POST', '/api/quotations', {
+        title: data.title,
         customerId: data.customerId,
+        clientName: data.clientName,
+        clientEmail: data.clientEmail,
+        clientPhone: data.clientPhone,
         validityPeriod: data.validityPeriod,
         paymentTerms: data.paymentTerms,
         subtotal: subtotalDollars,
         taxRate: data.taxRate, // Send as percentage, backend will convert to basis points
         taxAmount: taxAmountDollars,
-        discountAmount: discountAmountDollars,
+        discountType: data.discountType,
+        discountValue: data.discountValue,
+        discountAmount: overallDiscountAmount,
         totalAmount: totalAmountDollars,
         notes: data.notes,
         internalNotes: data.internalNotes,
@@ -185,9 +235,13 @@ export default function Quotations() {
       for (const item of data.items) {
         await apiRequest('POST', `/api/quotations/${quotation.id}/items`, {
           productId: item.productId,
+          modelNumber: item.modelNumber,
+          description: item.description,
           quantity: item.quantity,
-          unitPrice: Math.round(item.unitPrice * 100), // Convert to cents
-          totalPrice: Math.round(item.unitPrice * item.quantity * 100), // Convert to cents
+          unitPrice: item.unitPrice, // Backend will convert to cents
+          cost: item.cost, // Backend will convert to cents
+          itemDiscountType: item.itemDiscountType,
+          itemDiscountValue: item.itemDiscountValue,
           notes: item.notes,
         });
       }
@@ -407,6 +461,20 @@ export default function Quotations() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Quotation Title *</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="Enter quotation title" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
                     name="customerId"
                     render={({ field }) => (
                       <FormItem>
@@ -425,6 +493,48 @@ export default function Quotations() {
                             ))}
                           </SelectContent>
                         </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="clientName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Client Name *</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="Enter client name" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="clientEmail"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Client Email *</FormLabel>
+                        <FormControl>
+                          <Input {...field} type="email" placeholder="Enter client email" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="clientPhone"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Client Phone *</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="Enter client phone" />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -502,10 +612,32 @@ export default function Quotations() {
                   
                   <FormField
                     control={form.control}
-                    name="discountAmount"
+                    name="discountType"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Discount Amount ($)</FormLabel>
+                        <FormLabel>Discount Type</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select discount type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="percentage">Percentage (%)</SelectItem>
+                            <SelectItem value="amount">Fixed Amount ($)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="discountValue"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Discount Value</FormLabel>
                         <FormControl>
                           <Input 
                             type="number" 
@@ -529,7 +661,17 @@ export default function Quotations() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => appendItem({ productId: 0, quantity: 1, unitPrice: 0, notes: '' })}
+                      onClick={() => appendItem({ 
+                        productId: 0, 
+                        modelNumber: '', 
+                        description: '', 
+                        quantity: 1, 
+                        unitPrice: 0, 
+                        cost: 0, 
+                        itemDiscountType: 'none', 
+                        itemDiscountValue: 0, 
+                        notes: '' 
+                      })}
                     >
                       <Plus className="h-4 w-4 mr-2" />
                       Add Item
@@ -538,7 +680,7 @@ export default function Quotations() {
                   
                   <div className="space-y-3">
                     {itemFields.map((field, index) => (
-                      <div key={field.id} className="grid grid-cols-1 md:grid-cols-6 gap-2 items-end p-4 border rounded-lg">
+                      <div key={field.id} className="grid grid-cols-1 lg:grid-cols-8 gap-2 items-end p-4 border rounded-lg">
                         <FormField
                           control={form.control}
                           name={`items.${index}.productId`}
@@ -592,10 +734,38 @@ export default function Quotations() {
                         
                         <FormField
                           control={form.control}
+                          name={`items.${index}.modelNumber`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Model Number *</FormLabel>
+                              <FormControl>
+                                <Input {...field} placeholder="Model number" />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name={`items.${index}.description`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Description *</FormLabel>
+                              <FormControl>
+                                <Input {...field} placeholder="Description" />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
                           name={`items.${index}.quantity`}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Qty</FormLabel>
+                              <FormLabel>Quantity *</FormLabel>
                               <FormControl>
                                 <Input 
                                   type="number" 
@@ -614,7 +784,7 @@ export default function Quotations() {
                           name={`items.${index}.unitPrice`}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Unit Price ($)</FormLabel>
+                              <FormLabel>Unit Price *</FormLabel>
                               <FormControl>
                                 <Input 
                                   type="number" 
@@ -629,17 +799,44 @@ export default function Quotations() {
                           )}
                         />
                         
-
+                        <FormField
+                          control={form.control}
+                          name={`items.${index}.cost`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Cost *</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  type="number" 
+                                  step="0.01" 
+                                  min="0" 
+                                  {...field} 
+                                  onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
                         
                         <FormField
                           control={form.control}
-                          name={`items.${index}.notes`}
+                          name={`items.${index}.itemDiscountType`}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Notes</FormLabel>
-                              <FormControl>
-                                <Input placeholder="Item notes" {...field} />
-                              </FormControl>
+                              <FormLabel>Item Discount</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="None" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="none">None</SelectItem>
+                                  <SelectItem value="percentage">Percentage</SelectItem>
+                                  <SelectItem value="amount">Amount</SelectItem>
+                                </SelectContent>
+                              </Select>
                               <FormMessage />
                             </FormItem>
                           )}
