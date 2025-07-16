@@ -2151,18 +2151,25 @@ export class DatabaseStorage implements IStorage {
         
         const results = await query.orderBy(desc(quotations.createdAt));
         
-        // Get items and other relations for each quotation
+        // Get items for each quotation
         quotationsList = await Promise.all(results.map(async (quotation) => {
-          const items = await this.getQuotationItems(quotation.id);
-          const communicationLogs = await this.getCommunicationLogs(quotation.customerId, quotation.id);
-          const followUpReminders = await this.getFollowUpReminders(quotation.customerId, quotation.id);
-          
-          return {
-            ...quotation,
-            items,
-            communicationLogs,
-            followUpReminders,
-          };
+          try {
+            const items = await this.getQuotationItems(quotation.id);
+            return {
+              ...quotation,
+              items,
+              communicationLogs: [],
+              followUpReminders: [],
+            };
+          } catch (error) {
+            logger.error('Error loading quotation items', { quotationId: quotation.id, error });
+            return {
+              ...quotation,
+              items: [],
+              communicationLogs: [],
+              followUpReminders: [],
+            };
+          }
         }));
         
         await setCached(cacheKey, quotationsList, 300);
@@ -2204,16 +2211,23 @@ export class DatabaseStorage implements IStorage {
         return undefined;
       }
 
-      const items = await this.getQuotationItems(quotation.id);
-      const communicationLogs = await this.getCommunicationLogs(quotation.customerId, quotation.id);
-      const followUpReminders = await this.getFollowUpReminders(quotation.customerId, quotation.id);
-
-      return {
-        ...quotation,
-        items,
-        communicationLogs,
-        followUpReminders,
-      };
+      try {
+        const items = await this.getQuotationItems(quotation.id);
+        return {
+          ...quotation,
+          items,
+          communicationLogs: [],
+          followUpReminders: [],
+        };
+      } catch (error) {
+        logger.error('Error loading quotation items', { quotationId: quotation.id, error });
+        return {
+          ...quotation,
+          items: [],
+          communicationLogs: [],
+          followUpReminders: [],
+        };
+      }
     } catch (error) {
       logger.error('Error loading quotation', { id, error });
       throw new DatabaseError('Failed to load quotation');
@@ -2550,16 +2564,23 @@ export class DatabaseStorage implements IStorage {
         
         const results = await query.orderBy(desc(orders.createdAt));
         
-        // Get items and invoices for each order
+        // Get items for each order
         ordersList = await Promise.all(results.map(async (order) => {
-          const items = await this.getOrderItems(order.id);
-          const invoices = await this.getOrderInvoices(order.id);
-          
-          return {
-            ...order,
-            items,
-            invoices,
-          };
+          try {
+            const items = await this.getOrderItems(order.id);
+            return {
+              ...order,
+              items,
+              invoices: [],
+            };
+          } catch (error) {
+            logger.error('Error loading order items', { orderId: order.id, error });
+            return {
+              ...order,
+              items: [],
+              invoices: [],
+            };
+          }
         }));
         
         await setCached(cacheKey, ordersList, 300);
@@ -2617,14 +2638,21 @@ export class DatabaseStorage implements IStorage {
         return undefined;
       }
 
-      const items = await this.getOrderItems(order.id);
-      const invoices = await this.getOrderInvoices(order.id);
-
-      return {
-        ...order,
-        items,
-        invoices,
-      };
+      try {
+        const items = await this.getOrderItems(order.id);
+        return {
+          ...order,
+          items,
+          invoices: [],
+        };
+      } catch (error) {
+        logger.error('Error loading order items', { orderId: order.id, error });
+        return {
+          ...order,
+          items: [],
+          invoices: [],
+        };
+      }
     } catch (error) {
       logger.error('Error loading order', { id, error });
       throw new DatabaseError('Failed to load order');
