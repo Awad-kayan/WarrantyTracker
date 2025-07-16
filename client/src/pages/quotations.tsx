@@ -15,6 +15,8 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -104,6 +106,8 @@ export default function Quotations() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isProductDialogOpen, setIsProductDialogOpen] = useState(false);
+  const [productSearch, setProductSearch] = useState('');
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -125,6 +129,13 @@ export default function Quotations() {
   // Safe array helpers
   const safeProducts = Array.isArray(products) ? products : [];
   const safeCustomers = Array.isArray(customers) ? customers : [];
+  
+  // Filter products based on search
+  const filteredProducts = safeProducts.filter(product => 
+    product.name.toLowerCase().includes(productSearch.toLowerCase()) ||
+    product.sku?.toLowerCase().includes(productSearch.toLowerCase()) ||
+    product.brand?.toLowerCase().includes(productSearch.toLowerCase())
+  );
 
   // Quotation form
   const form = useForm<QuotationFormData>({
@@ -228,6 +239,60 @@ export default function Quotations() {
       toast({
         title: 'Error',
         description: error.message || 'Failed to convert quotation to order',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Product form schema
+  const productFormSchema = z.object({
+    name: z.string().min(1, "Product name is required"),
+    sku: z.string().optional(),
+    brand: z.string().optional(),
+    category: z.string().optional(),
+    price: z.number().min(0, "Price must be positive"),
+    costPrice: z.number().min(0, "Cost price must be positive").optional(),
+    description: z.string().optional(),
+    stockQuantity: z.number().min(0, "Stock quantity must be positive").optional(),
+    isActive: z.boolean().default(true),
+  });
+
+  type ProductFormData = z.infer<typeof productFormSchema>;
+
+  // Product form
+  const productForm = useForm<ProductFormData>({
+    resolver: zodResolver(productFormSchema),
+    defaultValues: {
+      name: '',
+      sku: '',
+      brand: '',
+      category: '',
+      price: 0,
+      costPrice: 0,
+      description: '',
+      stockQuantity: 0,
+      isActive: true,
+    },
+  });
+
+  // Create product mutation
+  const createProductMutation = useMutation({
+    mutationFn: async (data: ProductFormData) => {
+      return await apiRequest('POST', '/api/products', data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/products'] });
+      setIsProductDialogOpen(false);
+      productForm.reset();
+      toast({
+        title: 'Success',
+        description: 'Product created successfully',
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: 'Error',
+        description: 'Failed to create product',
         variant: 'destructive',
       });
     },
@@ -480,20 +545,46 @@ export default function Quotations() {
                           render={({ field }) => (
                             <FormItem>
                               <FormLabel>Product</FormLabel>
-                              <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
-                                <FormControl>
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="Select product" />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  {safeProducts.map((product) => (
-                                    <SelectItem key={product.id} value={product.id.toString()}>
-                                      {product.name} - ${product.price}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
+                              <div className="flex gap-2">
+                                <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
+                                  <FormControl>
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Select product" />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    <div className="p-2 border-b">
+                                      <Input
+                                        placeholder="Search products..."
+                                        value={productSearch}
+                                        onChange={(e) => setProductSearch(e.target.value)}
+                                        className="mb-2"
+                                      />
+                                    </div>
+                                    {filteredProducts.length > 0 ? (
+                                      filteredProducts.map((product) => (
+                                        <SelectItem key={product.id} value={product.id.toString()}>
+                                          {product.name} - ${product.price}
+                                        </SelectItem>
+                                      ))
+                                    ) : (
+                                      <div className="p-2 text-gray-500">No products found</div>
+                                    )}
+                                    <div className="p-2 border-t">
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="w-full"
+                                        onClick={() => setIsProductDialogOpen(true)}
+                                      >
+                                        <Plus className="h-4 w-4 mr-2" />
+                                        Add New Product
+                                      </Button>
+                                    </div>
+                                  </SelectContent>
+                                </Select>
+                              </div>
                               <FormMessage />
                             </FormItem>
                           )}
@@ -806,6 +897,133 @@ export default function Quotations() {
           )}
         </CardContent>
       </Card>
+
+      {/* Add Product Dialog */}
+      <Dialog open={isProductDialogOpen} onOpenChange={setIsProductDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add New Product</DialogTitle>
+            <DialogDescription>
+              Create a new product to add to your quotations
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...productForm}>
+            <form onSubmit={productForm.handleSubmit((data) => createProductMutation.mutate(data))} className="space-y-4">
+              <FormField
+                control={productForm.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Product Name *</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="Enter product name" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={productForm.control}
+                  name="sku"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>SKU</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Product SKU" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={productForm.control}
+                  name="brand"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Brand</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Product brand" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={productForm.control}
+                  name="category"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Category</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Product category" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={productForm.control}
+                  name="price"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Price ($) *</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="number" 
+                          step="0.01" 
+                          {...field} 
+                          onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                          placeholder="0.00" 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={productForm.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                      <textarea 
+                        {...field} 
+                        className="w-full p-2 border rounded-md resize-none"
+                        rows={3}
+                        placeholder="Product description"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <DialogFooter>
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setIsProductDialogOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={createProductMutation.isPending}>
+                  {createProductMutation.isPending ? 'Creating...' : 'Create Product'}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
