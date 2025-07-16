@@ -1,8 +1,10 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, FileText, Search, Edit, Trash2, Eye, Calculator, ShoppingCart } from 'lucide-react';
+import { Plus, FileText, Search, Edit, Trash2, Eye, Calculator, ShoppingCart, Minus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
   SelectContent,
@@ -18,6 +20,14 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import {
   Table,
   TableBody,
   TableCell,
@@ -29,7 +39,10 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
-import type { Quotation, QuotationWithRelations } from '@shared/schema';
+import { useForm, useFieldArray } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import type { Quotation, QuotationWithRelations, Customer, Product } from '@shared/schema';
 
 // Helper functions
 const safeArray = (value: any) => Array.isArray(value) ? value : [];
@@ -68,6 +81,26 @@ const getStatusText = (status: string) => {
   }
 };
 
+// Quotation form schema
+const quotationFormSchema = z.object({
+  customerId: z.number().min(1, "Customer is required"),
+  validityPeriod: z.enum(["7_days", "15_days", "30_days", "60_days", "90_days"]).default("30_days"),
+  paymentTerms: z.enum(["net_30", "net_60", "net_90", "cash_on_delivery", "advance_payment"]).default("net_30"),
+  taxRate: z.number().min(0).max(100).default(0), // Display as percentage
+  discountAmount: z.number().min(0).default(0), // Display as currency
+  notes: z.string().optional(),
+  internalNotes: z.string().optional(),
+  items: z.array(z.object({
+    productId: z.number().min(1, "Product is required"),
+    quantity: z.number().min(1, "Quantity must be at least 1"),
+    unitPrice: z.number().min(0, "Unit price must be positive"),
+    description: z.string().optional(),
+    notes: z.string().optional(),
+  })).min(1, "At least one item is required"),
+});
+
+type QuotationFormData = z.infer<typeof quotationFormSchema>;
+
 export default function Quotations() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -79,6 +112,83 @@ export default function Quotations() {
   const { data: quotations = [], isLoading, error } = useQuery<QuotationWithRelations[]>({
     queryKey: ['/api/quotations'],
     refetchInterval: 30000,
+  });
+
+  // Fetch customers and products for dropdowns
+  const { data: customers = [] } = useQuery<Customer[]>({
+    queryKey: ['/api/customers'],
+  });
+
+  const { data: products = [] } = useQuery<Product[]>({
+    queryKey: ['/api/products'],
+  });
+
+  // Quotation form
+  const form = useForm<QuotationFormData>({
+    resolver: zodResolver(quotationFormSchema),
+    defaultValues: {
+      customerId: 0,
+      validityPeriod: '30_days',
+      paymentTerms: 'net_30',
+      taxRate: 0,
+      discountAmount: 0,
+      notes: '',
+      internalNotes: '',
+      items: [{ productId: 0, quantity: 1, unitPrice: 0, description: '', notes: '' }],
+    },
+  });
+
+  const { fields: itemFields, append: appendItem, remove: removeItem } = useFieldArray({
+    control: form.control,
+    name: 'items',
+  });
+
+  // Create quotation mutation
+  const createQuotationMutation = useMutation({
+    mutationFn: async (data: QuotationFormData) => {
+      // Calculate totals
+      const subtotal = Math.round(data.items.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0) * 100);
+      const discountAmount = Math.round(data.discountAmount * 100);
+      const taxAmount = Math.round(((subtotal - discountAmount) * data.taxRate) / 100);
+      const totalAmount = subtotal - discountAmount + taxAmount;
+
+      // Create quotation
+      const quotation = await apiRequest('POST', '/api/quotations', {
+        ...data,
+        subtotal,
+        taxRate: Math.round(data.taxRate * 100), // Convert to basis points
+        taxAmount,
+        discountAmount,
+        totalAmount,
+      });
+
+      // Create quotation items
+      for (const item of data.items) {
+        await apiRequest('POST', `/api/quotations/${quotation.id}/items`, {
+          productId: item.productId,
+          quantity: item.quantity,
+          unitPrice: Math.round(item.unitPrice * 100), // Convert to cents
+          totalPrice: Math.round(item.unitPrice * item.quantity * 100), // Convert to cents
+          description: item.description,
+          notes: item.notes,
+        });
+      }
+
+      return quotation;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/quotations'] });
+      toast({ title: 'Success', description: 'Quotation created successfully' });
+      setIsCreateDialogOpen(false);
+      form.reset();
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to create quotation',
+        variant: 'destructive',
+      });
+    },
   });
 
   // Delete quotation mutation
@@ -182,13 +292,300 @@ export default function Quotations() {
               Create Quotation
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-2xl">
+          <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Create New Quotation</DialogTitle>
             </DialogHeader>
-            <div className="p-4">
-              <p className="text-gray-600">Quotation creation form will be implemented here.</p>
-            </div>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit((data) => createQuotationMutation.mutate(data))} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="customerId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Customer *</FormLabel>
+                        <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select customer" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {customers.map((customer) => (
+                              <SelectItem key={customer.id} value={customer.id.toString()}>
+                                {customer.name} ({customer.email})
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="validityPeriod"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Validity Period</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select validity period" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="7_days">7 Days</SelectItem>
+                            <SelectItem value="15_days">15 Days</SelectItem>
+                            <SelectItem value="30_days">30 Days</SelectItem>
+                            <SelectItem value="60_days">60 Days</SelectItem>
+                            <SelectItem value="90_days">90 Days</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="paymentTerms"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Payment Terms</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select payment terms" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="net_30">Net 30</SelectItem>
+                            <SelectItem value="net_60">Net 60</SelectItem>
+                            <SelectItem value="net_90">Net 90</SelectItem>
+                            <SelectItem value="cash_on_delivery">Cash on Delivery</SelectItem>
+                            <SelectItem value="advance_payment">Advance Payment</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="taxRate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Tax Rate (%)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            step="0.1" 
+                            placeholder="0" 
+                            {...field} 
+                            onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="discountAmount"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Discount Amount ($)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            step="0.01" 
+                            placeholder="0.00" 
+                            {...field} 
+                            onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {/* Items Section */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-base font-medium">Items *</Label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => appendItem({ productId: 0, quantity: 1, unitPrice: 0, description: '', notes: '' })}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Item
+                    </Button>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    {itemFields.map((field, index) => (
+                      <div key={field.id} className="grid grid-cols-1 md:grid-cols-6 gap-2 items-end p-4 border rounded-lg">
+                        <FormField
+                          control={form.control}
+                          name={`items.${index}.productId`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Product</FormLabel>
+                              <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select product" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {products.map((product) => (
+                                    <SelectItem key={product.id} value={product.id.toString()}>
+                                      {product.name} - ${product.price}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name={`items.${index}.quantity`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Qty</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  type="number" 
+                                  min="1" 
+                                  {...field} 
+                                  onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name={`items.${index}.unitPrice`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Unit Price ($)</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  type="number" 
+                                  step="0.01" 
+                                  min="0" 
+                                  {...field} 
+                                  onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name={`items.${index}.description`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Description</FormLabel>
+                              <FormControl>
+                                <Input placeholder="Custom description" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name={`items.${index}.notes`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Notes</FormLabel>
+                              <FormControl>
+                                <Input placeholder="Item notes" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeItem(index)}
+                            disabled={itemFields.length === 1}
+                            className="text-red-600 hover:text-red-700"
+                          >
+                            <Minus className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="notes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Notes</FormLabel>
+                        <FormControl>
+                          <Textarea placeholder="Customer-facing notes" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="internalNotes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Internal Notes</FormLabel>
+                        <FormControl>
+                          <Textarea placeholder="Internal notes (not visible to customer)" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <div className="flex justify-end space-x-2 pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsCreateDialogOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={createQuotationMutation.isPending}>
+                    {createQuotationMutation.isPending ? 'Creating...' : 'Create Quotation'}
+                  </Button>
+                </div>
+              </form>
+            </Form>
           </DialogContent>
         </Dialog>
       </div>
