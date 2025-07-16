@@ -890,6 +890,7 @@ export const insertQuotationItemSchema = createInsertSchema(quotationItems).omit
   quantity: z.coerce.number().min(1, "Quantity must be at least 1"),
   unitPrice: z.coerce.number().min(0, "Unit price must be positive"),
   totalPrice: z.coerce.number().min(0, "Total price must be positive"),
+  notes: z.string().optional(),
 });
 
 export const insertCommunicationLogSchema = createInsertSchema(communicationLogs).omit({

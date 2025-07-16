@@ -94,7 +94,6 @@ const quotationFormSchema = z.object({
     productId: z.number().min(1, "Product is required"),
     quantity: z.number().min(1, "Quantity must be at least 1"),
     unitPrice: z.number().min(0, "Unit price must be positive"),
-    description: z.string().optional(),
     notes: z.string().optional(),
   })).min(1, "At least one item is required"),
 });
@@ -134,7 +133,7 @@ export default function Quotations() {
       discountAmount: 0,
       notes: '',
       internalNotes: '',
-      items: [{ productId: 0, quantity: 1, unitPrice: 0, description: '', notes: '' }],
+      items: [{ productId: 0, quantity: 1, unitPrice: 0, notes: '' }],
     },
   });
 
@@ -174,7 +173,6 @@ export default function Quotations() {
           quantity: item.quantity,
           unitPrice: Math.round(item.unitPrice * 100), // Convert to cents
           totalPrice: Math.round(item.unitPrice * item.quantity * 100), // Convert to cents
-          description: item.description,
           notes: item.notes,
         });
       }
@@ -428,7 +426,7 @@ export default function Quotations() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => appendItem({ productId: 0, quantity: 1, unitPrice: 0, description: '', notes: '' })}
+                      onClick={() => appendItem({ productId: 0, quantity: 1, unitPrice: 0, notes: '' })}
                     >
                       <Plus className="h-4 w-4 mr-2" />
                       Add Item
@@ -502,19 +500,7 @@ export default function Quotations() {
                           )}
                         />
                         
-                        <FormField
-                          control={form.control}
-                          name={`items.${index}.description`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Description</FormLabel>
-                              <FormControl>
-                                <Input placeholder="Custom description" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
+
                         
                         <FormField
                           control={form.control}
