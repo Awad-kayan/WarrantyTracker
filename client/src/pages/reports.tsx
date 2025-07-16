@@ -173,7 +173,7 @@ export default function Reports() {
           {/* Enhanced Key Metrics */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <Card 
-              onClick={() => setLocation('/devices-new')}
+              onClick={() => setLocation('/devices')}
               className="group border-0 cursor-pointer hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 shadow-lg hover:shadow-blue-200/50"
             >
               <CardContent className="p-6 relative overflow-hidden">
@@ -198,7 +198,7 @@ export default function Reports() {
             </Card>
 
             <Card 
-              onClick={() => setLocation('/devices-new?status=delivered_to_customer')}
+              onClick={() => setLocation('/devices?status=delivered_to_customer')}
               className="group border-0 cursor-pointer hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-green-50 to-emerald-50 hover:from-green-100 hover:to-emerald-100 shadow-lg hover:shadow-green-200/50"
             >
               <CardContent className="p-6 relative overflow-hidden">
@@ -248,7 +248,7 @@ export default function Reports() {
             </Card>
 
             <Card 
-              onClick={() => setLocation('/devices-new?view=processing-time')}
+              onClick={() => setLocation('/devices?view=processing-time')}
               className="group border-0 cursor-pointer hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-orange-50 to-amber-50 hover:from-orange-100 hover:to-amber-100 shadow-lg hover:shadow-orange-200/50"
             >
               <CardContent className="p-6 relative overflow-hidden">
