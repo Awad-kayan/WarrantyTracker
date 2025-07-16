@@ -15,6 +15,10 @@ import {
   quotationItems,
   communicationLogs,
   followUpReminders,
+  orders,
+  orderItems,
+  invoices,
+  invoiceItems,
   type User,
   type UpsertUser,
   type Customer,
@@ -50,6 +54,16 @@ import {
   type InsertCommunicationLog,
   type FollowUpReminder,
   type InsertFollowUpReminder,
+  type Order,
+  type InsertOrder,
+  type OrderItem,
+  type InsertOrderItem,
+  type OrderWithRelations,
+  type Invoice,
+  type InsertInvoice,
+  type InvoiceItem,
+  type InsertInvoiceItem,
+  type InvoiceWithRelations,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, sql, like, and, or, count, asc, gte, ne, lte, isNull } from "drizzle-orm";
@@ -212,6 +226,34 @@ export interface IStorage {
   createQuotationItem(item: InsertQuotationItem): Promise<QuotationItem>;
   updateQuotationItem(id: number, item: Partial<InsertQuotationItem>): Promise<QuotationItem>;
   deleteQuotationItem(id: number): Promise<boolean>;
+
+  // Sales Pipeline - Order operations
+  getOrders(search?: string): Promise<OrderWithRelations[]>;
+  getOrder(id: number): Promise<OrderWithRelations | undefined>;
+  createOrder(order: InsertOrder): Promise<Order>;
+  updateOrder(id: number, order: Partial<InsertOrder>): Promise<Order>;
+  deleteOrder(id: number): Promise<boolean>;
+  convertQuotationToOrder(quotationId: number, userId: string): Promise<Order>;
+
+  // Sales Pipeline - Order item operations
+  getOrderItems(orderId: number): Promise<(OrderItem & { product: Product })[]>;
+  createOrderItem(item: InsertOrderItem): Promise<OrderItem>;
+  updateOrderItem(id: number, item: Partial<InsertOrderItem>): Promise<OrderItem>;
+  deleteOrderItem(id: number): Promise<boolean>;
+
+  // Sales Pipeline - Invoice operations
+  getInvoices(search?: string): Promise<InvoiceWithRelations[]>;
+  getInvoice(id: number): Promise<InvoiceWithRelations | undefined>;
+  createInvoice(invoice: InsertInvoice): Promise<Invoice>;
+  updateInvoice(id: number, invoice: Partial<InsertInvoice>): Promise<Invoice>;
+  deleteInvoice(id: number): Promise<boolean>;
+  generateInvoiceFromOrder(orderId: number, userId: string): Promise<Invoice>;
+
+  // Sales Pipeline - Invoice item operations
+  getInvoiceItems(invoiceId: number): Promise<(InvoiceItem & { product: Product })[]>;
+  createInvoiceItem(item: InsertInvoiceItem): Promise<InvoiceItem>;
+  updateInvoiceItem(id: number, item: Partial<InsertInvoiceItem>): Promise<InvoiceItem>;
+  deleteInvoiceItem(id: number): Promise<boolean>;
 
   // CRM - Communication log operations
   getCommunicationLogs(customerId?: number, quotationId?: number): Promise<(CommunicationLog & { user: User })[]>;
@@ -2449,6 +2491,625 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       logger.error('Error deleting follow-up reminder', { id, error });
       throw new DatabaseError('Failed to delete follow-up reminder');
+    }
+  }
+
+  // Sales Pipeline - Order operations
+  async getOrders(search?: string): Promise<OrderWithRelations[]> {
+    try {
+      const cacheKey = `orders:${search || 'all'}`;
+      let ordersList = await getCached<OrderWithRelations[]>(cacheKey);
+      
+      if (!ordersList) {
+        const query = db.select({
+          id: orders.id,
+          orderNumber: orders.orderNumber,
+          quotationId: orders.quotationId,
+          customerId: orders.customerId,
+          createdById: orders.createdById,
+          status: orders.status,
+          fulfillmentStatus: orders.fulfillmentStatus,
+          shippingStatus: orders.shippingStatus,
+          paymentTerms: orders.paymentTerms,
+          subtotal: orders.subtotal,
+          taxRate: orders.taxRate,
+          taxAmount: orders.taxAmount,
+          shippingCost: orders.shippingCost,
+          discountAmount: orders.discountAmount,
+          totalAmount: orders.totalAmount,
+          notes: orders.notes,
+          internalNotes: orders.internalNotes,
+          expectedDeliveryDate: orders.expectedDeliveryDate,
+          shippedDate: orders.shippedDate,
+          deliveredDate: orders.deliveredDate,
+          cancelledDate: orders.cancelledDate,
+          cancellationReason: orders.cancellationReason,
+          shippingAddress: orders.shippingAddress,
+          billingAddress: orders.billingAddress,
+          trackingNumber: orders.trackingNumber,
+          createdAt: orders.createdAt,
+          updatedAt: orders.updatedAt,
+          customer: customers,
+          createdBy: users,
+          quotation: quotations,
+        })
+        .from(orders)
+        .leftJoin(customers, eq(orders.customerId, customers.id))
+        .leftJoin(users, eq(orders.createdById, users.id))
+        .leftJoin(quotations, eq(orders.quotationId, quotations.id));
+        
+        if (search) {
+          query.where(
+            or(
+              like(orders.orderNumber, `%${search}%`),
+              like(customers.name, `%${search}%`),
+              like(customers.email, `%${search}%`)
+            )
+          );
+        }
+        
+        const results = await query.orderBy(desc(orders.createdAt));
+        
+        // Get items and invoices for each order
+        ordersList = await Promise.all(results.map(async (order) => {
+          const items = await this.getOrderItems(order.id);
+          const invoices = await this.getOrderInvoices(order.id);
+          
+          return {
+            ...order,
+            items,
+            invoices,
+          };
+        }));
+        
+        await setCached(cacheKey, ordersList, 300);
+      }
+      
+      logger.debug('Orders loaded', { search, count: ordersList.length });
+      return ordersList;
+    } catch (error) {
+      logger.error('Error loading orders', { error });
+      throw new DatabaseError('Failed to load orders');
+    }
+  }
+
+  async getOrder(id: number): Promise<OrderWithRelations | undefined> {
+    try {
+      const [order] = await db.select({
+        id: orders.id,
+        orderNumber: orders.orderNumber,
+        quotationId: orders.quotationId,
+        customerId: orders.customerId,
+        createdById: orders.createdById,
+        status: orders.status,
+        fulfillmentStatus: orders.fulfillmentStatus,
+        shippingStatus: orders.shippingStatus,
+        paymentTerms: orders.paymentTerms,
+        subtotal: orders.subtotal,
+        taxRate: orders.taxRate,
+        taxAmount: orders.taxAmount,
+        shippingCost: orders.shippingCost,
+        discountAmount: orders.discountAmount,
+        totalAmount: orders.totalAmount,
+        notes: orders.notes,
+        internalNotes: orders.internalNotes,
+        expectedDeliveryDate: orders.expectedDeliveryDate,
+        shippedDate: orders.shippedDate,
+        deliveredDate: orders.deliveredDate,
+        cancelledDate: orders.cancelledDate,
+        cancellationReason: orders.cancellationReason,
+        shippingAddress: orders.shippingAddress,
+        billingAddress: orders.billingAddress,
+        trackingNumber: orders.trackingNumber,
+        createdAt: orders.createdAt,
+        updatedAt: orders.updatedAt,
+        customer: customers,
+        createdBy: users,
+        quotation: quotations,
+      })
+      .from(orders)
+      .leftJoin(customers, eq(orders.customerId, customers.id))
+      .leftJoin(users, eq(orders.createdById, users.id))
+      .leftJoin(quotations, eq(orders.quotationId, quotations.id))
+      .where(eq(orders.id, id));
+
+      if (!order) {
+        return undefined;
+      }
+
+      const items = await this.getOrderItems(order.id);
+      const invoices = await this.getOrderInvoices(order.id);
+
+      return {
+        ...order,
+        items,
+        invoices,
+      };
+    } catch (error) {
+      logger.error('Error loading order', { id, error });
+      throw new DatabaseError('Failed to load order');
+    }
+  }
+
+  async createOrder(order: InsertOrder): Promise<Order> {
+    try {
+      // Generate order number
+      const orderNumber = `O${Date.now()}`;
+      
+      const [newOrder] = await db.insert(orders).values({
+        ...order,
+        orderNumber,
+      }).returning();
+      
+      logger.info('Order created', { id: newOrder.id, orderNumber });
+      return newOrder;
+    } catch (error) {
+      logger.error('Error creating order', { error });
+      throw new DatabaseError('Failed to create order');
+    }
+  }
+
+  async updateOrder(id: number, order: Partial<InsertOrder>): Promise<Order> {
+    try {
+      const [updatedOrder] = await db.update(orders).set(order).where(eq(orders.id, id)).returning();
+      if (!updatedOrder) {
+        throw new NotFoundError('Order not found');
+      }
+      logger.info('Order updated', { id, orderNumber: updatedOrder.orderNumber });
+      return updatedOrder;
+    } catch (error) {
+      logger.error('Error updating order', { id, error });
+      throw new DatabaseError('Failed to update order');
+    }
+  }
+
+  async deleteOrder(id: number): Promise<boolean> {
+    try {
+      const result = await db.delete(orders).where(eq(orders.id, id));
+      logger.info('Order deleted', { id });
+      return result.rowCount > 0;
+    } catch (error) {
+      logger.error('Error deleting order', { id, error });
+      throw new DatabaseError('Failed to delete order');
+    }
+  }
+
+  async convertQuotationToOrder(quotationId: number, userId: string): Promise<Order> {
+    try {
+      const quotation = await this.getQuotation(quotationId);
+      if (!quotation) {
+        throw new NotFoundError('Quotation not found');
+      }
+
+      const newOrder = await this.createOrder({
+        quotationId,
+        customerId: quotation.customerId,
+        createdById: userId,
+        subtotal: quotation.totalAmount - quotation.discountAmount,
+        taxRate: quotation.taxRate,
+        taxAmount: 0,
+        shippingCost: 0,
+        discountAmount: quotation.discountAmount,
+        totalAmount: quotation.totalAmount,
+        paymentTerms: quotation.paymentTerms,
+        notes: quotation.notes,
+      });
+
+      // Copy quotation items to order items
+      for (const item of quotation.items) {
+        await this.createOrderItem({
+          orderId: newOrder.id,
+          productId: item.productId,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          description: item.description,
+          notes: item.notes,
+        });
+      }
+
+      logger.info('Quotation converted to order', { quotationId, orderId: newOrder.id });
+      return newOrder;
+    } catch (error) {
+      logger.error('Error converting quotation to order', { quotationId, error });
+      throw new DatabaseError('Failed to convert quotation to order');
+    }
+  }
+
+  // Sales Pipeline - Order item operations
+  async getOrderItems(orderId: number): Promise<(OrderItem & { product: Product })[]> {
+    try {
+      const items = await db.select({
+        id: orderItems.id,
+        orderId: orderItems.orderId,
+        productId: orderItems.productId,
+        quantity: orderItems.quantity,
+        unitPrice: orderItems.unitPrice,
+        totalPrice: orderItems.totalPrice,
+        description: orderItems.description,
+        notes: orderItems.notes,
+        fulfilledQuantity: orderItems.fulfilledQuantity,
+        createdAt: orderItems.createdAt,
+        product: products,
+      })
+      .from(orderItems)
+      .leftJoin(products, eq(orderItems.productId, products.id))
+      .where(eq(orderItems.orderId, orderId))
+      .orderBy(asc(orderItems.createdAt));
+      
+      return items;
+    } catch (error) {
+      logger.error('Error loading order items', { orderId, error });
+      throw new DatabaseError('Failed to load order items');
+    }
+  }
+
+  async createOrderItem(item: InsertOrderItem): Promise<OrderItem> {
+    try {
+      const totalPrice = item.quantity * item.unitPrice;
+      
+      const [newItem] = await db.insert(orderItems).values({
+        ...item,
+        totalPrice,
+      }).returning();
+      
+      logger.info('Order item created', { id: newItem.id, orderId: newItem.orderId });
+      return newItem;
+    } catch (error) {
+      logger.error('Error creating order item', { error });
+      throw new DatabaseError('Failed to create order item');
+    }
+  }
+
+  async updateOrderItem(id: number, item: Partial<InsertOrderItem>): Promise<OrderItem> {
+    try {
+      const updateData: any = { ...item };
+      
+      if (item.quantity !== undefined || item.unitPrice !== undefined) {
+        const [existingItem] = await db.select().from(orderItems).where(eq(orderItems.id, id));
+        if (existingItem) {
+          const quantity = item.quantity !== undefined ? item.quantity : existingItem.quantity;
+          const unitPrice = item.unitPrice !== undefined ? item.unitPrice : existingItem.unitPrice;
+          updateData.totalPrice = quantity * unitPrice;
+        }
+      }
+      
+      const [updatedItem] = await db.update(orderItems).set(updateData).where(eq(orderItems.id, id)).returning();
+      if (!updatedItem) {
+        throw new NotFoundError('Order item not found');
+      }
+      
+      logger.info('Order item updated', { id });
+      return updatedItem;
+    } catch (error) {
+      logger.error('Error updating order item', { id, error });
+      throw new DatabaseError('Failed to update order item');
+    }
+  }
+
+  async deleteOrderItem(id: number): Promise<boolean> {
+    try {
+      const result = await db.delete(orderItems).where(eq(orderItems.id, id));
+      logger.info('Order item deleted', { id });
+      return result.rowCount > 0;
+    } catch (error) {
+      logger.error('Error deleting order item', { id, error });
+      throw new DatabaseError('Failed to delete order item');
+    }
+  }
+
+  // Helper method to get order invoices
+  async getOrderInvoices(orderId: number): Promise<Invoice[]> {
+    try {
+      const invoicesList = await db.select().from(invoices).where(eq(invoices.orderId, orderId));
+      return invoicesList;
+    } catch (error) {
+      logger.error('Error loading order invoices', { orderId, error });
+      throw new DatabaseError('Failed to load order invoices');
+    }
+  }
+
+  // Sales Pipeline - Invoice operations
+  async getInvoices(search?: string): Promise<InvoiceWithRelations[]> {
+    try {
+      const cacheKey = `invoices:${search || 'all'}`;
+      let invoicesList = await getCached<InvoiceWithRelations[]>(cacheKey);
+      
+      if (!invoicesList) {
+        const query = db.select({
+          id: invoices.id,
+          invoiceNumber: invoices.invoiceNumber,
+          orderId: invoices.orderId,
+          customerId: invoices.customerId,
+          createdById: invoices.createdById,
+          status: invoices.status,
+          paymentTerms: invoices.paymentTerms,
+          subtotal: invoices.subtotal,
+          taxRate: invoices.taxRate,
+          taxAmount: invoices.taxAmount,
+          discountAmount: invoices.discountAmount,
+          totalAmount: invoices.totalAmount,
+          paidAmount: invoices.paidAmount,
+          notes: invoices.notes,
+          internalNotes: invoices.internalNotes,
+          issueDate: invoices.issueDate,
+          dueDate: invoices.dueDate,
+          paidDate: invoices.paidDate,
+          reminderSentDate: invoices.reminderSentDate,
+          billingAddress: invoices.billingAddress,
+          createdAt: invoices.createdAt,
+          updatedAt: invoices.updatedAt,
+          customer: customers,
+          createdBy: users,
+          order: orders,
+        })
+        .from(invoices)
+        .leftJoin(customers, eq(invoices.customerId, customers.id))
+        .leftJoin(users, eq(invoices.createdById, users.id))
+        .leftJoin(orders, eq(invoices.orderId, orders.id));
+        
+        if (search) {
+          query.where(
+            or(
+              like(invoices.invoiceNumber, `%${search}%`),
+              like(customers.name, `%${search}%`),
+              like(customers.email, `%${search}%`)
+            )
+          );
+        }
+        
+        const results = await query.orderBy(desc(invoices.createdAt));
+        
+        // Get items for each invoice
+        invoicesList = await Promise.all(results.map(async (invoice) => {
+          const items = await this.getInvoiceItems(invoice.id);
+          
+          return {
+            ...invoice,
+            items,
+          };
+        }));
+        
+        await setCached(cacheKey, invoicesList, 300);
+      }
+      
+      logger.debug('Invoices loaded', { search, count: invoicesList.length });
+      return invoicesList;
+    } catch (error) {
+      logger.error('Error loading invoices', { error });
+      throw new DatabaseError('Failed to load invoices');
+    }
+  }
+
+  async getInvoice(id: number): Promise<InvoiceWithRelations | undefined> {
+    try {
+      const [invoice] = await db.select({
+        id: invoices.id,
+        invoiceNumber: invoices.invoiceNumber,
+        orderId: invoices.orderId,
+        customerId: invoices.customerId,
+        createdById: invoices.createdById,
+        status: invoices.status,
+        paymentTerms: invoices.paymentTerms,
+        subtotal: invoices.subtotal,
+        taxRate: invoices.taxRate,
+        taxAmount: invoices.taxAmount,
+        discountAmount: invoices.discountAmount,
+        totalAmount: invoices.totalAmount,
+        paidAmount: invoices.paidAmount,
+        notes: invoices.notes,
+        internalNotes: invoices.internalNotes,
+        issueDate: invoices.issueDate,
+        dueDate: invoices.dueDate,
+        paidDate: invoices.paidDate,
+        reminderSentDate: invoices.reminderSentDate,
+        billingAddress: invoices.billingAddress,
+        createdAt: invoices.createdAt,
+        updatedAt: invoices.updatedAt,
+        customer: customers,
+        createdBy: users,
+        order: orders,
+      })
+      .from(invoices)
+      .leftJoin(customers, eq(invoices.customerId, customers.id))
+      .leftJoin(users, eq(invoices.createdById, users.id))
+      .leftJoin(orders, eq(invoices.orderId, orders.id))
+      .where(eq(invoices.id, id));
+
+      if (!invoice) {
+        return undefined;
+      }
+
+      const items = await this.getInvoiceItems(invoice.id);
+
+      return {
+        ...invoice,
+        items,
+      };
+    } catch (error) {
+      logger.error('Error loading invoice', { id, error });
+      throw new DatabaseError('Failed to load invoice');
+    }
+  }
+
+  async createInvoice(invoice: InsertInvoice): Promise<Invoice> {
+    try {
+      // Generate invoice number
+      const invoiceNumber = `INV${Date.now()}`;
+      
+      const [newInvoice] = await db.insert(invoices).values({
+        ...invoice,
+        invoiceNumber,
+      }).returning();
+      
+      logger.info('Invoice created', { id: newInvoice.id, invoiceNumber });
+      return newInvoice;
+    } catch (error) {
+      logger.error('Error creating invoice', { error });
+      throw new DatabaseError('Failed to create invoice');
+    }
+  }
+
+  async updateInvoice(id: number, invoice: Partial<InsertInvoice>): Promise<Invoice> {
+    try {
+      const [updatedInvoice] = await db.update(invoices).set(invoice).where(eq(invoices.id, id)).returning();
+      if (!updatedInvoice) {
+        throw new NotFoundError('Invoice not found');
+      }
+      logger.info('Invoice updated', { id, invoiceNumber: updatedInvoice.invoiceNumber });
+      return updatedInvoice;
+    } catch (error) {
+      logger.error('Error updating invoice', { id, error });
+      throw new DatabaseError('Failed to update invoice');
+    }
+  }
+
+  async deleteInvoice(id: number): Promise<boolean> {
+    try {
+      const result = await db.delete(invoices).where(eq(invoices.id, id));
+      logger.info('Invoice deleted', { id });
+      return result.rowCount > 0;
+    } catch (error) {
+      logger.error('Error deleting invoice', { id, error });
+      throw new DatabaseError('Failed to delete invoice');
+    }
+  }
+
+  async generateInvoiceFromOrder(orderId: number, userId: string): Promise<Invoice> {
+    try {
+      const order = await this.getOrder(orderId);
+      if (!order) {
+        throw new NotFoundError('Order not found');
+      }
+
+      // Calculate due date based on payment terms
+      const dueDate = new Date();
+      switch (order.paymentTerms) {
+        case 'net_30':
+          dueDate.setDate(dueDate.getDate() + 30);
+          break;
+        case 'net_60':
+          dueDate.setDate(dueDate.getDate() + 60);
+          break;
+        case 'net_90':
+          dueDate.setDate(dueDate.getDate() + 90);
+          break;
+        default:
+          dueDate.setDate(dueDate.getDate() + 30);
+      }
+
+      const newInvoice = await this.createInvoice({
+        orderId,
+        customerId: order.customerId,
+        createdById: userId,
+        paymentTerms: order.paymentTerms,
+        subtotal: order.subtotal,
+        taxRate: order.taxRate,
+        taxAmount: order.taxAmount,
+        discountAmount: order.discountAmount,
+        totalAmount: order.totalAmount,
+        notes: order.notes,
+        dueDate,
+        billingAddress: order.billingAddress,
+      });
+
+      // Copy order items to invoice items
+      for (const item of order.items) {
+        await this.createInvoiceItem({
+          invoiceId: newInvoice.id,
+          productId: item.productId,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          description: item.description,
+          notes: item.notes,
+        });
+      }
+
+      logger.info('Invoice generated from order', { orderId, invoiceId: newInvoice.id });
+      return newInvoice;
+    } catch (error) {
+      logger.error('Error generating invoice from order', { orderId, error });
+      throw new DatabaseError('Failed to generate invoice from order');
+    }
+  }
+
+  // Sales Pipeline - Invoice item operations
+  async getInvoiceItems(invoiceId: number): Promise<(InvoiceItem & { product: Product })[]> {
+    try {
+      const items = await db.select({
+        id: invoiceItems.id,
+        invoiceId: invoiceItems.invoiceId,
+        productId: invoiceItems.productId,
+        quantity: invoiceItems.quantity,
+        unitPrice: invoiceItems.unitPrice,
+        totalPrice: invoiceItems.totalPrice,
+        description: invoiceItems.description,
+        notes: invoiceItems.notes,
+        createdAt: invoiceItems.createdAt,
+        product: products,
+      })
+      .from(invoiceItems)
+      .leftJoin(products, eq(invoiceItems.productId, products.id))
+      .where(eq(invoiceItems.invoiceId, invoiceId))
+      .orderBy(asc(invoiceItems.createdAt));
+      
+      return items;
+    } catch (error) {
+      logger.error('Error loading invoice items', { invoiceId, error });
+      throw new DatabaseError('Failed to load invoice items');
+    }
+  }
+
+  async createInvoiceItem(item: InsertInvoiceItem): Promise<InvoiceItem> {
+    try {
+      const totalPrice = item.quantity * item.unitPrice;
+      
+      const [newItem] = await db.insert(invoiceItems).values({
+        ...item,
+        totalPrice,
+      }).returning();
+      
+      logger.info('Invoice item created', { id: newItem.id, invoiceId: newItem.invoiceId });
+      return newItem;
+    } catch (error) {
+      logger.error('Error creating invoice item', { error });
+      throw new DatabaseError('Failed to create invoice item');
+    }
+  }
+
+  async updateInvoiceItem(id: number, item: Partial<InsertInvoiceItem>): Promise<InvoiceItem> {
+    try {
+      const updateData: any = { ...item };
+      
+      if (item.quantity !== undefined || item.unitPrice !== undefined) {
+        const [existingItem] = await db.select().from(invoiceItems).where(eq(invoiceItems.id, id));
+        if (existingItem) {
+          const quantity = item.quantity !== undefined ? item.quantity : existingItem.quantity;
+          const unitPrice = item.unitPrice !== undefined ? item.unitPrice : existingItem.unitPrice;
+          updateData.totalPrice = quantity * unitPrice;
+        }
+      }
+      
+      const [updatedItem] = await db.update(invoiceItems).set(updateData).where(eq(invoiceItems.id, id)).returning();
+      if (!updatedItem) {
+        throw new NotFoundError('Invoice item not found');
+      }
+      
+      logger.info('Invoice item updated', { id });
+      return updatedItem;
+    } catch (error) {
+      logger.error('Error updating invoice item', { id, error });
+      throw new DatabaseError('Failed to update invoice item');
+    }
+  }
+
+  async deleteInvoiceItem(id: number): Promise<boolean> {
+    try {
+      const result = await db.delete(invoiceItems).where(eq(invoiceItems.id, id));
+      logger.info('Invoice item deleted', { id });
+      return result.rowCount > 0;
+    } catch (error) {
+      logger.error('Error deleting invoice item', { id, error });
+      throw new DatabaseError('Failed to delete invoice item');
     }
   }
 }

@@ -51,6 +51,12 @@ export const quotationStatusEnum = pgEnum("quotation_status", ["draft", "sent", 
 export const quotationValidityEnum = pgEnum("quotation_validity", ["7_days", "15_days", "30_days", "60_days", "90_days"]);
 export const paymentTermsEnum = pgEnum("payment_terms", ["net_30", "net_60", "net_90", "cash_on_delivery", "advance_payment"]);
 
+// CRM Sales Pipeline Enums
+export const orderStatusEnum = pgEnum("order_status", ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "refunded"]);
+export const invoiceStatusEnum = pgEnum("invoice_status", ["draft", "sent", "paid", "overdue", "cancelled", "refunded"]);
+export const shippingStatusEnum = pgEnum("shipping_status", ["pending", "preparing", "shipped", "in_transit", "delivered", "returned"]);
+export const fulfillmentStatusEnum = pgEnum("fulfillment_status", ["pending", "processing", "partially_fulfilled", "fulfilled", "cancelled"]);
+
 // Session storage table (mandatory for auth)
 export const sessions = pgTable(
   "sessions",
@@ -313,6 +319,87 @@ export const followUpReminders = pgTable("follow_up_reminders", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// CRM Sales Pipeline Tables
+export const orders = pgTable("orders", {
+  id: serial("id").primaryKey(),
+  orderNumber: varchar("order_number", { length: 50 }).unique().notNull(),
+  quotationId: integer("quotation_id").references(() => quotations.id),
+  customerId: integer("customer_id").references(() => customers.id).notNull(),
+  createdById: varchar("created_by_id").references(() => users.id).notNull(),
+  status: orderStatusEnum("status").default("pending").notNull(),
+  fulfillmentStatus: fulfillmentStatusEnum("fulfillment_status").default("pending").notNull(),
+  shippingStatus: shippingStatusEnum("shipping_status").default("pending").notNull(),
+  paymentTerms: paymentTermsEnum("payment_terms").default("net_30").notNull(),
+  subtotal: integer("subtotal").notNull(), // Subtotal in cents
+  taxRate: integer("tax_rate").default(0), // Tax rate in basis points
+  taxAmount: integer("tax_amount").default(0), // Tax amount in cents
+  shippingCost: integer("shipping_cost").default(0), // Shipping cost in cents
+  discountAmount: integer("discount_amount").default(0), // Discount in cents
+  totalAmount: integer("total_amount").notNull(), // Total amount in cents
+  notes: text("notes"),
+  internalNotes: text("internal_notes"),
+  expectedDeliveryDate: timestamp("expected_delivery_date"),
+  shippedDate: timestamp("shipped_date"),
+  deliveredDate: timestamp("delivered_date"),
+  cancelledDate: timestamp("cancelled_date"),
+  cancellationReason: text("cancellation_reason"),
+  shippingAddress: jsonb("shipping_address"), // Address object
+  billingAddress: jsonb("billing_address"), // Address object
+  trackingNumber: varchar("tracking_number", { length: 100 }),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const orderItems = pgTable("order_items", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").references(() => orders.id, { onDelete: "cascade" }).notNull(),
+  productId: integer("product_id").references(() => products.id).notNull(),
+  quantity: integer("quantity").notNull(),
+  unitPrice: integer("unit_price").notNull(), // Unit price in cents
+  totalPrice: integer("total_price").notNull(), // Total price in cents
+  description: text("description"), // Custom description override
+  notes: text("notes"),
+  fulfilledQuantity: integer("fulfilled_quantity").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const invoices = pgTable("invoices", {
+  id: serial("id").primaryKey(),
+  invoiceNumber: varchar("invoice_number", { length: 50 }).unique().notNull(),
+  orderId: integer("order_id").references(() => orders.id),
+  customerId: integer("customer_id").references(() => customers.id).notNull(),
+  createdById: varchar("created_by_id").references(() => users.id).notNull(),
+  status: invoiceStatusEnum("status").default("draft").notNull(),
+  paymentTerms: paymentTermsEnum("payment_terms").default("net_30").notNull(),
+  subtotal: integer("subtotal").notNull(), // Subtotal in cents
+  taxRate: integer("tax_rate").default(0), // Tax rate in basis points
+  taxAmount: integer("tax_amount").default(0), // Tax amount in cents
+  discountAmount: integer("discount_amount").default(0), // Discount in cents
+  totalAmount: integer("total_amount").notNull(), // Total amount in cents
+  paidAmount: integer("paid_amount").default(0), // Paid amount in cents
+  notes: text("notes"),
+  internalNotes: text("internal_notes"),
+  issueDate: timestamp("issue_date").defaultNow(),
+  dueDate: timestamp("due_date").notNull(),
+  paidDate: timestamp("paid_date"),
+  reminderSentDate: timestamp("reminder_sent_date"),
+  billingAddress: jsonb("billing_address"), // Address object
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const invoiceItems = pgTable("invoice_items", {
+  id: serial("id").primaryKey(),
+  invoiceId: integer("invoice_id").references(() => invoices.id, { onDelete: "cascade" }).notNull(),
+  productId: integer("product_id").references(() => products.id).notNull(),
+  quantity: integer("quantity").notNull(),
+  unitPrice: integer("unit_price").notNull(), // Unit price in cents
+  totalPrice: integer("total_price").notNull(), // Total price in cents
+  description: text("description"), // Custom description override
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // AI Predictive Maintenance Engine Tables
 export const deviceHealthAnalysis = pgTable("device_health_analysis", {
   id: serial("id").primaryKey(),
@@ -537,6 +624,8 @@ export const workflowActionsRelations = relations(workflowActions, ({ one }) => 
 // CRM Relations
 export const productsRelations = relations(products, ({ many }) => ({
   quotationItems: many(quotationItems),
+  orderItems: many(orderItems),
+  invoiceItems: many(invoiceItems),
 }));
 
 export const quotationsRelations = relations(quotations, ({ one, many }) => ({
@@ -549,6 +638,7 @@ export const quotationsRelations = relations(quotations, ({ one, many }) => ({
     references: [users.id],
   }),
   items: many(quotationItems),
+  orders: many(orders),
   communicationLogs: many(communicationLogs),
   followUpReminders: many(followUpReminders),
 }));
@@ -591,6 +681,62 @@ export const followUpRemindersRelations = relations(followUpReminders, ({ one })
   user: one(users, {
     fields: [followUpReminders.userId],
     references: [users.id],
+  }),
+}));
+
+// Sales Pipeline Relations
+export const ordersRelations = relations(orders, ({ one, many }) => ({
+  quotation: one(quotations, {
+    fields: [orders.quotationId],
+    references: [quotations.id],
+  }),
+  customer: one(customers, {
+    fields: [orders.customerId],
+    references: [customers.id],
+  }),
+  createdBy: one(users, {
+    fields: [orders.createdById],
+    references: [users.id],
+  }),
+  items: many(orderItems),
+  invoices: many(invoices),
+}));
+
+export const orderItemsRelations = relations(orderItems, ({ one }) => ({
+  order: one(orders, {
+    fields: [orderItems.orderId],
+    references: [orders.id],
+  }),
+  product: one(products, {
+    fields: [orderItems.productId],
+    references: [products.id],
+  }),
+}));
+
+export const invoicesRelations = relations(invoices, ({ one, many }) => ({
+  order: one(orders, {
+    fields: [invoices.orderId],
+    references: [orders.id],
+  }),
+  customer: one(customers, {
+    fields: [invoices.customerId],
+    references: [customers.id],
+  }),
+  createdBy: one(users, {
+    fields: [invoices.createdById],
+    references: [users.id],
+  }),
+  items: many(invoiceItems),
+}));
+
+export const invoiceItemsRelations = relations(invoiceItems, ({ one }) => ({
+  invoice: one(invoices, {
+    fields: [invoiceItems.invoiceId],
+    references: [invoices.id],
+  }),
+  product: one(products, {
+    fields: [invoiceItems.productId],
+    references: [products.id],
   }),
 }));
 
@@ -762,6 +908,56 @@ export const insertFollowUpReminderSchema = createInsertSchema(followUpReminders
   priority: z.enum(["high", "medium", "low"]).default("medium"),
 });
 
+// Sales Pipeline Insert Schemas
+export const insertOrderSchema = createInsertSchema(orders).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  customerId: z.number().min(1, "Customer is required"),
+  subtotal: z.number().min(0, "Subtotal must be positive"),
+  totalAmount: z.number().min(0, "Total amount must be positive"),
+  taxRate: z.number().min(0).default(0),
+  taxAmount: z.number().min(0).default(0),
+  shippingCost: z.number().min(0).default(0),
+  discountAmount: z.number().min(0).default(0),
+});
+
+export const insertOrderItemSchema = createInsertSchema(orderItems).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  orderId: z.number().min(1, "Order is required"),
+  productId: z.number().min(1, "Product is required"),
+  quantity: z.number().min(1, "Quantity must be at least 1"),
+  unitPrice: z.number().min(0, "Unit price must be positive"),
+});
+
+export const insertInvoiceSchema = createInsertSchema(invoices).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  customerId: z.number().min(1, "Customer is required"),
+  subtotal: z.number().min(0, "Subtotal must be positive"),
+  totalAmount: z.number().min(0, "Total amount must be positive"),
+  taxRate: z.number().min(0).default(0),
+  taxAmount: z.number().min(0).default(0),
+  discountAmount: z.number().min(0).default(0),
+  paidAmount: z.number().min(0).default(0),
+  dueDate: z.coerce.date(),
+});
+
+export const insertInvoiceItemSchema = createInsertSchema(invoiceItems).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  invoiceId: z.number().min(1, "Invoice is required"),
+  productId: z.number().min(1, "Product is required"),
+  quantity: z.number().min(1, "Quantity must be at least 1"),
+  unitPrice: z.number().min(0, "Unit price must be positive"),
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -812,13 +1008,43 @@ export type CommunicationLog = typeof communicationLogs.$inferSelect;
 export type InsertFollowUpReminder = z.infer<typeof insertFollowUpReminderSchema>;
 export type FollowUpReminder = typeof followUpReminders.$inferSelect;
 
+// Sales Pipeline Types
+export type InsertOrder = z.infer<typeof insertOrderSchema>;
+export type Order = typeof orders.$inferSelect;
+
+export type InsertOrderItem = z.infer<typeof insertOrderItemSchema>;
+export type OrderItem = typeof orderItems.$inferSelect;
+
+export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
+export type Invoice = typeof invoices.$inferSelect;
+
+export type InsertInvoiceItem = z.infer<typeof insertInvoiceItemSchema>;
+export type InvoiceItem = typeof invoiceItems.$inferSelect;
+
 // CRM Types with Relations
 export type QuotationWithRelations = Quotation & {
   customer: Customer;
   createdBy: User;
   items: (QuotationItem & { product: Product })[];
+  orders: Order[];
   communicationLogs: (CommunicationLog & { user: User })[];
   followUpReminders: (FollowUpReminder & { user: User })[];
+};
+
+// Sales Pipeline Types with Relations
+export type OrderWithRelations = Order & {
+  quotation?: Quotation;
+  customer: Customer;
+  createdBy: User;
+  items: (OrderItem & { product: Product })[];
+  invoices: Invoice[];
+};
+
+export type InvoiceWithRelations = Invoice & {
+  order?: Order;
+  customer: Customer;
+  createdBy: User;
+  items: (InvoiceItem & { product: Product })[];
 };
 
 // Device with relations

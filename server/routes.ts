@@ -17,6 +17,10 @@ import {
   insertQuotationItemSchema,
   insertCommunicationLogSchema,
   insertFollowUpReminderSchema,
+  insertOrderSchema,
+  insertOrderItemSchema,
+  insertInvoiceSchema,
+  insertInvoiceItemSchema,
 } from "@shared/schema";
 import { z } from "zod";
 import multer from "multer";
@@ -3076,6 +3080,238 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const deleted = await storage.deleteFollowUpReminder(id);
     if (!deleted) {
       return res.status(404).json({ message: 'Follow-up reminder not found' });
+    }
+    
+    res.status(204).send();
+  }));
+
+  // Sales Pipeline - Orders API
+  app.get('/api/orders', isAuthenticated, asyncHandler(async (req, res) => {
+    const { search } = req.query;
+    const orders = await storage.getOrders(search as string);
+    res.json(orders);
+  }));
+
+  app.get('/api/orders/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid order ID' });
+    }
+    
+    const order = await storage.getOrder(id);
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+    
+    res.json(order);
+  }));
+
+  app.post('/api/orders', isAuthenticated, asyncHandler(async (req, res) => {
+    const validatedData = insertOrderSchema.parse({
+      ...req.body,
+      createdById: req.user.id
+    });
+    const order = await storage.createOrder(validatedData);
+    res.status(201).json(order);
+  }));
+
+  app.put('/api/orders/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid order ID' });
+    }
+    
+    const validatedData = insertOrderSchema.partial().parse(req.body);
+    const order = await storage.updateOrder(id, validatedData);
+    res.json(order);
+  }));
+
+  app.delete('/api/orders/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid order ID' });
+    }
+    
+    const deleted = await storage.deleteOrder(id);
+    if (!deleted) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+    
+    res.status(204).send();
+  }));
+
+  // Convert quotation to order
+  app.post('/api/quotations/:id/convert-to-order', isAuthenticated, asyncHandler(async (req, res) => {
+    const quotationId = parseInt(req.params.id);
+    if (isNaN(quotationId)) {
+      return res.status(400).json({ message: 'Invalid quotation ID' });
+    }
+    
+    const order = await storage.convertQuotationToOrder(quotationId, req.user.id);
+    res.status(201).json(order);
+  }));
+
+  // Sales Pipeline - Order Items API
+  app.get('/api/orders/:id/items', isAuthenticated, asyncHandler(async (req, res) => {
+    const orderId = parseInt(req.params.id);
+    if (isNaN(orderId)) {
+      return res.status(400).json({ message: 'Invalid order ID' });
+    }
+    
+    const items = await storage.getOrderItems(orderId);
+    res.json(items);
+  }));
+
+  app.post('/api/orders/:id/items', isAuthenticated, asyncHandler(async (req, res) => {
+    const orderId = parseInt(req.params.id);
+    if (isNaN(orderId)) {
+      return res.status(400).json({ message: 'Invalid order ID' });
+    }
+    
+    const validatedData = insertOrderItemSchema.parse({
+      ...req.body,
+      orderId
+    });
+    const item = await storage.createOrderItem(validatedData);
+    res.status(201).json(item);
+  }));
+
+  app.put('/api/order-items/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid order item ID' });
+    }
+    
+    const validatedData = insertOrderItemSchema.partial().parse(req.body);
+    const item = await storage.updateOrderItem(id, validatedData);
+    res.json(item);
+  }));
+
+  app.delete('/api/order-items/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid order item ID' });
+    }
+    
+    const deleted = await storage.deleteOrderItem(id);
+    if (!deleted) {
+      return res.status(404).json({ message: 'Order item not found' });
+    }
+    
+    res.status(204).send();
+  }));
+
+  // Sales Pipeline - Invoices API
+  app.get('/api/invoices', isAuthenticated, asyncHandler(async (req, res) => {
+    const { search } = req.query;
+    const invoices = await storage.getInvoices(search as string);
+    res.json(invoices);
+  }));
+
+  app.get('/api/invoices/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid invoice ID' });
+    }
+    
+    const invoice = await storage.getInvoice(id);
+    if (!invoice) {
+      return res.status(404).json({ message: 'Invoice not found' });
+    }
+    
+    res.json(invoice);
+  }));
+
+  app.post('/api/invoices', isAuthenticated, asyncHandler(async (req, res) => {
+    const validatedData = insertInvoiceSchema.parse({
+      ...req.body,
+      createdById: req.user.id
+    });
+    const invoice = await storage.createInvoice(validatedData);
+    res.status(201).json(invoice);
+  }));
+
+  app.put('/api/invoices/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid invoice ID' });
+    }
+    
+    const validatedData = insertInvoiceSchema.partial().parse(req.body);
+    const invoice = await storage.updateInvoice(id, validatedData);
+    res.json(invoice);
+  }));
+
+  app.delete('/api/invoices/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid invoice ID' });
+    }
+    
+    const deleted = await storage.deleteInvoice(id);
+    if (!deleted) {
+      return res.status(404).json({ message: 'Invoice not found' });
+    }
+    
+    res.status(204).send();
+  }));
+
+  // Generate invoice from order
+  app.post('/api/orders/:id/generate-invoice', isAuthenticated, asyncHandler(async (req, res) => {
+    const orderId = parseInt(req.params.id);
+    if (isNaN(orderId)) {
+      return res.status(400).json({ message: 'Invalid order ID' });
+    }
+    
+    const invoice = await storage.generateInvoiceFromOrder(orderId, req.user.id);
+    res.status(201).json(invoice);
+  }));
+
+  // Sales Pipeline - Invoice Items API
+  app.get('/api/invoices/:id/items', isAuthenticated, asyncHandler(async (req, res) => {
+    const invoiceId = parseInt(req.params.id);
+    if (isNaN(invoiceId)) {
+      return res.status(400).json({ message: 'Invalid invoice ID' });
+    }
+    
+    const items = await storage.getInvoiceItems(invoiceId);
+    res.json(items);
+  }));
+
+  app.post('/api/invoices/:id/items', isAuthenticated, asyncHandler(async (req, res) => {
+    const invoiceId = parseInt(req.params.id);
+    if (isNaN(invoiceId)) {
+      return res.status(400).json({ message: 'Invalid invoice ID' });
+    }
+    
+    const validatedData = insertInvoiceItemSchema.parse({
+      ...req.body,
+      invoiceId
+    });
+    const item = await storage.createInvoiceItem(validatedData);
+    res.status(201).json(item);
+  }));
+
+  app.put('/api/invoice-items/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid invoice item ID' });
+    }
+    
+    const validatedData = insertInvoiceItemSchema.partial().parse(req.body);
+    const item = await storage.updateInvoiceItem(id, validatedData);
+    res.json(item);
+  }));
+
+  app.delete('/api/invoice-items/:id', isAuthenticated, asyncHandler(async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid invoice item ID' });
+    }
+    
+    const deleted = await storage.deleteInvoiceItem(id);
+    if (!deleted) {
+      return res.status(404).json({ message: 'Invoice item not found' });
     }
     
     res.status(204).send();

@@ -40,6 +40,8 @@ import DatabaseMonitoring from "@/pages/DatabaseMonitoring";
 import AIManagement from "@/pages/AIManagement";
 import Products from "@/pages/products";
 import Quotations from "@/pages/quotations";
+import Orders from "@/pages/orders";
+import Invoices from "@/pages/invoices";
 import Login from "@/pages/login";
 import NotFound from "@/pages/not-found";
 
@@ -104,6 +106,8 @@ function Router() {
         <Route path="/enterprise/database" component={DatabaseMonitoring} />
         <Route path="/products" component={Products} />
         <Route path="/quotations" component={Quotations} />
+        <Route path="/orders" component={Orders} />
+        <Route path="/invoices" component={Invoices} />
         <Route component={NotFound} />
       </Switch>
     </MainLayout>

@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, FileText, Search, Edit, Trash2, Eye, Calculator } from 'lucide-react';
+import { Plus, FileText, Search, Edit, Trash2, Eye, Calculator, ShoppingCart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -97,6 +97,25 @@ export default function Quotations() {
     },
   });
 
+  const convertToOrderMutation = useMutation({
+    mutationFn: (id: number) => apiRequest('POST', `/api/quotations/${id}/convert-to-order`),
+    onSuccess: (order) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/quotations'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/orders'] });
+      toast({ 
+        title: 'Success', 
+        description: `Quotation converted to order ${order.orderNumber} successfully` 
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to convert quotation to order',
+        variant: 'destructive',
+      });
+    },
+  });
+
   // Filter quotations
   const filteredQuotations = useMemo(() => {
     const quotationsArray = safeArray(quotations);
@@ -129,6 +148,12 @@ export default function Quotations() {
   const handleDelete = (id: number) => {
     if (window.confirm('Are you sure you want to delete this quotation?')) {
       deleteQuotationMutation.mutate(id);
+    }
+  };
+
+  const handleConvertToOrder = (id: number) => {
+    if (window.confirm('Are you sure you want to convert this quotation to an order?')) {
+      convertToOrderMutation.mutate(id);
     }
   };
 
@@ -316,6 +341,18 @@ export default function Quotations() {
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
+                        {quotation.status === 'accepted' && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700"
+                            onClick={() => handleConvertToOrder(quotation.id)}
+                            title="Convert to order"
+                            disabled={convertToOrderMutation.isPending}
+                          >
+                            <ShoppingCart className="h-4 w-4" />
+                          </Button>
+                        )}
                         <Button
                           variant="ghost"
                           size="sm"
