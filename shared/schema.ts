@@ -877,7 +877,8 @@ export const insertQuotationSchema = createInsertSchema(quotations).omit({
   subtotal: z.coerce.number().min(0).default(0),
   taxAmount: z.coerce.number().min(0).default(0),
   totalAmount: z.coerce.number().min(0).default(0),
-  // Remove subtotal and taxAmount as they don't exist in the database
+  notes: z.string().optional(),
+  internalNotes: z.string().optional(),
 });
 
 export const insertQuotationItemSchema = createInsertSchema(quotationItems).omit({

@@ -146,20 +146,25 @@ export default function Quotations() {
   // Create quotation mutation
   const createQuotationMutation = useMutation({
     mutationFn: async (data: QuotationFormData) => {
-      // Calculate totals
-      const subtotal = Math.round(data.items.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0) * 100);
-      const discountAmount = Math.round(data.discountAmount * 100);
-      const taxAmount = Math.round(((subtotal - discountAmount) * data.taxRate) / 100);
-      const totalAmount = subtotal - discountAmount + taxAmount;
+      // Calculate totals in dollars first
+      const subtotalDollars = data.items.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
+      const discountAmountDollars = data.discountAmount || 0;
+      const subtotalAfterDiscount = subtotalDollars - discountAmountDollars;
+      const taxAmountDollars = (subtotalAfterDiscount * data.taxRate) / 100;
+      const totalAmountDollars = subtotalAfterDiscount + taxAmountDollars;
 
-      // Create quotation
+      // Create quotation - backend expects dollars, will convert to cents
       const quotation = await apiRequest('POST', '/api/quotations', {
-        ...data,
-        subtotal,
-        taxRate: Math.round(data.taxRate * 100), // Convert to basis points
-        taxAmount,
-        discountAmount,
-        totalAmount,
+        customerId: data.customerId,
+        validityPeriod: data.validityPeriod,
+        paymentTerms: data.paymentTerms,
+        subtotal: subtotalDollars,
+        taxRate: data.taxRate, // Send as percentage, backend will convert to basis points
+        taxAmount: taxAmountDollars,
+        discountAmount: discountAmountDollars,
+        totalAmount: totalAmountDollars,
+        notes: data.notes,
+        internalNotes: data.internalNotes,
       });
 
       // Create quotation items

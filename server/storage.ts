@@ -2257,11 +2257,12 @@ export class DatabaseStorage implements IStorage {
         validityPeriod: quotation.validityPeriod || '30_days',
         paymentTerms: quotation.paymentTerms || 'net_30',
         subtotal: Math.round((quotation.subtotal || 0) * 100), // Convert to cents
-        taxRate: quotation.taxRate || 0,
+        taxRate: Math.round((quotation.taxRate || 0) * 100), // Convert percentage to basis points
         taxAmount: Math.round((quotation.taxAmount || 0) * 100), // Convert to cents
         discountAmount: Math.round((quotation.discountAmount || 0) * 100), // Convert to cents
         totalAmount: Math.round((quotation.totalAmount || 0) * 100), // Convert to cents
         notes: quotation.notes || null,
+        internalNotes: quotation.internalNotes || null,
       };
       
       const [newQuotation] = await db.insert(quotations).values(quotationData).returning();
