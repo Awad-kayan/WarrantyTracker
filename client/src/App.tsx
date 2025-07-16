@@ -42,6 +42,7 @@ import Products from "@/pages/products";
 import Quotations from "@/pages/quotations";
 import Orders from "@/pages/orders";
 import Invoices from "@/pages/invoices";
+import SalesWorkflowDemo from "@/pages/sales-workflow-demo";
 import Login from "@/pages/login";
 import NotFound from "@/pages/not-found";
 
@@ -108,6 +109,7 @@ function Router() {
         <Route path="/quotations" component={Quotations} />
         <Route path="/orders" component={Orders} />
         <Route path="/invoices" component={Invoices} />
+        <Route path="/sales-workflow-demo" component={SalesWorkflowDemo} />
         <Route component={NotFound} />
       </Switch>
     </MainLayout>
