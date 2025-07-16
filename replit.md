@@ -285,6 +285,7 @@ Interface language: English (complete system conversion from Arabic to English c
 - **Automatic VAT Calculations**: Real-time tax calculations with configurable tax rates and proper currency handling
 - **Enhanced Database Schema**: Updated quotations and quotation_items tables with new fields and proper relationships
 - **Improved User Interface**: Modern, responsive form design with comprehensive field validation and user-friendly product selection
+- **Auto-Fill Client Information**: Customer selection automatically populates client name, email, and phone fields for improved efficiency
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server

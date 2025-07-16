@@ -479,7 +479,21 @@ export default function Quotations() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Customer *</FormLabel>
-                        <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
+                        <Select 
+                          onValueChange={(value) => {
+                            const customerId = parseInt(value);
+                            field.onChange(customerId);
+                            
+                            // Auto-fill client information based on selected customer
+                            const selectedCustomer = safeCustomers.find(c => c.id === customerId);
+                            if (selectedCustomer) {
+                              form.setValue('clientName', selectedCustomer.name);
+                              form.setValue('clientEmail', selectedCustomer.email);
+                              form.setValue('clientPhone', selectedCustomer.phone || '');
+                            }
+                          }} 
+                          value={field.value?.toString()}
+                        >
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="Select customer" />
