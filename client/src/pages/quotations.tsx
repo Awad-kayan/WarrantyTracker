@@ -122,6 +122,10 @@ export default function Quotations() {
     queryKey: ['/api/products'],
   });
 
+  // Safe array helpers
+  const safeProducts = Array.isArray(products) ? products : [];
+  const safeCustomers = Array.isArray(customers) ? customers : [];
+
   // Quotation form
   const form = useForm<QuotationFormData>({
     resolver: zodResolver(quotationFormSchema),
@@ -315,7 +319,7 @@ export default function Quotations() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {customers.map((customer) => (
+                            {safeCustomers.map((customer) => (
                               <SelectItem key={customer.id} value={customer.id.toString()}>
                                 {customer.name} ({customer.email})
                               </SelectItem>
@@ -449,7 +453,7 @@ export default function Quotations() {
                                   </SelectTrigger>
                                 </FormControl>
                                 <SelectContent>
-                                  {products.map((product) => (
+                                  {safeProducts.map((product) => (
                                     <SelectItem key={product.id} value={product.id.toString()}>
                                       {product.name} - ${product.price}
                                     </SelectItem>
