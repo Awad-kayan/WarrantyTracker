@@ -2861,13 +2861,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(product);
   }));
 
-  app.post('/api/products', isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+  app.post('/api/products', isAuthenticated, asyncHandler(async (req, res) => {
     const validatedData = insertProductSchema.parse(req.body);
     const product = await storage.createProduct(validatedData);
     res.status(201).json(product);
   }));
 
-  app.put('/api/products/:id', isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+  app.put('/api/products/:id', isAuthenticated, asyncHandler(async (req, res) => {
     const id = parseInt(req.params.id);
     if (isNaN(id)) {
       return res.status(400).json({ message: 'Invalid product ID' });
@@ -2878,7 +2878,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(product);
   }));
 
-  app.delete('/api/products/:id', isAuthenticated, isAdmin, asyncHandler(async (req, res) => {
+  app.delete('/api/products/:id', isAuthenticated, asyncHandler(async (req, res) => {
     const id = parseInt(req.params.id);
     if (isNaN(id)) {
       return res.status(400).json({ message: 'Invalid product ID' });

@@ -856,10 +856,11 @@ export const insertProductSchema = createInsertSchema(products).omit({
   name: z.string().min(1, "Product name is required"),
   category: z.enum(["routers", "switches", "access_points", "firewalls", "cables", "adapters", "accessories"]),
   sku: z.string().min(1, "SKU is required"),
-  price: z.number().min(0, "Price must be positive"),
-  costPrice: z.number().min(0, "Cost price must be positive").optional(),
-  stockQuantity: z.number().min(0, "Stock quantity must be non-negative").default(0),
-  minimumStock: z.number().min(0, "Minimum stock must be non-negative").default(0),
+  price: z.coerce.number().min(0, "Price must be positive"),
+  costPrice: z.coerce.number().min(0, "Cost price must be positive").optional(),
+  stockQuantity: z.coerce.number().min(0, "Stock quantity must be non-negative").default(0),
+  minimumStock: z.coerce.number().min(0, "Minimum stock must be non-negative").default(0),
+  warrantyPeriod: z.coerce.number().min(0, "Warranty period must be non-negative").optional(),
 });
 
 export const insertQuotationSchema = createInsertSchema(quotations).omit({
@@ -868,21 +869,26 @@ export const insertQuotationSchema = createInsertSchema(quotations).omit({
   createdAt: true,
   updatedAt: true,
 }).extend({
-  customerId: z.number().min(1, "Customer is required"),
+  customerId: z.coerce.number().min(1, "Customer is required"),
   validityPeriod: z.enum(["7_days", "15_days", "30_days", "60_days", "90_days"]).default("30_days"),
   paymentTerms: z.enum(["net_30", "net_60", "net_90", "cash_on_delivery", "advance_payment"]).default("net_30"),
-  taxRate: z.number().min(0).max(10000).default(0), // In basis points
-  discountAmount: z.number().min(0).default(0),
+  taxRate: z.coerce.number().min(0).max(10000).default(0), // In basis points
+  discountAmount: z.coerce.number().min(0).default(0),
+  subtotal: z.coerce.number().min(0).default(0),
+  taxAmount: z.coerce.number().min(0).default(0),
+  totalAmount: z.coerce.number().min(0).default(0),
+  // Remove subtotal and taxAmount as they don't exist in the database
 });
 
 export const insertQuotationItemSchema = createInsertSchema(quotationItems).omit({
   id: true,
   createdAt: true,
 }).extend({
-  quotationId: z.number().min(1, "Quotation is required"),
-  productId: z.number().min(1, "Product is required"),
-  quantity: z.number().min(1, "Quantity must be at least 1"),
-  unitPrice: z.number().min(0, "Unit price must be positive"),
+  quotationId: z.coerce.number().min(1, "Quotation is required"),
+  productId: z.coerce.number().min(1, "Product is required"),
+  quantity: z.coerce.number().min(1, "Quantity must be at least 1"),
+  unitPrice: z.coerce.number().min(0, "Unit price must be positive"),
+  totalPrice: z.coerce.number().min(0, "Total price must be positive"),
 });
 
 export const insertCommunicationLogSchema = createInsertSchema(communicationLogs).omit({

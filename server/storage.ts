@@ -67,7 +67,7 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, sql, like, and, or, count, asc, gte, ne, lte, isNull } from "drizzle-orm";
-import { getCached, setCached, cacheKeys, invalidateDeviceCache, invalidateCustomerCache, invalidateVendorCache } from "./cache";
+import { getCached, setCached, cacheKeys, invalidateDeviceCache, invalidateCustomerCache, invalidateVendorCache, invalidateProductCache, invalidateQuotationCache } from "./cache";
 import { getBusinessDaysDifference } from "./utils/businessDays";
 import { logger } from "./utils/logger";
 import { AppError, DatabaseError, NotFoundError, ConflictError } from "./utils/errorHandler";
@@ -267,6 +267,8 @@ export interface IStorage {
   updateFollowUpReminder(id: number, reminder: Partial<InsertFollowUpReminder>): Promise<FollowUpReminder>;
   deleteFollowUpReminder(id: number): Promise<boolean>;
 }
+
+
 
 export class DatabaseStorage implements IStorage {
   // User operations
@@ -2074,7 +2076,14 @@ export class DatabaseStorage implements IStorage {
 
   async createProduct(product: InsertProduct): Promise<Product> {
     try {
-      const [newProduct] = await db.insert(products).values(product).returning();
+      // Convert numeric fields to strings for the database
+      const productData = {
+        ...product,
+        price: product.price?.toString() || '0',
+        costPrice: product.costPrice?.toString() || null,
+      };
+      
+      const [newProduct] = await db.insert(products).values(productData).returning();
       invalidateProductCache();
       logger.info('Product created', { id: newProduct.id, name: newProduct.name });
       return newProduct;
@@ -2239,10 +2248,23 @@ export class DatabaseStorage implements IStorage {
       // Generate quotation number
       const quotationNumber = `Q${Date.now()}`;
       
-      const [newQuotation] = await db.insert(quotations).values({
-        ...quotation,
+      // Convert numeric fields to integers for the database
+      const quotationData = {
         quotationNumber,
-      }).returning();
+        customerId: quotation.customerId,
+        createdById: quotation.createdById,
+        status: quotation.status || 'draft',
+        validityPeriod: quotation.validityPeriod || '30_days',
+        paymentTerms: quotation.paymentTerms || 'net_30',
+        subtotal: Math.round((quotation.subtotal || 0) * 100), // Convert to cents
+        taxRate: quotation.taxRate || 0,
+        taxAmount: Math.round((quotation.taxAmount || 0) * 100), // Convert to cents
+        discountAmount: Math.round((quotation.discountAmount || 0) * 100), // Convert to cents
+        totalAmount: Math.round((quotation.totalAmount || 0) * 100), // Convert to cents
+        notes: quotation.notes || null,
+      };
+      
+      const [newQuotation] = await db.insert(quotations).values(quotationData).returning();
       
       invalidateQuotationCache();
       logger.info('Quotation created', { id: newQuotation.id, quotationNumber });
@@ -2307,10 +2329,11 @@ export class DatabaseStorage implements IStorage {
 
   async createQuotationItem(item: InsertQuotationItem): Promise<QuotationItem> {
     try {
-      const totalPrice = item.quantity * item.unitPrice;
+      const totalPrice = Math.round(item.quantity * item.unitPrice * 100); // Convert to cents
       
       const [newItem] = await db.insert(quotationItems).values({
         ...item,
+        unitPrice: Math.round(item.unitPrice * 100), // Convert to cents
         totalPrice,
       }).returning();
       
