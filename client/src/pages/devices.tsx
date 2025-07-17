@@ -172,6 +172,17 @@ export default function Devices() {
       setDeviceToDelete(null);
     },
     onError: (error: Error) => {
+      if (error.message.includes("Access denied") || 
+          error.message.includes("Admin role required") ||
+          error.message.includes("You don't have permission")) {
+        toast({
+          title: "Access Denied",
+          description: "You don't have permission to delete devices. Only administrators can perform delete operations.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
       toast({
         title: "Error",
         description: error.message || "Failed to delete device",

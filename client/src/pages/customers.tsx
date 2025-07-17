@@ -36,6 +36,17 @@ export default function Customers() {
       });
     },
     onError: (error: Error) => {
+      if (error.message.includes("Access denied") || 
+          error.message.includes("Admin role required") ||
+          error.message.includes("You don't have permission")) {
+        toast({
+          title: "Access Denied",
+          description: "You don't have permission to delete customers. Only administrators can perform delete operations.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
       if (isUnauthorizedError(error)) {
         toast({
           title: "Unauthorized",
@@ -47,6 +58,7 @@ export default function Customers() {
         }, 500);
         return;
       }
+      
       toast({
         title: "Error",
         description: "Failed to delete customer. Please try again.",

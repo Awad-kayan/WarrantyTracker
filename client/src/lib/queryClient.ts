@@ -3,6 +3,16 @@ import { QueryClient, QueryFunction } from "@tanstack/react-query";
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
     const text = (await res.text()) || res.statusText;
+    
+    // Handle specific error cases with user-friendly messages
+    if (res.status === 403 && text.includes("Admin role required")) {
+      throw new Error("Access denied. You don't have permission to perform this action.");
+    }
+    
+    if (res.status === 401) {
+      throw new Error("Authentication required. Please log in again.");
+    }
+    
     throw new Error(`${res.status}: ${text}`);
   }
 }

@@ -291,6 +291,17 @@ export default function Users() {
       });
     },
     onError: (error: any) => {
+      if (error.message.includes("Access denied") || 
+          error.message.includes("Admin role required") ||
+          error.message.includes("You don't have permission")) {
+        toast({
+          title: "Access Denied",
+          description: "You don't have permission to delete users. Only administrators can perform delete operations.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
       toast({
         title: "Error",
         description: error.message || "Failed to delete user",
