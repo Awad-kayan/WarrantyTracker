@@ -131,40 +131,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { email, password } = req.body;
       
-      // Demo accounts for testing
+      // First, check demo accounts
       const demoAccounts = [
         { email: "admin@example.com", password: "admin123", role: "admin", firstName: "Admin", lastName: "User" },
         { email: "tech@example.com", password: "tech123", role: "technician", firstName: "Tech", lastName: "User" },
         { email: "support@example.com", password: "support123", role: "support", firstName: "Support", lastName: "User" }
       ];
 
-      const account = demoAccounts.find(acc => acc.email === email && acc.password === password);
+      const demoAccount = demoAccounts.find(acc => acc.email === email && acc.password === password);
       
-      if (!account) {
+      if (demoAccount) {
+        // Handle demo account login
+        const userId = `user_${demoAccount.role}_${Date.now()}`;
+        const user = await storage.upsertUser({
+          id: userId,
+          email: demoAccount.email,
+          firstName: demoAccount.firstName,
+          lastName: demoAccount.lastName,
+          role: demoAccount.role as "admin" | "technician" | "support"
+        });
+
+        req.session.userId = user.id;
+        return res.json({
+          message: "Login successful",
+          user: {
+            id: user.id,
+            email: user.email,
+            firstName: user.firstName,
+            lastName: user.lastName,
+            role: user.role
+          }
+        });
+      }
+
+      // Check database users
+      const users = await storage.getUsers();
+      const dbUser = users.find(u => u.email === email);
+      
+      if (!dbUser) {
         return res.status(401).json({ message: "Invalid email or password" });
       }
 
-      // Create or update user in database
-      const userId = `user_${account.role}_${Date.now()}`;
-      const user = await storage.upsertUser({
-        id: userId,
-        email: account.email,
-        firstName: account.firstName,
-        lastName: account.lastName,
-        role: account.role as "admin" | "technician" | "support"
-      });
+      // Simple password check (in real app, use proper hashing)
+      if (dbUser.password !== password) {
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
 
       // Set session with user ID
-      req.session.userId = user.id;
+      req.session.userId = dbUser.id;
 
       res.json({
         message: "Login successful",
         user: {
-          id: user.id,
-          email: user.email,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          role: user.role
+          id: dbUser.id,
+          email: dbUser.email,
+          firstName: dbUser.firstName,
+          lastName: dbUser.lastName,
+          role: dbUser.role
         }
       });
     } catch (error) {
