@@ -4,10 +4,13 @@ import { apiRequest } from '@/lib/queryClient';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { Button } from '@/components/ui/button';
 import { 
   TrendingUp, TrendingDown, Monitor, Users, 
   Package, Clock, CheckCircle, XCircle, 
-  AlertTriangle, Wrench, Shield, Target
+  AlertTriangle, Wrench, Shield, Target, 
+  Plus, Ticket, ArrowRight, Activity,
+  Calendar, BarChart3, Zap, Star
 } from 'lucide-react';
 
 // Helper functions
@@ -148,212 +151,346 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Warranty Dashboard</h1>
-          <p className="text-gray-500">Overview of device warranty management</p>
-        </div>
-        <div className="flex items-center space-x-2">
-          <select 
-            value={dateRange}
-            onChange={(e) => setDateRange(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="7">Last 7 days</option>
-            <option value="30">Last 30 days</option>
-            <option value="90">Last 90 days</option>
-            <option value="365">Last year</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Key Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Devices</CardTitle>
-            <Monitor className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.totalDevices}</div>
-            <div className="flex items-center text-xs text-blue-600">
-              <Package className="h-3 w-3 mr-1" />
-              Under warranty management
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Customers</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.totalCustomers}</div>
-            <div className="flex items-center text-xs text-gray-600">
-              <Target className="h-3 w-3 mr-1" />
-              Active customer base
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Agent Tickets</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.totalTickets}</div>
-            <div className="flex items-center text-xs text-gray-600">
-              <Clock className="h-3 w-3 mr-1" />
-              {stats.ticketStats.open} open tickets
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Avg Repair Time</CardTitle>
-            <Wrench className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{Math.round(stats.avgRepairTime)} days</div>
-            <div className="flex items-center text-xs text-gray-600">
-              <CheckCircle className="h-3 w-3 mr-1" />
-              Average completion time
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Device Status Analytics */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg font-semibold">Device Status Overview</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+      {/* Enhanced Header with Modern Design */}
+      <div className="relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 opacity-95"></div>
+        <div className="absolute inset-0 bg-white/5 backdrop-blur-sm"></div>
+        
+        <div className="relative z-10">
+          <div className="container mx-auto px-4 py-8">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Total Devices</span>
-              <span className="text-2xl font-bold">{stats.totalDevices}</span>
+              <div className="flex items-center space-x-4">
+                <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center shadow-lg">
+                  <Activity className="w-8 h-8 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-4xl font-bold tracking-tight text-white mb-2">
+                    📊 Warranty Dashboard
+                  </h1>
+                  <p className="text-blue-100 text-lg font-medium">
+                    Real-time analytics and performance insights
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center space-x-4">
+                <select 
+                  value={dateRange}
+                  onChange={(e) => setDateRange(e.target.value)}
+                  className="px-4 py-2 bg-white/20 backdrop-blur-sm border border-white/30 rounded-lg text-white font-medium focus:outline-none focus:ring-2 focus:ring-white/50 hover:bg-white/30 transition-all duration-200"
+                >
+                  <option value="7" className="text-gray-800">Last 7 days</option>
+                  <option value="30" className="text-gray-800">Last 30 days</option>
+                  <option value="90" className="text-gray-800">Last 90 days</option>
+                  <option value="365" className="text-gray-800">Last year</option>
+                </select>
+                <Button className="bg-white/20 backdrop-blur-sm border border-white/30 text-white hover:bg-white/30 shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200">
+                  <Calendar className="w-4 h-4 mr-2" />
+                  Export Report
+                </Button>
+              </div>
             </div>
-            
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span>Completion Rate</span>
-                <span className="font-semibold">
-                  {formatPercentage(stats.totalDevices > 0 ? (stats.deviceStats.deliveredToCustomer / stats.totalDevices) * 100 : 0)}
+          </div>
+        </div>
+      </div>
+
+      <div className="container mx-auto px-4 py-8 space-y-8">
+
+        {/* Enhanced Key Metrics with Modern Design */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <Card className="group border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-gradient-to-br from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100">
+            <CardContent className="p-6 relative overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-400/5 to-indigo-400/5"></div>
+              <div className="absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-blue-200/20 to-indigo-200/20 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-gradient-to-br from-blue-100 to-indigo-100 text-blue-600 shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-300">
+                    <Monitor className="w-7 h-7" />
+                  </div>
+                  <span className="text-4xl font-bold text-blue-900 group-hover:text-blue-700 transition-colors duration-300">
+                    {stats.totalDevices}
+                  </span>
+                </div>
+                <h3 className="text-base font-bold text-blue-800 mb-2">Total Devices</h3>
+                <p className="text-sm text-blue-700 leading-relaxed">Under warranty management</p>
+                <div className="mt-3 flex items-center text-xs text-blue-600 font-medium">
+                  <Package className="w-3 h-3 mr-1" />
+                  <span>Active monitoring</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="group border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-gradient-to-br from-green-50 to-emerald-50 hover:from-green-100 hover:to-emerald-100">
+            <CardContent className="p-6 relative overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-br from-green-400/5 to-emerald-400/5"></div>
+              <div className="absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-green-200/20 to-emerald-200/20 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-gradient-to-br from-green-100 to-emerald-100 text-green-600 shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-300">
+                    <Users className="w-7 h-7" />
+                  </div>
+                  <span className="text-4xl font-bold text-green-900 group-hover:text-green-700 transition-colors duration-300">
+                    {stats.totalCustomers}
+                  </span>
+                </div>
+                <h3 className="text-base font-bold text-green-800 mb-2">Total Customers</h3>
+                <p className="text-sm text-green-700 leading-relaxed">Active customer base</p>
+                <div className="mt-3 flex items-center text-xs text-green-600 font-medium">
+                  <Target className="w-3 h-3 mr-1" />
+                  <span>Service network</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="group border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-gradient-to-br from-purple-50 to-violet-50 hover:from-purple-100 hover:to-violet-100">
+            <CardContent className="p-6 relative overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-br from-purple-400/5 to-violet-400/5"></div>
+              <div className="absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-purple-200/20 to-violet-200/20 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-gradient-to-br from-purple-100 to-violet-100 text-purple-600 shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-300">
+                    <Ticket className="w-7 h-7" />
+                  </div>
+                  <span className="text-4xl font-bold text-purple-900 group-hover:text-purple-700 transition-colors duration-300">
+                    {stats.totalTickets}
+                  </span>
+                </div>
+                <h3 className="text-base font-bold text-purple-800 mb-2">Agent Tickets</h3>
+                <p className="text-sm text-purple-700 leading-relaxed">Support communications</p>
+                <div className="mt-3 flex items-center text-xs text-purple-600 font-medium">
+                  <AlertTriangle className="w-3 h-3 mr-1" />
+                  <span>{stats.ticketStats.open} open tickets</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="group border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-gradient-to-br from-orange-50 to-amber-50 hover:from-orange-100 hover:to-amber-100">
+            <CardContent className="p-6 relative overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-br from-orange-400/5 to-amber-400/5"></div>
+              <div className="absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-orange-200/20 to-amber-200/20 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-gradient-to-br from-orange-100 to-amber-100 text-orange-600 shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-300">
+                    <Clock className="w-7 h-7" />
+                  </div>
+                  <span className="text-4xl font-bold text-orange-900 group-hover:text-orange-700 transition-colors duration-300">
+                    {Math.round(stats.avgRepairTime)}d
+                  </span>
+                </div>
+                <h3 className="text-base font-bold text-orange-800 mb-2">Avg Repair Time</h3>
+                <p className="text-sm text-orange-700 leading-relaxed">Average completion time</p>
+                <div className="mt-3 flex items-center text-xs text-orange-600 font-medium">
+                  <Wrench className="w-3 h-3 mr-1" />
+                  <span>Efficiency metric</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Enhanced Performance Dashboard */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card className="border-0 shadow-lg bg-white/80 backdrop-blur-sm">
+            <CardHeader className="bg-gradient-to-r from-slate-50 to-gray-50 rounded-t-lg">
+              <CardTitle className="text-xl font-bold text-gray-800 flex items-center">
+                <BarChart3 className="w-5 h-5 mr-2 text-blue-600" />
+                Device Status Overview
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <span className="text-sm font-medium text-gray-600">Total Devices</span>
+                <span className="text-3xl font-bold text-gray-800">{stats.totalDevices}</span>
+              </div>
+              
+              <div className="space-y-3 mb-6">
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600">Completion Rate</span>
+                  <span className="font-semibold text-green-600">
+                    {formatPercentage(stats.totalDevices > 0 ? (stats.deviceStats.deliveredToCustomer / stats.totalDevices) * 100 : 0)}
+                  </span>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div 
+                    className="bg-gradient-to-r from-green-400 to-emerald-500 h-2 rounded-full transition-all duration-500"
+                    style={{ width: `${stats.totalDevices > 0 ? (stats.deviceStats.deliveredToCustomer / stats.totalDevices) * 100 : 0}%` }}
+                  ></div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm font-medium text-gray-700">Under Review</span>
+                    <Badge className="bg-gray-100 text-gray-700 border-gray-300">{stats.deviceStats.underReview}</Badge>
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                    <span className="text-sm font-medium text-blue-700">Repair in Progress</span>
+                    <Badge className="bg-blue-100 text-blue-700 border-blue-300">{stats.deviceStats.repairInProgress}</Badge>
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                    <span className="text-sm font-medium text-green-700">Repaired Ready</span>
+                    <Badge className="bg-green-100 text-green-700 border-green-300">{stats.deviceStats.repairedReady}</Badge>
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-emerald-50 rounded-lg">
+                    <span className="text-sm font-medium text-emerald-700">Delivered</span>
+                    <Badge className="bg-emerald-100 text-emerald-700 border-emerald-300">{stats.deviceStats.deliveredToCustomer}</Badge>
+                  </div>
+                </div>
+              </div>
+              
+              {stats.deviceStats.delayedDevices > 0 && (
+                <div className="mt-4 p-4 bg-gradient-to-r from-orange-50 to-red-50 rounded-lg border border-orange-200">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-orange-700 flex items-center">
+                      <AlertTriangle className="w-4 h-4 mr-2" />
+                      Delayed Devices
+                    </span>
+                    <Badge className="bg-orange-100 text-orange-700 border-orange-300">{stats.deviceStats.delayedDevices}</Badge>
+                  </div>
+                  <p className="text-xs text-orange-600 mt-1">Devices delayed more than 10 days</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="border-0 shadow-lg bg-white/80 backdrop-blur-sm">
+            <CardHeader className="bg-gradient-to-r from-purple-50 to-indigo-50 rounded-t-lg">
+              <CardTitle className="text-xl font-bold text-gray-800 flex items-center">
+                <Shield className="w-5 h-5 mr-2 text-purple-600" />
+                Warranty Analytics
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <span className="text-sm font-medium text-gray-600">Total Warranties</span>
+                <span className="text-3xl font-bold text-gray-800">
+                  {stats.warrantyStats.underWarranty + stats.warrantyStats.warrantyExpired + stats.warrantyStats.extendedWarranty}
                 </span>
               </div>
-              <Progress value={stats.totalDevices > 0 ? (stats.deviceStats.deliveredToCustomer / stats.totalDevices) * 100 : 0} className="h-2" />
-            </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                    <span className="text-sm font-medium text-green-700">Under Warranty</span>
+                    <Badge className="bg-green-100 text-green-700 border-green-300">{stats.warrantyStats.underWarranty}</Badge>
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
+                    <span className="text-sm font-medium text-purple-700">Extended Warranty</span>
+                    <Badge className="bg-purple-100 text-purple-700 border-purple-300">{stats.warrantyStats.extendedWarranty}</Badge>
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                    <span className="text-sm font-medium text-red-700">Warranty Expired</span>
+                    <Badge className="bg-red-100 text-red-700 border-red-300">{stats.warrantyStats.warrantyExpired}</Badge>
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                    <span className="text-sm font-medium text-blue-700">Active Coverage</span>
+                    <Badge className="bg-blue-100 text-blue-700 border-blue-300">
+                      {formatPercentage(
+                        ((stats.warrantyStats.underWarranty + stats.warrantyStats.extendedWarranty) / 
+                        (stats.warrantyStats.underWarranty + stats.warrantyStats.warrantyExpired + stats.warrantyStats.extendedWarranty)) * 100 || 0
+                      )}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="mt-4 p-4 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg border border-indigo-200">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-indigo-700 flex items-center">
+                    <Star className="w-4 h-4 mr-2" />
+                    Warranty Coverage
+                  </span>
+                  <span className="text-lg font-bold text-indigo-700">
+                    {formatPercentage(
+                      ((stats.warrantyStats.underWarranty + stats.warrantyStats.extendedWarranty) / 
+                      (stats.warrantyStats.underWarranty + stats.warrantyStats.warrantyExpired + stats.warrantyStats.extendedWarranty)) * 100 || 0
+                    )}
+                  </span>
+                </div>
+                <p className="text-xs text-indigo-600 mt-1">Active warranty coverage rate</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Under Review</span>
-                  <Badge variant="secondary">{stats.deviceStats.underReview}</Badge>
+        {/* Enhanced Top Issues Section */}
+        <Card className="border-0 shadow-lg bg-white/80 backdrop-blur-sm">
+          <CardHeader className="bg-gradient-to-r from-red-50 to-orange-50 rounded-t-lg">
+            <CardTitle className="text-xl font-bold text-gray-800 flex items-center">
+              <AlertTriangle className="w-5 h-5 mr-2 text-red-600" />
+              Top Issues Reported
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            <div className="space-y-4">
+              {stats.topIssues.length > 0 ? (
+                stats.topIssues.map((issue, index) => (
+                  <div key={index} className="flex items-center justify-between p-4 bg-gradient-to-r from-gray-50 to-slate-50 rounded-lg border border-gray-200 hover:shadow-md transition-all duration-200">
+                    <div className="flex items-center space-x-4">
+                      <div className={`flex items-center justify-center w-10 h-10 rounded-full font-bold text-white ${
+                        index === 0 ? 'bg-gradient-to-r from-red-500 to-red-600' :
+                        index === 1 ? 'bg-gradient-to-r from-orange-500 to-orange-600' :
+                        index === 2 ? 'bg-gradient-to-r from-yellow-500 to-yellow-600' :
+                        'bg-gradient-to-r from-gray-500 to-gray-600'
+                      }`}>
+                        {index + 1}
+                      </div>
+                      <div>
+                        <div className="font-semibold text-gray-800 text-lg">{issue.issue}</div>
+                        <div className="text-sm text-gray-600 font-medium">{issue.count} reported cases</div>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-bold text-2xl text-gray-800">{formatPercentage(issue.percentage)}</div>
+                      <div className="text-sm text-gray-600 font-medium">of total issues</div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-12 text-gray-500">
+                  <AlertTriangle className="w-16 h-16 mx-auto mb-4 text-gray-300" />
+                  <h3 className="text-lg font-semibold mb-2">No Issues Reported</h3>
+                  <p className="text-sm">All systems are running smoothly!</p>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Repair in Progress</span>
-                  <Badge variant="default" className="bg-blue-100 text-blue-800">
-                    {stats.deviceStats.repairInProgress}
-                  </Badge>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Repaired Ready</span>
-                  <Badge variant="default" className="bg-green-100 text-green-800">{stats.deviceStats.repairedReady}</Badge>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Delivered</span>
-                  <Badge variant="outline">{stats.deviceStats.deliveredToCustomer}</Badge>
-                </div>
-              </div>
+              )}
             </div>
-            
-            {stats.deviceStats.delayedDevices > 0 && (
-              <div className="mt-4 p-3 bg-orange-50 rounded-lg">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-orange-700">Delayed Devices</span>
-                  <Badge variant="destructive">{stats.deviceStats.delayedDevices}</Badge>
-                </div>
-                <p className="text-xs text-orange-600 mt-1">Devices delayed more than 10 days</p>
-              </div>
-            )}
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg font-semibold">Warranty Status</CardTitle>
+        {/* Quick Actions Section */}
+        <Card className="border-0 shadow-lg bg-gradient-to-r from-slate-50 to-gray-50">
+          <CardHeader className="bg-gradient-to-r from-indigo-50 to-blue-50 rounded-t-lg">
+            <CardTitle className="text-xl font-bold text-gray-800 flex items-center">
+              <Zap className="w-5 h-5 mr-2 text-indigo-600" />
+              Quick Actions
+            </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Total Warranties</span>
-              <span className="text-2xl font-bold">{stats.warrantyStats.underWarranty + stats.warrantyStats.warrantyExpired + stats.warrantyStats.extendedWarranty}</span>
-            </div>
-            
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Under Warranty</span>
-                  <Badge variant="default" className="bg-green-100 text-green-800">
-                    {stats.warrantyStats.underWarranty}
-                  </Badge>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Expired</span>
-                  <Badge variant="destructive">{stats.warrantyStats.warrantyExpired}</Badge>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Extended</span>
-                  <Badge variant="outline">{stats.warrantyStats.extendedWarranty}</Badge>
-                </div>
-              </div>
+          <CardContent className="p-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Button className="h-16 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200">
+                <Plus className="w-5 h-5 mr-2" />
+                Register New Device
+              </Button>
+              <Button className="h-16 bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-600 hover:to-violet-700 text-white shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200">
+                <Ticket className="w-5 h-5 mr-2" />
+                Create Agent Ticket
+              </Button>
+              <Button className="h-16 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200">
+                <ArrowRight className="w-5 h-5 mr-2" />
+                View All Devices
+              </Button>
             </div>
           </CardContent>
         </Card>
       </div>
-
-      {/* Top Issues */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg font-semibold">Top Issues Reported</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {stats.topIssues.length > 0 ? (
-              stats.topIssues.map((issue, index) => (
-                <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
-                  <div className="flex items-center space-x-3">
-                    <div className="flex items-center justify-center w-8 h-8 bg-red-100 text-red-600 rounded-full font-semibold">
-                      {index + 1}
-                    </div>
-                    <div>
-                      <div className="font-medium">{issue.issue}</div>
-                      <div className="text-sm text-gray-500">{issue.count} reported cases</div>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="font-semibold">{formatPercentage(issue.percentage)}</div>
-                    <div className="text-sm text-gray-500">of total issues</div>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="text-center py-8 text-gray-500">
-                No issues reported yet
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }
