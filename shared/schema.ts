@@ -53,6 +53,14 @@ export const auditEntityEnum = pgEnum("audit_entity", [
   "device", "customer", "user", "vendor", "ticket", "delivery", "internal_note", "system_settings"
 ]);
 
+// Performance Analytics Enums
+export const performanceMetricEnum = pgEnum("performance_metric", [
+  "repair_time", "response_time", "completion_rate", "customer_satisfaction", "efficiency_score"
+]);
+export const performancePeriodEnum = pgEnum("performance_period", [
+  "daily", "weekly", "monthly", "quarterly", "yearly"
+]);
+
 
 
 // Session storage table (mandatory for auth)
