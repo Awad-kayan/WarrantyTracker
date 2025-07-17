@@ -148,7 +148,11 @@ Interface language: English (complete system conversion from Arabic to English c
 - **Device Modal Redesign**: Two-step device registration with customer selection and new customer creation modes
 - **Searchable Customer Dropdown (January 2025)**: Enhanced customer selection with real-time search functionality
 - **Advanced Search Interface**: Search customers by name, email, or company with instant filtering
-- **Improved User Experience**: Clear search functionality with search icon and clear button for better usability
+- **Improved User Experience**: Clear search functionality with search icon and clear button
+- **Deployment Fix (January 2025)**: Fixed critical deployment error by adding missing xlsx dependency
+- **Missing Dependency Resolution**: Added xlsx package to package.json dependencies (required by reportBuilder.ts)
+- **Build Process Fix**: Verified production build process includes all required dependencies for Excel export functionality
+- **TypeScript Support**: Added @types/xlsx for proper TypeScript support and development experience for better usability
 - **Customer Information Display**: Shows customer name, email, and company in dropdown for easy identification
 - **Customer Details Page (January 2025)**: Comprehensive customer analytics and insights dashboard
 - **Device Status Metrics**: Track total devices, under review, in repair, repaired, delivered, and lost/rejected counts
