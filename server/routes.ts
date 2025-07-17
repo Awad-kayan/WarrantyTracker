@@ -1882,6 +1882,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/export/replacement-devices", isAuthenticated, async (req, res) => {
+    try {
+      const devices = await storage.getReplacementIssuedDevices();
+      
+      // Convert to CSV format
+      const csvHeaders = [
+        "ID", "Model", "Serial Number", "Customer Name", "Customer Email", 
+        "Customer Phone", "Status", "Issue Description", "Received Date", 
+        "Warranty Status", "Vendor", "Replacement Issued Date", "Created At"
+      ];
+      
+      const csvRows = devices.map(device => [
+        device.id,
+        device.model,
+        device.serialNumber,
+        device.customer.name,
+        device.customer.email,
+        device.customer.phone || '',
+        device.status,
+        device.issueDescription,
+        device.receivedDate.toISOString().split('T')[0],
+        device.warrantyStatus,
+        device.vendor?.name || '',
+        device.createdAt?.toISOString().split('T')[0] || '',
+        device.createdAt?.toISOString().split('T')[0] || '',
+      ]);
+
+      const csvContent = [csvHeaders, ...csvRows]
+        .map(row => row.map(field => `"${field}"`).join(','))
+        .join('\n');
+
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename="replacement-devices-${new Date().toISOString().split('T')[0]}.csv"`);
+      res.send(csvContent);
+    } catch (error) {
+      console.error("Error exporting replacement devices:", error);
+      res.status(500).json({ message: "Failed to export replacement devices" });
+    }
+  });
+
   // User management routes (Admin only)
   app.get("/api/users", isAuthenticated, isAdmin, async (req, res) => {
     try {

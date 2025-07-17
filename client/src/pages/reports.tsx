@@ -94,6 +94,10 @@ export default function Reports() {
       case "devices":
         exportDevicesCSV();
         break;
+      case "replacement-devices":
+        // Export replacement devices
+        window.open("/api/export/replacement-devices", "_blank");
+        break;
       case "customers":
         // Export customers
         window.open("/api/export/customers", "_blank");
@@ -143,6 +147,18 @@ export default function Reports() {
                     <SelectItem value="30">Last 30 days</SelectItem>
                     <SelectItem value="90">Last 90 days</SelectItem>
                     <SelectItem value="365">Last year</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={reportType} onValueChange={setReportType}>
+                  <SelectTrigger className="w-48 h-12 bg-white/20 backdrop-blur-sm border border-white/30 text-white hover:bg-white/30 shadow-lg">
+                    <SelectValue placeholder="Select report type" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white/95 backdrop-blur-sm border-0 shadow-xl">
+                    <SelectItem value="devices">Devices Report</SelectItem>
+                    <SelectItem value="replacement-devices">Replacement Devices Report</SelectItem>
+                    <SelectItem value="customers">Customers Report</SelectItem>
+                    <SelectItem value="tickets">Tickets Report</SelectItem>
+                    <SelectItem value="deliveries">Deliveries Report</SelectItem>
                   </SelectContent>
                 </Select>
                 <Button 
@@ -257,7 +273,7 @@ export default function Reports() {
             </Card>
 
             <Card 
-              onClick={() => setLocation('/devices?view=processing-time')}
+              onClick={() => setLocation('/devices/replacement-issued')}
               className="group border-0 cursor-pointer hover:shadow-xl hover:scale-105 transition-all duration-300 bg-gradient-to-br from-orange-50 to-amber-50 hover:from-orange-100 hover:to-amber-100 shadow-lg hover:shadow-orange-200/50"
             >
               <CardContent className="p-6 relative overflow-hidden">
@@ -269,13 +285,13 @@ export default function Reports() {
                       <Clock className="w-7 h-7" />
                     </div>
                     <span className="text-4xl font-bold text-orange-900 group-hover:text-orange-700 transition-colors duration-300">
-                      {avgProcessingTime}d
+                      {safeDevices.filter(d => d.replacementIssued).length}
                     </span>
                   </div>
-                  <h3 className="text-base font-bold text-orange-800 mb-2">Avg Processing Time</h3>
-                  <p className="text-sm text-orange-700 leading-relaxed">Days from receipt to completion</p>
+                  <h3 className="text-base font-bold text-orange-800 mb-2">Replacement Issued</h3>
+                  <p className="text-sm text-orange-700 leading-relaxed">Devices with replacement issued</p>
                   <div className="mt-3 flex items-center text-xs text-orange-600 font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <span>Click to view processing times →</span>
+                    <span>Click to view replacement devices →</span>
                   </div>
                 </div>
               </CardContent>
