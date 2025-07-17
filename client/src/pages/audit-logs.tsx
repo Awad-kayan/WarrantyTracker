@@ -42,8 +42,8 @@ export default function AuditLogs() {
   
   const [filters, setFilters] = useState({
     userId: "",
-    entity: "",
-    action: "",
+    entity: "all",
+    action: "all",
     startDate: "",
     endDate: "",
     limit: 100,
@@ -55,7 +55,7 @@ export default function AuditLogs() {
     queryFn: async () => {
       const params = new URLSearchParams();
       Object.entries(filters).forEach(([key, value]) => {
-        if (value && value !== "") {
+        if (value && value !== "" && value !== "all") {
           params.append(key, value.toString());
         }
       });
@@ -180,7 +180,7 @@ export default function AuditLogs() {
                   <SelectValue placeholder="All entities" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All entities</SelectItem>
+                  <SelectItem value="all">All entities</SelectItem>
                   <SelectItem value="device">Device</SelectItem>
                   <SelectItem value="customer">Customer</SelectItem>
                   <SelectItem value="user">User</SelectItem>
@@ -200,7 +200,7 @@ export default function AuditLogs() {
                   <SelectValue placeholder="All actions" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All actions</SelectItem>
+                  <SelectItem value="all">All actions</SelectItem>
                   <SelectItem value="create">Create</SelectItem>
                   <SelectItem value="update">Update</SelectItem>
                   <SelectItem value="delete">Delete</SelectItem>
