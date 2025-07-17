@@ -61,6 +61,44 @@ export const performancePeriodEnum = pgEnum("performance_period", [
   "daily", "weekly", "monthly", "quarterly", "yearly"
 ]);
 
+// Inventory Management Enums
+export const inventoryTransactionTypeEnum = pgEnum("inventory_transaction_type", [
+  "purchase", "sale", "adjustment", "transfer", "return", "damage", "theft", "repair_use"
+]);
+export const stockAlertTypeEnum = pgEnum("stock_alert_type", [
+  "low_stock", "out_of_stock", "overstock", "expired", "damaged"
+]);
+
+// Quality & Review System Enums
+export const reviewStatusEnum = pgEnum("review_status", [
+  "pending", "approved", "rejected", "in_review", "revision_required"
+]);
+export const qualityRatingEnum = pgEnum("quality_rating", [
+  "excellent", "good", "satisfactory", "needs_improvement", "poor"
+]);
+
+// Supplier Integration Enums
+export const supplierStatusEnum = pgEnum("supplier_status", [
+  "active", "inactive", "suspended", "blacklisted", "pending_approval"
+]);
+export const supplierTypeEnum = pgEnum("supplier_type", [
+  "manufacturer", "distributor", "repair_center", "parts_supplier", "logistics"
+]);
+
+// Appointment Scheduling Enums
+export const appointmentStatusEnum = pgEnum("appointment_status", [
+  "scheduled", "confirmed", "in_progress", "completed", "cancelled", "rescheduled"
+]);
+export const appointmentTypeEnum = pgEnum("appointment_type", [
+  "pickup", "delivery", "consultation", "repair", "maintenance", "follow_up"
+]);
+export const reminderTypeEnum = pgEnum("reminder_type", [
+  "email", "sms", "push", "in_app"
+]);
+export const orderStatusEnum = pgEnum("order_status", [
+  "pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "returned"
+]);
+
 
 
 // Session storage table (mandatory for auth)
@@ -549,6 +587,231 @@ export const technicianStatsRelations = relations(technicianStats, ({ one }) => 
     references: [users.id],
   }),
 }));
+
+// Inventory Management Tables
+export const inventoryCategories = pgTable("inventory_categories", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  parentId: integer("parent_id"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const inventoryItems = pgTable("inventory_items", {
+  id: serial("id").primaryKey(),
+  categoryId: integer("category_id").references(() => inventoryCategories.id),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  partNumber: varchar("part_number", { length: 100 }),
+  brand: varchar("brand", { length: 100 }),
+  model: varchar("model", { length: 100 }),
+  currentStock: integer("current_stock").default(0).notNull(),
+  minStock: integer("min_stock").default(0).notNull(),
+  maxStock: integer("max_stock").default(0).notNull(),
+  unitCost: numeric("unit_cost", { precision: 10, scale: 2 }).default("0").notNull(),
+  unitPrice: numeric("unit_price", { precision: 10, scale: 2 }).default("0").notNull(),
+  supplier: varchar("supplier", { length: 255 }),
+  location: varchar("location", { length: 255 }),
+  serialNumbers: text("serial_numbers").array(),
+  notes: text("notes"),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const inventoryTransactions = pgTable("inventory_transactions", {
+  id: serial("id").primaryKey(),
+  itemId: integer("item_id").references(() => inventoryItems.id).notNull(),
+  type: inventoryTransactionTypeEnum("type").notNull(),
+  quantity: integer("quantity").notNull(),
+  unitCost: numeric("unit_cost", { precision: 10, scale: 2 }),
+  reference: varchar("reference", { length: 255 }),
+  deviceId: integer("device_id").references(() => devices.id),
+  performedBy: varchar("performed_by").references(() => users.id).notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const stockAlerts = pgTable("stock_alerts", {
+  id: serial("id").primaryKey(),
+  itemId: integer("item_id").references(() => inventoryItems.id).notNull(),
+  alertType: stockAlertTypeEnum("alert_type").notNull(),
+  threshold: integer("threshold").notNull(),
+  currentStock: integer("current_stock").notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  resolvedAt: timestamp("resolved_at"),
+});
+
+// Inventory Relations
+export const inventoryCategoriesRelations = relations(inventoryCategories, ({ one, many }) => ({
+  parent: one(inventoryCategories, {
+    fields: [inventoryCategories.parentId],
+    references: [inventoryCategories.id],
+  }),
+  children: many(inventoryCategories),
+  items: many(inventoryItems),
+}));
+
+export const inventoryItemsRelations = relations(inventoryItems, ({ one, many }) => ({
+  category: one(inventoryCategories, {
+    fields: [inventoryItems.categoryId],
+    references: [inventoryCategories.id],
+  }),
+  transactions: many(inventoryTransactions),
+  stockAlerts: many(stockAlerts),
+}));
+
+export const inventoryTransactionsRelations = relations(inventoryTransactions, ({ one }) => ({
+  item: one(inventoryItems, {
+    fields: [inventoryTransactions.itemId],
+    references: [inventoryItems.id],
+  }),
+  device: one(devices, {
+    fields: [inventoryTransactions.deviceId],
+    references: [devices.id],
+  }),
+  performedByUser: one(users, {
+    fields: [inventoryTransactions.performedBy],
+    references: [users.id],
+  }),
+}));
+
+export const stockAlertsRelations = relations(stockAlerts, ({ one }) => ({
+  item: one(inventoryItems, {
+    fields: [stockAlerts.itemId],
+    references: [inventoryItems.id],
+  }),
+}));
+
+// Quality & Review System Tables
+export const qualityChecks = pgTable("quality_checks", {
+  id: serial("id").primaryKey(),
+  deviceId: integer("device_id").references(() => devices.id).notNull(),
+  checklistId: integer("checklist_id").references(() => qualityChecklists.id).notNull(),
+  performedBy: varchar("performed_by").references(() => users.id).notNull(),
+  status: reviewStatusEnum("status").default("pending").notNull(),
+  overallRating: qualityRatingEnum("overall_rating"),
+  score: numeric("score", { precision: 5, scale: 2 }),
+  notes: text("notes"),
+  attachments: text("attachments").array(),
+  reviewedBy: varchar("reviewed_by").references(() => users.id),
+  reviewedAt: timestamp("reviewed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const qualityChecklists = pgTable("quality_checklists", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  deviceTypes: text("device_types").array(),
+  items: jsonb("items").notNull(),
+  minPassingScore: numeric("min_passing_score", { precision: 5, scale: 2 }).default("70").notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const qualityCheckItems = pgTable("quality_check_items", {
+  id: serial("id").primaryKey(),
+  checkId: integer("check_id").references(() => qualityChecks.id).notNull(),
+  itemName: varchar("item_name", { length: 255 }).notNull(),
+  isPassed: boolean("is_passed").notNull(),
+  score: numeric("score", { precision: 5, scale: 2 }),
+  notes: text("notes"),
+  attachments: text("attachments").array(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Supplier Integration Tables
+export const suppliers = pgTable("suppliers", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  type: supplierTypeEnum("type").notNull(),
+  status: supplierStatusEnum("status").default("pending_approval").notNull(),
+  contactName: varchar("contact_name", { length: 255 }),
+  contactEmail: varchar("contact_email", { length: 255 }),
+  contactPhone: varchar("contact_phone", { length: 50 }),
+  address: text("address"),
+  website: varchar("website", { length: 255 }),
+  taxId: varchar("tax_id", { length: 100 }),
+  bankDetails: jsonb("bank_details"),
+  certifications: text("certifications").array(),
+  serviceAreas: text("service_areas").array(),
+  rating: numeric("rating", { precision: 3, scale: 2 }).default("0").notNull(),
+  notes: text("notes"),
+  contractStartDate: timestamp("contract_start_date"),
+  contractEndDate: timestamp("contract_end_date"),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const supplierServices = pgTable("supplier_services", {
+  id: serial("id").primaryKey(),
+  supplierId: integer("supplier_id").references(() => suppliers.id).notNull(),
+  serviceName: varchar("service_name", { length: 255 }).notNull(),
+  description: text("description"),
+  cost: numeric("cost", { precision: 10, scale: 2 }),
+  currency: varchar("currency", { length: 3 }).default("USD").notNull(),
+  estimatedTime: integer("estimated_time"), // in minutes
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const supplierOrders = pgTable("supplier_orders", {
+  id: serial("id").primaryKey(),
+  supplierId: integer("supplier_id").references(() => suppliers.id).notNull(),
+  orderNumber: varchar("order_number", { length: 100 }).notNull(),
+  deviceId: integer("device_id").references(() => devices.id),
+  serviceId: integer("service_id").references(() => supplierServices.id),
+  status: orderStatusEnum("status").default("pending").notNull(),
+  totalAmount: numeric("total_amount", { precision: 10, scale: 2 }).notNull(),
+  currency: varchar("currency", { length: 3 }).default("USD").notNull(),
+  orderDate: timestamp("order_date").defaultNow().notNull(),
+  expectedDelivery: timestamp("expected_delivery"),
+  actualDelivery: timestamp("actual_delivery"),
+  notes: text("notes"),
+  attachments: text("attachments").array(),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Appointment Scheduling Tables
+export const appointments = pgTable("appointments", {
+  id: serial("id").primaryKey(),
+  customerId: integer("customer_id").references(() => customers.id).notNull(),
+  deviceId: integer("device_id").references(() => devices.id),
+  assignedTo: varchar("assigned_to").references(() => users.id),
+  type: appointmentTypeEnum("type").notNull(),
+  status: appointmentStatusEnum("status").default("scheduled").notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  description: text("description"),
+  scheduledDate: timestamp("scheduled_date").notNull(),
+  duration: integer("duration").default(60).notNull(), // in minutes
+  location: text("location"),
+  notes: text("notes"),
+  reminderSent: boolean("reminder_sent").default(false).notNull(),
+  completedAt: timestamp("completed_at"),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const appointmentReminders = pgTable("appointment_reminders", {
+  id: serial("id").primaryKey(),
+  appointmentId: integer("appointment_id").references(() => appointments.id).notNull(),
+  reminderType: reminderTypeEnum("reminder_type").notNull(),
+  scheduledFor: timestamp("scheduled_for").notNull(),
+  sent: boolean("sent").default(false).notNull(),
+  sentAt: timestamp("sent_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
 
 
 
