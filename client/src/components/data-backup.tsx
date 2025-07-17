@@ -125,14 +125,15 @@ export function DataBackup({ className }: BackupProps) {
 
       try {
         // Create backup using real API
+        const configName = data.type === 'full' ? 'manual_full' : 'manual_partial';
         const response = await apiRequest('/api/database/backups', 'POST', {
-          configName: data.type === 'full' ? 'manual_full' : 'manual_partial',
+          configName,
           customConfig: {
             type: data.type,
             compression: true,
             encryption: false,
             destination: 'local',
-            tables: data.tables
+            includeTables: data.type === 'partial' ? data.tables : undefined
           }
         });
         
