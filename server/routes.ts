@@ -2907,6 +2907,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Download backup endpoint
+  app.get('/api/database/backups/:backupId/download', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { databaseBackup } = await import('./database/backup');
+      const backup = await databaseBackup.getBackupStatus(req.params.backupId);
+      
+      if (!backup) {
+        return res.status(404).json({ message: 'Backup not found' });
+      }
+      
+      if (backup.status !== 'completed') {
+        return res.status(400).json({ message: 'Backup is not completed' });
+      }
+      
+      const backupPath = path.join(process.cwd(), 'backups', backup.filename);
+      
+      if (!fs.existsSync(backupPath)) {
+        return res.status(404).json({ message: 'Backup file not found' });
+      }
+      
+      res.setHeader('Content-Disposition', `attachment; filename="${backup.filename}"`);
+      res.setHeader('Content-Type', 'application/octet-stream');
+      
+      const fileStream = fs.createReadStream(backupPath);
+      fileStream.pipe(res);
+      
+    } catch (error) {
+      console.error('Error downloading backup:', error);
+      res.status(500).json({ message: 'Failed to download backup' });
+    }
+  });
+
   // Initialize AI services
   const predictiveEngine = PredictiveMaintenanceEngine.getInstance();
   const workflowEngine = WorkflowAutomationEngine.getInstance();

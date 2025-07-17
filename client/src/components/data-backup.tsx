@@ -91,39 +91,11 @@ export function DataBackup({ className }: BackupProps) {
   const [isCreatingBackup, setIsCreatingBackup] = useState(false);
   const [backupProgress, setBackupProgress] = useState(0);
 
-  // Mock backup data (in real app, this would come from API)
-  const backupHistory: BackupItem[] = [
-    {
-      id: '1',
-      name: 'backup_full_2025_01_11',
-      type: 'full',
-      size: 1048576,
-      createdAt: '2025-01-11T10:00:00Z',
-      status: 'completed',
-      tables: ['users', 'devices', 'customers', 'status_logs'],
-      recordCount: 1250
-    },
-    {
-      id: '2',
-      name: 'backup_partial_2025_01_10',
-      type: 'partial',
-      size: 524288,
-      createdAt: '2025-01-10T15:30:00Z',
-      status: 'completed',
-      tables: ['devices', 'status_logs'],
-      recordCount: 750
-    },
-    {
-      id: '3',
-      name: 'backup_incremental_2025_01_09',
-      type: 'incremental',
-      size: 262144,
-      createdAt: '2025-01-09T08:15:00Z',
-      status: 'failed',
-      tables: ['devices'],
-      recordCount: 0
-    }
-  ];
+  // Fetch backup data from API
+  const { data: backupHistory = [] } = useQuery({
+    queryKey: ['/api/database/backups'],
+    refetchInterval: 5000, // Refresh every 5 seconds
+  });
 
   const availableTables = [
     { name: 'users', label: 'Users', recordCount: 25 },
@@ -140,7 +112,7 @@ export function DataBackup({ className }: BackupProps) {
       setIsCreatingBackup(true);
       setBackupProgress(0);
       
-      // Simulate backup progress
+      // Start progress simulation
       const progressInterval = setInterval(() => {
         setBackupProgress(prev => {
           if (prev >= 90) {
@@ -151,21 +123,36 @@ export function DataBackup({ className }: BackupProps) {
         });
       }, 500);
 
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 5000));
-      
-      clearInterval(progressInterval);
-      setBackupProgress(100);
-      
-      return { success: true, backupId: Date.now().toString() };
+      try {
+        // Create backup using real API
+        const response = await apiRequest('/api/database/backups', 'POST', {
+          configName: data.type === 'full' ? 'manual_full' : 'manual_partial',
+          customConfig: {
+            type: data.type,
+            compression: true,
+            encryption: false,
+            destination: 'local',
+            tables: data.tables
+          }
+        });
+        
+        clearInterval(progressInterval);
+        setBackupProgress(100);
+        
+        return response;
+      } catch (error) {
+        clearInterval(progressInterval);
+        throw error;
+      }
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({
         title: "Backup Created",
         description: "Backup created successfully",
       });
       setIsCreatingBackup(false);
       setBackupProgress(0);
+      queryClient.invalidateQueries({ queryKey: ['/api/database/backups'] });
     },
     onError: (error: Error) => {
       toast({
@@ -181,8 +168,22 @@ export function DataBackup({ className }: BackupProps) {
   // Download backup mutation
   const downloadBackupMutation = useMutation({
     mutationFn: async (backupId: string) => {
-      // Simulate download
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Download backup file
+      const response = await fetch(`/api/database/backups/${backupId}/download`);
+      if (!response.ok) {
+        throw new Error('Failed to download backup');
+      }
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup_${backupId}.sql`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
       return { success: true };
     },
     onSuccess: () => {
@@ -325,66 +326,74 @@ export function DataBackup({ className }: BackupProps) {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {backupHistory.map((backup) => (
-              <div key={backup.id} className="border rounded-lg p-4 bg-gray-50">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                      <Database className="w-5 h-5 text-blue-600" />
+            {backupHistory.length === 0 ? (
+              <div className="text-center py-8">
+                <Database className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No backups found</h3>
+                <p className="text-gray-500">Create your first backup to see it here</p>
+              </div>
+            ) : (
+              backupHistory.map((backup) => (
+                <div key={backup.id} className="border rounded-lg p-4 bg-gray-50">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                        <Database className="w-5 h-5 text-blue-600" />
+                      </div>
+                      <div>
+                        <h4 className="font-medium text-gray-900">{backup.filename || backup.name}</h4>
+                        <p className="text-sm text-gray-500">
+                          {getBackupTypeLabel(backup.type)} • {backup.size ? formatFileSize(backup.size) : 'Unknown size'}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="font-medium text-gray-900">{backup.name}</h4>
+                    <div className="text-right">
+                      <div className="flex items-center space-x-2 mb-1">
+                        {getStatusIcon(backup.status)}
+                        <Badge className={getStatusColor(backup.status)}>
+                          {backup.status === 'completed' ? 'Completed' : 
+                           backup.status === 'in_progress' ? 'In Progress' : 'Failed'}
+                        </Badge>
+                      </div>
                       <p className="text-sm text-gray-500">
-                        {getBackupTypeLabel(backup.type)} • {backup.recordCount} سجل
+                        {format(new Date(backup.startTime || backup.createdAt), "PPP")}
                       </p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="flex items-center space-x-2 mb-1">
-                      {getStatusIcon(backup.status)}
-                      <Badge className={getStatusColor(backup.status)}>
-                        {backup.status === 'completed' ? 'Completed' : 
-                         backup.status === 'in_progress' ? 'In Progress' : 'Failed'}
-                      </Badge>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
+                    <div>
+                      <span className="text-sm font-medium text-gray-500">الحجم:</span>
+                      <span className="text-sm text-gray-900 ml-2">{backup.size ? formatFileSize(backup.size) : 'Unknown'}</span>
                     </div>
-                    <p className="text-sm text-gray-500">
-                      {format(new Date(backup.createdAt), "dd/MM/yyyy HH:mm")}
-                    </p>
+                    <div>
+                      <span className="text-sm font-medium text-gray-500">المدة:</span>
+                      <span className="text-sm text-gray-900 ml-2">{backup.duration ? `${Math.round(backup.duration / 1000)}s` : 'N/A'}</span>
+                    </div>
                   </div>
-                </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
-                  <div>
-                    <span className="text-sm font-medium text-gray-500">الحجم:</span>
-                    <span className="text-sm text-gray-900 ml-2">{formatFileSize(backup.size)}</span>
-                  </div>
-                  <div>
-                    <span className="text-sm font-medium text-gray-500">الجداول:</span>
-                    <span className="text-sm text-gray-900 ml-2">{backup.tables.join(', ')}</span>
+                  <div className="flex justify-end space-x-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDownloadBackup(backup.id)}
+                      disabled={backup.status !== 'completed' || downloadBackupMutation.isPending}
+                    >
+                      <Download className="w-4 h-4 mr-1" />
+                      تحميل
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={backup.status !== 'completed'}
+                    >
+                      <Upload className="w-4 h-4 mr-1" />
+                      استعادة
+                    </Button>
                   </div>
                 </div>
-
-                <div className="flex justify-end space-x-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleDownloadBackup(backup.id)}
-                    disabled={backup.status !== 'completed' || downloadBackupMutation.isPending}
-                  >
-                    <Download className="w-4 h-4 mr-1" />
-                    تحميل
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={backup.status !== 'completed'}
-                  >
-                    <Upload className="w-4 h-4 mr-1" />
-                    استعادة
-                  </Button>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </CardContent>
       </Card>
