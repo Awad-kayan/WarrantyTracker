@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
+import { useLocation } from 'wouter';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -54,6 +55,24 @@ interface DashboardStats {
 
 export default function Dashboard() {
   const [dateRange, setDateRange] = useState('30'); // Last 30 days
+  const [, setLocation] = useLocation();
+
+  // Handle quick action clicks
+  const handleRegisterDevice = () => {
+    setLocation('/devices');
+  };
+
+  const handleCreateTicket = () => {
+    setLocation('/tickets');
+  };
+
+  const handleViewDevices = () => {
+    setLocation('/devices');
+  };
+
+  const handleExportReport = () => {
+    setLocation('/reports');
+  };
 
   // Fetch dashboard data
   const { data: devices = [], isLoading: devicesLoading } = useQuery({
@@ -184,7 +203,10 @@ export default function Dashboard() {
                   <option value="90" className="text-gray-800">Last 90 days</option>
                   <option value="365" className="text-gray-800">Last year</option>
                 </select>
-                <Button className="bg-white/20 backdrop-blur-sm border border-white/30 text-white hover:bg-white/30 shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200">
+                <Button 
+                  onClick={handleExportReport}
+                  className="bg-white/20 backdrop-blur-sm border border-white/30 text-white hover:bg-white/30 shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
+                >
                   <Calendar className="w-4 h-4 mr-2" />
                   Export Report
                 </Button>
@@ -475,15 +497,24 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent className="p-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Button className="h-16 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200">
+              <Button 
+                onClick={handleRegisterDevice}
+                className="h-16 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
+              >
                 <Plus className="w-5 h-5 mr-2" />
                 Register New Device
               </Button>
-              <Button className="h-16 bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-600 hover:to-violet-700 text-white shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200">
+              <Button 
+                onClick={handleCreateTicket}
+                className="h-16 bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-600 hover:to-violet-700 text-white shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
+              >
                 <Ticket className="w-5 h-5 mr-2" />
                 Create Agent Ticket
               </Button>
-              <Button className="h-16 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200">
+              <Button 
+                onClick={handleViewDevices}
+                className="h-16 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
+              >
                 <ArrowRight className="w-5 h-5 mr-2" />
                 View All Devices
               </Button>
