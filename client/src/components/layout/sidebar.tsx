@@ -23,7 +23,8 @@ import {
   Database,
   FileText,
   Globe,
-  Brain
+  Brain,
+  UserPlus
 } from "lucide-react";
 import { NotificationBadge } from "@/components/notifications-panel";
 // Logo will be served from public folder
@@ -41,6 +42,7 @@ const getNavigationItems = (userRole: string) => {
     { path: "/deliveries", label: "Deliveries", icon: Truck },
     { path: "/notifications", label: "Notifications", icon: Bell, hasBadge: true },
     { path: "/ai-management", label: "AI Management", icon: Brain },
+    { path: "/user-management", label: "User Management", icon: UserPlus },
     { path: "/reports", label: "Reports", icon: BarChart3 },
     { path: "/settings", label: "Settings", icon: Settings },
   ];

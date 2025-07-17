@@ -27,6 +27,7 @@ import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
 import SettingsNew from "@/pages/settings-new";
 import Users from "@/pages/users";
+import UserManagement from "@/pages/user-management";
 import Vendors from "@/pages/vendors";
 import Notifications from "@/pages/notifications";
 import EmailNotifications from "@/pages/email-notifications";
@@ -86,6 +87,7 @@ function Router() {
         <Route path="/reports" component={Reports} />
         <Route path="/settings" component={SettingsNew} />
         <Route path="/users" component={Users} />
+        <Route path="/user-management" component={UserManagement} />
         <Route path="/vendors" component={Vendors} />
         <Route path="/notifications" component={Notifications} />
         <Route path="/email-notifications" component={EmailNotifications} />

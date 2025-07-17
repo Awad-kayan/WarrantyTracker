@@ -180,6 +180,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         });
       }
+      
+      // Try to get user from database
+      try {
+        const allUsers = await storage.getAllUsers();
+        const dbUser = allUsers.find(u => u.email === email && u.password === password);
+        
+        if (dbUser) {
+          req.session.userId = dbUser.id;
+          return res.json({
+            message: "Login successful",
+            user: {
+              id: dbUser.id,
+              email: dbUser.email,
+              firstName: dbUser.firstName,
+              lastName: dbUser.lastName,
+              role: dbUser.role
+            }
+          });
+        }
+      } catch (error) {
+        console.error("Database query error:", error);
+        // Continue to return error below
+      }
 
       // If no match found
       return res.status(401).json({ message: "Invalid email or password" });
