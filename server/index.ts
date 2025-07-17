@@ -8,8 +8,15 @@ import { redisCache } from './cache/redisCache';
 import { logger } from './utils/logger';
 import { emailNotificationService } from './notifications/emailNotifications';
 import { pushNotificationService } from './notifications/pushNotifications';
+import { customSecurityHeaders, inputValidation } from './middleware/security';
+import { performanceMonitoring, memoryMonitoring } from './middleware/performance';
+import { requestId } from './middleware/requestId';
+import { generalRateLimit } from './middleware/rateLimiter';
 
 const app = express();
+
+// Request ID middleware for tracing
+app.use(requestId);
 
 // Security middleware
 app.use(helmet({
@@ -26,8 +33,19 @@ app.use(helmet({
   },
 }));
 
+// Custom security headers
+app.use(customSecurityHeaders);
+
 // Performance middleware
 app.use(compression());
+app.use(performanceMonitoring);
+app.use(memoryMonitoring);
+
+// Rate limiting middleware
+app.use(generalRateLimit);
+
+// Input validation middleware
+app.use(inputValidation);
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));

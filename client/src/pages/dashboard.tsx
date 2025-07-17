@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
+import { LoadingSpinner, LoadingOverlay } from '@/components/ui/loading-spinner';
 import { 
   TrendingUp, TrendingDown, Monitor, Users, 
   Package, Clock, CheckCircle, XCircle, 
@@ -168,8 +169,10 @@ export default function Dashboard() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+        <div className="flex items-center justify-center h-screen">
+          <LoadingSpinner size="lg" text="Loading dashboard data..." />
+        </div>
       </div>
     );
   }
