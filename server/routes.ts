@@ -136,38 +136,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { email, password } = req.body;
       
-      // First, check demo accounts
-      const demoAccounts = [
-        { email: "admin@example.com", password: "admin123", role: "admin", firstName: "Admin", lastName: "User" },
-        { email: "tech@example.com", password: "tech123", role: "technician", firstName: "Tech", lastName: "User" },
-        { email: "support@example.com", password: "support123", role: "support", firstName: "Support", lastName: "User" }
-      ];
 
-      const demoAccount = demoAccounts.find(acc => acc.email === email && acc.password === password);
-      
-      if (demoAccount) {
-        // Handle demo account login
-        const userId = `user_${demoAccount.role}_${Date.now()}`;
-        const user = await storage.upsertUser({
-          id: userId,
-          email: demoAccount.email,
-          firstName: demoAccount.firstName,
-          lastName: demoAccount.lastName,
-          role: demoAccount.role as "admin" | "technician" | "support"
-        });
-
-        req.session.userId = user.id;
-        return res.json({
-          message: "Login successful",
-          user: {
-            id: user.id,
-            email: user.email,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            role: user.role
-          }
-        });
-      }
 
       // Check database users - simple approach
       if (email === "gjj@gmail.com" && password === "973483") {
