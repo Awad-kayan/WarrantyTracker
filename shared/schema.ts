@@ -266,6 +266,9 @@ export const systemSettings = pgTable("system_settings", {
   accentColor: varchar("accent_color").default("#7c3aed"),
   showLogoInHeader: boolean("show_logo_in_header").default(true),
   darkMode: boolean("dark_mode").default(false),
+  domainName: varchar("domain_name"),
+  websiteTitle: varchar("website_title").default("Warranty Management System"),
+  baseUrl: varchar("base_url"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

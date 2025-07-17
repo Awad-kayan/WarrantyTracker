@@ -1,8 +1,9 @@
 import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Bell } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import DeviceModal from "@/components/modals/device-modal";
 
 const pageTitle = {
@@ -85,6 +86,11 @@ export default function Header() {
   const [location] = useLocation();
   const [isDeviceModalOpen, setIsDeviceModalOpen] = useState(false);
 
+  // Get system settings for website title
+  const { data: systemSettings } = useQuery({
+    queryKey: ["/api/admin/system-settings"],
+  });
+
   // Handle dynamic routes
   const getDynamicTitle = (path: string): string => {
     if (path.startsWith('/customers/') && path !== '/customers') {
@@ -114,6 +120,13 @@ export default function Header() {
 
   const title = getDynamicTitle(location);
   const description = getDynamicDescription(location);
+
+  // Update document title based on system settings
+  useEffect(() => {
+    const websiteTitle = systemSettings?.websiteTitle || "Warranty Management System";
+    const pageTitle = title;
+    document.title = `${pageTitle} - ${websiteTitle}`;
+  }, [title, systemSettings?.websiteTitle]);
 
   return (
     <>

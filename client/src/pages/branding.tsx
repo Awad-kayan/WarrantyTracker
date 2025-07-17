@@ -22,6 +22,9 @@ const brandingSchema = z.object({
   accentColor: z.string().regex(/^#[0-9A-F]{6}$/i, "Invalid hex color format"),
   showLogoInHeader: z.boolean(),
   darkMode: z.boolean(),
+  domainName: z.string().optional(),
+  websiteTitle: z.string().optional(),
+  baseUrl: z.string().url().optional().or(z.literal("")),
 });
 
 type BrandingForm = z.infer<typeof brandingSchema>;
@@ -32,6 +35,9 @@ const DEFAULT_SETTINGS: BrandingForm = {
   accentColor: "#7c3aed",
   showLogoInHeader: true,
   darkMode: false,
+  domainName: "",
+  websiteTitle: "Warranty Management System",
+  baseUrl: "",
 };
 
 export default function Branding() {
@@ -290,6 +296,82 @@ export default function Branding() {
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          {/* Domain Settings */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                🌐 Domain Settings
+              </CardTitle>
+              <CardDescription>
+                Configure your website domain and basic information
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <FormField
+                control={form.control}
+                name="domainName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Domain Name</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="example.com"
+                        {...field}
+                        value={field.value || ""}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      The domain name for your website (without http://)
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="websiteTitle"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Website Title</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Warranty Management System"
+                        {...field}
+                        value={field.value || ""}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      The title displayed in browser tabs and headers
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="baseUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Base URL</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="https://example.com"
+                        {...field}
+                        value={field.value || ""}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      The full URL for your website (used for links and emails)
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+          </Card>
+
           <div className="grid gap-6 md:grid-cols-2">
             {/* Logo Settings */}
             <Card>
