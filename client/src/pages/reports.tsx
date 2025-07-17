@@ -61,24 +61,33 @@ export default function Reports() {
     queryKey: ["/api/dashboard/top-returned-models"],
   });
 
-  // Calculate metrics
-  const totalDevices = devices.length;
-  const totalCustomers = customers.length;
-  const totalTickets = tickets.length;
-  const totalDeliveries = deliveries.length;
+  // Helper functions for safe array operations
+  const safeArray = (value: any) => Array.isArray(value) ? value : [];
+  const safeDevices = safeArray(devices);
+  const safeCustomers = safeArray(customers);
+  const safeTickets = safeArray(tickets);
+  const safeDeliveries = safeArray(deliveries);
+  const safeStatusCounts = safeArray(statusCounts);
+  const safeTopReturnedModels = safeArray(topReturnedModels);
 
-  const completedDevices = devices.filter((d: any) => d.status === 'delivered_to_customer').length;
+  // Calculate metrics
+  const totalDevices = safeDevices.length;
+  const totalCustomers = safeCustomers.length;
+  const totalTickets = safeTickets.length;
+  const totalDeliveries = safeDeliveries.length;
+
+  const completedDevices = safeDevices.filter((d: any) => d.status === 'delivered_to_customer').length;
   const completionRate = totalDevices > 0 ? Math.round((completedDevices / totalDevices) * 100) : 0;
 
-  const respondedTickets = tickets.filter((t: any) => t.responseDate).length;
+  const respondedTickets = safeTickets.filter((t: any) => t.responseDate).length;
   const ticketResponseRate = totalTickets > 0 ? Math.round((respondedTickets / totalTickets) * 100) : 0;
 
-  const avgProcessingTime = devices.length > 0 ? 
-    Math.round(devices.reduce((acc: number, device: any) => {
+  const avgProcessingTime = safeDevices.length > 0 ? 
+    Math.round(safeDevices.reduce((acc: number, device: any) => {
       const received = new Date(device.receivedDate);
       const updated = new Date(device.updatedAt || device.createdAt);
       return acc + (updated.getTime() - received.getTime()) / (1000 * 60 * 60 * 24);
-    }, 0) / devices.length) : 0;
+    }, 0) / safeDevices.length) : 0;
 
   const handleExportCSV = () => {
     switch (reportType) {
@@ -286,7 +295,7 @@ export default function Reports() {
               </CardHeader>
               <CardContent className="p-6">
                 <div className="space-y-4">
-                  {statusCounts.map((status: any, index: number) => {
+                  {safeStatusCounts.map((status: any, index: number) => {
                     const percentage = totalDevices > 0 ? Math.round((status.count / totalDevices) * 100) : 0;
                     const colors = [
                       'bg-blue-500', 'bg-green-500', 'bg-purple-500', 'bg-orange-500', 
@@ -440,8 +449,8 @@ export default function Reports() {
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
-                      {topReturnedModels.map((model: any, index: number) => {
-                        const totalReturns = topReturnedModels.reduce((sum: number, m: any) => sum + m.count, 0);
+                      {safeTopReturnedModels.map((model: any, index: number) => {
+                        const totalReturns = safeTopReturnedModels.reduce((sum: number, m: any) => sum + m.count, 0);
                         const percentage = totalReturns > 0 ? ((model.count / totalReturns) * 100).toFixed(1) : '0.0';
                         return (
                           <tr key={index} className="hover:bg-gradient-to-r hover:from-purple-50 hover:to-indigo-50 transition-all duration-200">
@@ -466,7 +475,7 @@ export default function Reports() {
                   </table>
                 </div>
                 
-                {topReturnedModels.length === 0 && (
+                {safeTopReturnedModels.length === 0 && (
                   <div className="text-center py-12 text-gray-500 bg-gradient-to-r from-gray-50 to-slate-50 rounded-lg">
                     <Smartphone className="w-12 h-12 mx-auto mb-4 text-gray-400" />
                     <p className="text-lg font-medium">No returned devices found in the last 30 days</p>
