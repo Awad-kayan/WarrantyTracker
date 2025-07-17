@@ -126,7 +126,7 @@ export function DataBackup({ className }: BackupProps) {
       try {
         // Create backup using real API
         const configName = data.type === 'full' ? 'manual_full' : 'manual_partial';
-        const response = await apiRequest('/api/database/backups', 'POST', {
+        const response = await apiRequest('POST', '/api/database/backups', {
           configName,
           customConfig: {
             type: data.type,
@@ -140,7 +140,7 @@ export function DataBackup({ className }: BackupProps) {
         clearInterval(progressInterval);
         setBackupProgress(100);
         
-        return response;
+        return await response.json();
       } catch (error) {
         clearInterval(progressInterval);
         throw error;

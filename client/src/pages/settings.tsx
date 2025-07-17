@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/use-auth";
 import { LanguageSettings } from "@/components/multilingual-interface";
-import { DataBackup } from "@/components/data-backup";
+import SimpleBackupComponent from "@/components/simple-backup";
 import { 
   Settings as SettingsIcon, 
   Users, 
@@ -60,7 +60,7 @@ export default function Settings() {
         </TabsContent>
 
         <TabsContent value="backup" className="space-y-6">
-          <DataBackup />
+          <SimpleBackupComponent />
         </TabsContent>
 
         <TabsContent value="notifications" className="space-y-6">

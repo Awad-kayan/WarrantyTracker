@@ -2814,8 +2814,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Database backup endpoints
   app.get('/api/database/backups', isAuthenticated, isAdmin, async (req, res) => {
     try {
-      const { databaseBackup } = await import('./database/backup');
-      const backups = await databaseBackup.listBackups();
+      const { simpleBackupManager } = await import('./database/simple-backup');
+      const backups = simpleBackupManager.listBackups();
       res.json(backups);
     } catch (error) {
       console.error('Error listing backups:', error);
@@ -2825,9 +2825,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/database/backups', isAuthenticated, isAdmin, async (req, res) => {
     try {
-      const { databaseBackup } = await import('./database/backup');
-      const { configName, ...customConfig } = req.body;
-      const backupId = await databaseBackup.createBackup(configName, customConfig);
+      const { simpleBackupManager } = await import('./database/simple-backup');
+      const { configName, customConfig } = req.body;
+      const type = customConfig?.type || 'full';
+      const tables = customConfig?.includeTables;
+      
+      const backupId = await simpleBackupManager.createSimpleBackup(type, tables);
       res.json({ backupId });
     } catch (error) {
       console.error('Error creating backup:', error);
@@ -2910,8 +2913,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Download backup endpoint
   app.get('/api/database/backups/:backupId/download', isAuthenticated, isAdmin, async (req, res) => {
     try {
-      const { databaseBackup } = await import('./database/backup');
-      const backup = await databaseBackup.getBackupStatus(req.params.backupId);
+      const { simpleBackupManager } = await import('./database/simple-backup');
+      const backup = simpleBackupManager.getBackup(req.params.backupId);
       
       if (!backup) {
         return res.status(404).json({ message: 'Backup not found' });
@@ -2921,9 +2924,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: 'Backup is not completed' });
       }
       
-      const backupPath = path.join(process.cwd(), 'backups', backup.filename);
+      const backupPath = simpleBackupManager.getBackupFilePath(req.params.backupId);
       
-      if (!fs.existsSync(backupPath)) {
+      if (!backupPath) {
         return res.status(404).json({ message: 'Backup file not found' });
       }
       
