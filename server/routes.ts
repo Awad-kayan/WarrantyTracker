@@ -23,6 +23,7 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import express from "express";
+import archiver from "archiver";
 import { 
   sendNewDeviceNotification, 
   sendDelayedDeviceNotification, 
@@ -3910,6 +3911,200 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     res.status(204).send();
   }));
+
+  // System export endpoint
+  app.get("/api/admin/export-system", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const archiver = require('archiver');
+      const path = require('path');
+      const fs = require('fs');
+      
+      // Set headers for zip download
+      res.set({
+        'Content-Type': 'application/zip',
+        'Content-Disposition': `attachment; filename="warranty-system-export-${new Date().toISOString().split('T')[0]}.zip"`
+      });
+
+      // Create archive
+      const archive = archiver('zip', {
+        zlib: { level: 9 } // Maximum compression
+      });
+
+      // Handle archive errors
+      archive.on('error', (err) => {
+        console.error('Archive error:', err);
+        res.status(500).json({ message: 'Failed to create system export' });
+      });
+
+      // Pipe archive to response
+      archive.pipe(res);
+
+      // Add project files (excluding node_modules, .git, etc.)
+      const projectRoot = process.cwd();
+      
+      // Add source code files
+      if (fs.existsSync(path.join(projectRoot, 'client'))) {
+        archive.directory(path.join(projectRoot, 'client'), 'client');
+      }
+      if (fs.existsSync(path.join(projectRoot, 'server'))) {
+        archive.directory(path.join(projectRoot, 'server'), 'server');
+      }
+      if (fs.existsSync(path.join(projectRoot, 'shared'))) {
+        archive.directory(path.join(projectRoot, 'shared'), 'shared');
+      }
+      
+      // Add configuration files
+      const configFiles = [
+        'package.json',
+        'package-lock.json',
+        'tsconfig.json',
+        'vite.config.ts',
+        'tailwind.config.ts',
+        'postcss.config.js',
+        'drizzle.config.ts',
+        'components.json',
+        'replit.md',
+        '.replit'
+      ];
+      
+      configFiles.forEach(file => {
+        const filePath = path.join(projectRoot, file);
+        if (fs.existsSync(filePath)) {
+          archive.file(filePath, { name: file });
+        }
+      });
+      
+      // Add documentation files
+      const docFiles = [
+        'Employee_User_Manual.md',
+        'Advanced_Admin_Guide.md',
+        'Quick_Start_Guide.md',
+        'API_INTEGRATION_GUIDE.md',
+        'دليل_استخدام_النظام_للموظفين.md',
+        'دليل_الإدارة_المتقدم.md',
+        'دليل_البدء_السريع.md',
+        'cleanup_demo_data.sql',
+        'sample_data.sql'
+      ];
+      
+      docFiles.forEach(file => {
+        const filePath = path.join(projectRoot, file);
+        if (fs.existsSync(filePath)) {
+          archive.file(filePath, { name: file });
+        }
+      });
+
+      // Add database export
+      try {
+        const dbExport = {
+          users: await storage.getAllUsers(),
+          customers: await storage.getCustomers(),
+          devices: await storage.getDevices(),
+          vendors: await storage.getVendors(),
+          agentTickets: await storage.getAgentTickets(),
+          deliveries: await storage.getDeliveries(),
+          exportDate: new Date().toISOString()
+        };
+        archive.append(JSON.stringify(dbExport, null, 2), { name: 'database-export.json' });
+      } catch (dbError) {
+        console.error('Database export error:', dbError);
+        archive.append(JSON.stringify({ error: 'Failed to export database' }), { name: 'database-export-error.json' });
+      }
+
+      // Add system info
+      const systemInfo = {
+        exportDate: new Date().toISOString(),
+        nodeVersion: process.version,
+        platform: process.platform,
+        arch: process.arch,
+        packageVersion: require(path.join(projectRoot, 'package.json')).version || '1.0.0',
+        description: 'Device Warranty Management System - Complete Export'
+      };
+      
+      archive.append(JSON.stringify(systemInfo, null, 2), { name: 'system-info.json' });
+
+      // Add installation instructions
+      const installInstructions = `# تعليمات تثبيت نظام إدارة الضمان
+# Warranty Management System Installation Guide
+
+## متطلبات النظام / System Requirements
+- Node.js 18 أو أحدث / Node.js 18 or newer
+- PostgreSQL 12 أو أحدث / PostgreSQL 12 or newer
+- npm أو yarn / npm or yarn
+
+## خطوات التثبيت / Installation Steps
+
+### 1. استخراج الملفات / Extract Files
+\`\`\`bash
+unzip warranty-system-export-YYYY-MM-DD.zip
+cd warranty-system-export
+\`\`\`
+
+### 2. تثبيت المتطلبات / Install Dependencies
+\`\`\`bash
+npm install
+\`\`\`
+
+### 3. إعداد قاعدة البيانات / Database Setup
+\`\`\`bash
+# إنشاء قاعدة بيانات جديدة
+# Create new database
+createdb warranty_system
+
+# تعيين متغير البيئة
+# Set environment variable
+export DATABASE_URL="postgresql://username:password@localhost:5432/warranty_system"
+\`\`\`
+
+### 4. تشغيل الهجرات / Run Migrations
+\`\`\`bash
+npm run db:push
+\`\`\`
+
+### 5. استيراد البيانات (اختياري) / Import Data (Optional)
+\`\`\`bash
+# استيراد بيانات العينة
+# Import sample data
+psql -d warranty_system -f sample_data.sql
+
+# تشغيل سكريبت تنظيف البيانات التجريبية بعد النشر
+# Run demo data cleanup script after deployment
+psql -d warranty_system -f cleanup_demo_data.sql
+\`\`\`
+
+### 6. تشغيل النظام / Start System
+\`\`\`bash
+npm run dev
+\`\`\`
+
+## الإعدادات / Configuration
+- تأكد من تحديث DATABASE_URL في ملف .env
+- Make sure to update DATABASE_URL in .env file
+- راجع ملف replit.md للحصول على معلومات شاملة عن النظام
+- Check replit.md for comprehensive system information
+
+## الدعم / Support
+راجع ملفات التوثيق المرفقة للحصول على تعليمات مفصلة:
+See included documentation files for detailed instructions:
+- Employee_User_Manual.md
+- Advanced_Admin_Guide.md
+- Quick_Start_Guide.md
+- API_INTEGRATION_GUIDE.md
+- دليل_استخدام_النظام_للموظفين.md
+- دليل_الإدارة_المتقدم.md
+- دليل_البدء_السريع.md
+`;
+
+      archive.append(installInstructions, { name: 'INSTALLATION.md' });
+
+      // Finalize archive
+      archive.finalize();
+
+    } catch (error) {
+      console.error("Error creating system export:", error);
+      res.status(500).json({ message: "Failed to create system export" });
+    }
+  });
 
   const httpServer = createServer(app);
   return httpServer;

@@ -18,7 +18,9 @@ import {
   Truck,
   Shield,
   Database,
-  RefreshCw
+  RefreshCw,
+  Download,
+  Package
 } from "lucide-react";
 
 interface CleanupStats {
@@ -104,6 +106,22 @@ export default function DataCleanup() {
     }
   };
 
+  // System export function
+  const handleSystemExport = () => {
+    // Create a temporary link to trigger download
+    const link = document.createElement('a');
+    link.href = '/api/admin/export-system';
+    link.download = `warranty-system-export-${new Date().toISOString().split('T')[0]}.zip`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({
+      title: "تم بدء تصدير النظام",
+      description: "سيتم تنزيل النظام كملف ZIP خلال لحظات",
+    });
+  };
+
   const getDemoUsersList = () => {
     const demoEmails = [
       'admin@demo.com',
@@ -136,14 +154,24 @@ export default function DataCleanup() {
           <p className="text-gray-600">إزالة البيانات التجريبية والوهمية من النظام</p>
         </div>
         
-        <Button 
-          onClick={() => setIsCleanupModalOpen(true)}
-          variant="destructive"
-          className="bg-red-600 hover:bg-red-700"
-        >
-          <Trash2 className="h-4 w-4 mr-2" />
-          بدء التنظيف
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            onClick={handleSystemExport}
+            variant="outline"
+            className="border-green-600 text-green-600 hover:bg-green-50"
+          >
+            <Download className="h-4 w-4 mr-2" />
+            تصدير النظام
+          </Button>
+          <Button 
+            onClick={() => setIsCleanupModalOpen(true)}
+            variant="destructive"
+            className="bg-red-600 hover:bg-red-700"
+          >
+            <Trash2 className="h-4 w-4 mr-2" />
+            بدء التنظيف
+          </Button>
+        </div>
       </div>
 
       {/* تحذير مهم */}
@@ -336,6 +364,44 @@ export default function DataCleanup() {
           </CardContent>
         </Card>
       )}
+
+      {/* تصدير النظام */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Package className="h-5 w-5" />
+            تصدير النظام الكامل
+          </CardTitle>
+          <CardDescription>
+            احصل على نسخة كاملة من النظام قبل النشر
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+              <h3 className="font-medium text-green-800 mb-2">ما يشمله التصدير:</h3>
+              <ul className="text-sm text-green-700 space-y-1">
+                <li>• جميع ملفات الكود المصدري (client, server, shared)</li>
+                <li>• ملفات التكوين (package.json, tsconfig.json, etc.)</li>
+                <li>• جميع ملفات التوثيق (عربي وإنجليزي)</li>
+                <li>• تصدير كامل لقاعدة البيانات</li>
+                <li>• تعليمات التثبيت والتشغيل</li>
+                <li>• سكريبت تنظيف البيانات التجريبية</li>
+              </ul>
+            </div>
+            
+            <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+              <h3 className="font-medium text-blue-800 mb-2">فوائد التصدير:</h3>
+              <ul className="text-sm text-blue-700 space-y-1">
+                <li>• نسخة احتياطية كاملة من النظام</li>
+                <li>• إمكانية تشغيل النظام على أي خادم</li>
+                <li>• توثيق شامل للنظام</li>
+                <li>• سهولة النقل والتوزيع</li>
+              </ul>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* تعليمات التنظيف اليدوي */}
       <Card>
