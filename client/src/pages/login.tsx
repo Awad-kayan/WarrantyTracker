@@ -162,14 +162,7 @@ export default function Login() {
             </form>
           </Form>
 
-          <div className="mt-6 text-center text-sm text-gray-600">
-            <p>Demo Accounts:</p>
-            <div className="mt-2 space-y-1 text-xs">
-              <p><strong>Admin:</strong> admin@example.com / admin123</p>
-              <p><strong>Technician:</strong> tech@example.com / tech123</p>
-              <p><strong>Support:</strong> support@example.com / support123</p>
-            </div>
-          </div>
+
         </CardContent>
       </Card>
     </div>
