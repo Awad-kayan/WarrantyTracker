@@ -109,6 +109,9 @@ function Router() {
         <Route path="/enterprise/multi-tenant" component={MultiTenant} />
         <Route path="/enterprise/custom-reports" component={CustomReports} />
         <Route path="/enterprise/database" component={DatabaseMonitoring} />
+        <Route path="/reports/custom" component={CustomReports} />
+        <Route path="/archived-devices" component={ArchivedDevices} />
+        <Route path="/replacement-devices" component={ReplacementDevices} />
 
         <Route component={NotFound} />
       </Switch>
