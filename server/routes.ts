@@ -1947,6 +1947,139 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Data cleanup endpoints (Admin only)
+  app.get("/api/admin/cleanup-stats", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      const devices = await storage.getAllDevices();
+      const customers = await storage.getAllCustomers();
+      const vendors = await storage.getAllVendors();
+      const tickets = await storage.getAllAgentTickets();
+      const deliveries = await storage.getAllDeliveries();
+      
+      // Count demo users
+      const demoUserEmails = [
+        'admin@demo.com', 'test@example.com', 'tech@example.com', 
+        'support@example.com', 'gjj@gmail.com', 'GFD@gmail.com', 
+        'technician@test.com', 'newuser@test.com'
+      ];
+      
+      const demoUsers = users.filter(user => 
+        demoUserEmails.includes(user.email) || 
+        user.email.includes('demo') || 
+        user.email.includes('test') || 
+        user.email.includes('example') ||
+        user.id === 'mock-user-id'
+      );
+
+      res.json({
+        users: users.length,
+        devices: devices.length,
+        customers: customers.length,
+        vendors: vendors.length,
+        tickets: tickets.length,
+        deliveries: deliveries.length,
+        demoUsers: demoUsers.length
+      });
+    } catch (error) {
+      console.error("Error getting cleanup stats:", error);
+      res.status(500).json({ message: "Failed to get cleanup statistics" });
+    }
+  });
+
+  app.post("/api/admin/cleanup-demo-data", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const options = req.body;
+      let deletedCount = 0;
+
+      // Delete demo users
+      if (options.users) {
+        const users = await storage.getAllUsers();
+        const demoUserEmails = [
+          'admin@demo.com', 'test@example.com', 'tech@example.com', 
+          'support@example.com', 'gjj@gmail.com', 'GFD@gmail.com', 
+          'technician@test.com', 'newuser@test.com'
+        ];
+        
+        const demoUsers = users.filter(user => 
+          demoUserEmails.includes(user.email) || 
+          user.email.includes('demo') || 
+          user.email.includes('test') || 
+          user.email.includes('example') ||
+          user.id === 'mock-user-id'
+        );
+
+        for (const user of demoUsers) {
+          // Don't delete the current user
+          if (user.id !== req.user.id) {
+            await storage.deleteUser(user.id);
+            deletedCount++;
+          }
+        }
+      }
+
+      // Delete demo devices (if option is enabled)
+      if (options.devices) {
+        const devices = await storage.getAllDevices();
+        const demoDevices = devices.filter(device => 
+          device.serialNumber.includes('DEMO') || 
+          device.serialNumber.includes('TEST') ||
+          device.model.includes('Demo') ||
+          device.model.includes('Test')
+        );
+
+        for (const device of demoDevices) {
+          await storage.deleteDevice(device.id);
+          deletedCount++;
+        }
+      }
+
+      // Delete demo customers (if option is enabled)
+      if (options.customers) {
+        const customers = await storage.getAllCustomers();
+        const demoCustomers = customers.filter(customer => 
+          customer.name.includes('Demo') || 
+          customer.name.includes('Test') ||
+          customer.email.includes('demo') ||
+          customer.email.includes('test') ||
+          customer.email.includes('example')
+        );
+
+        for (const customer of demoCustomers) {
+          await storage.deleteCustomer(customer.id);
+          deletedCount++;
+        }
+      }
+
+      // Delete demo vendors (if option is enabled)
+      if (options.vendors) {
+        const vendors = await storage.getAllVendors();
+        const demoVendors = vendors.filter(vendor => 
+          vendor.name.includes('Demo') || 
+          vendor.name.includes('Test') ||
+          (vendor.contactEmail && (
+            vendor.contactEmail.includes('demo') ||
+            vendor.contactEmail.includes('test') ||
+            vendor.contactEmail.includes('example')
+          ))
+        );
+
+        for (const vendor of demoVendors) {
+          await storage.deleteVendor(vendor.id);
+          deletedCount++;
+        }
+      }
+
+      res.json({
+        message: "Demo data cleanup completed successfully",
+        deletedCount
+      });
+    } catch (error) {
+      console.error("Error cleaning up demo data:", error);
+      res.status(500).json({ message: "Failed to cleanup demo data" });
+    }
+  });
+
   // Export routes
   app.get("/api/export/devices", isAuthenticated, async (req, res) => {
     try {

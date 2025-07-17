@@ -28,6 +28,7 @@ import Settings from "@/pages/settings";
 import SettingsNew from "@/pages/settings-new";
 import Users from "@/pages/users";
 import UserManagement from "@/pages/user-management";
+import DataCleanup from "@/pages/data-cleanup";
 import Vendors from "@/pages/vendors";
 import Notifications from "@/pages/notifications";
 import EmailNotifications from "@/pages/email-notifications";
@@ -88,6 +89,7 @@ function Router() {
         <Route path="/settings" component={SettingsNew} />
         <Route path="/users" component={Users} />
         <Route path="/user-management" component={UserManagement} />
+        <Route path="/data-cleanup" component={DataCleanup} />
         <Route path="/vendors" component={Vendors} />
         <Route path="/notifications" component={Notifications} />
         <Route path="/email-notifications" component={EmailNotifications} />

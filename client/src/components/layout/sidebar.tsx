@@ -24,7 +24,8 @@ import {
   FileText,
   Globe,
   Brain,
-  UserPlus
+  UserPlus,
+  Trash2
 } from "lucide-react";
 import { NotificationBadge } from "@/components/notifications-panel";
 // Logo will be served from public folder
@@ -78,6 +79,8 @@ const getNavigationItems = (userRole: string) => {
 
 const adminOnlyItems = [
   { path: "/users", label: "Users", icon: Users },
+  { path: "/user-management", label: "User Management", icon: UserPlus },
+  { path: "/data-cleanup", label: "Data Cleanup", icon: Trash2 },
   { path: "/api-keys", label: "API Keys", icon: Key },
   { path: "/branding", label: "Branding", icon: Palette },
 ];
