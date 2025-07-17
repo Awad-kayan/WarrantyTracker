@@ -5,9 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { 
-  TrendingUp, TrendingDown, DollarSign, ShoppingCart, 
-  Package, Users, FileText, Receipt, 
-  Target, Clock, CheckCircle, XCircle 
+  TrendingUp, TrendingDown, Monitor, Users, 
+  Package, Clock, CheckCircle, XCircle, 
+  AlertTriangle, Wrench, Shield, Target
 } from 'lucide-react';
 
 // Helper functions
@@ -15,42 +15,37 @@ const safeArray = (value: any) => Array.isArray(value) ? value : [];
 const safeNumber = (value: any) => value ? Number(value) : 0;
 const safeString = (value: any) => value ? String(value) : '';
 
-const formatCurrency = (amount: number): string => {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(amount / 100);
-};
-
 const formatPercentage = (value: number): string => {
   return `${value.toFixed(1)}%`;
 };
 
 interface DashboardStats {
-  totalRevenue: number;
-  totalOrders: number;
+  totalDevices: number;
   totalCustomers: number;
-  totalProducts: number;
-  quotationStats: {
-    total: number;
-    pending: number;
-    accepted: number;
-    rejected: number;
-    conversionRate: number;
+  totalTickets: number;
+  deviceStats: {
+    underReview: number;
+    repairInProgress: number;
+    repairedReady: number;
+    deliveredToCustomer: number;
+    delayedDevices: number;
   };
-  orderStats: {
-    total: number;
-    pending: number;
-    confirmed: number;
-    shipped: number;
-    delivered: number;
+  warrantyStats: {
+    underWarranty: number;
+    warrantyExpired: number;
+    extendedWarranty: number;
   };
-  revenueGrowth: number;
-  topProducts: Array<{
-    id: number;
-    name: string;
-    totalSold: number;
-    revenue: number;
+  ticketStats: {
+    open: number;
+    inProgress: number;
+    resolved: number;
+    closed: number;
+  };
+  avgRepairTime: number;
+  topIssues: Array<{
+    issue: string;
+    count: number;
+    percentage: number;
   }>;
 }
 
@@ -58,14 +53,9 @@ export default function Dashboard() {
   const [dateRange, setDateRange] = useState('30'); // Last 30 days
 
   // Fetch dashboard data
-  const { data: quotations = [], isLoading: quotationsLoading } = useQuery({
-    queryKey: ['/api/quotations'],
-    queryFn: () => apiRequest('GET', '/api/quotations'),
-  });
-
-  const { data: orders = [], isLoading: ordersLoading } = useQuery({
-    queryKey: ['/api/orders'],
-    queryFn: () => apiRequest('GET', '/api/orders'),
+  const { data: devices = [], isLoading: devicesLoading } = useQuery({
+    queryKey: ['/api/devices'],
+    queryFn: () => apiRequest('GET', '/api/devices'),
   });
 
   const { data: customers = [], isLoading: customersLoading } = useQuery({
@@ -73,87 +63,81 @@ export default function Dashboard() {
     queryFn: () => apiRequest('GET', '/api/customers'),
   });
 
-  const { data: products = [], isLoading: productsLoading } = useQuery({
-    queryKey: ['/api/products'],
-    queryFn: () => apiRequest('GET', '/api/products'),
-  });
-
-  const { data: invoices = [], isLoading: invoicesLoading } = useQuery({
-    queryKey: ['/api/invoices'],
-    queryFn: () => apiRequest('GET', '/api/invoices'),
+  const { data: tickets = [], isLoading: ticketsLoading } = useQuery({
+    queryKey: ['/api/agent-tickets'],
+    queryFn: () => apiRequest('GET', '/api/agent-tickets'),
   });
 
   // Calculate dashboard statistics
   const stats = useMemo((): DashboardStats => {
-    const quotationsArray = safeArray(quotations);
-    const ordersArray = safeArray(orders);
+    const devicesArray = safeArray(devices);
     const customersArray = safeArray(customers);
-    const productsArray = safeArray(products);
-    const invoicesArray = safeArray(invoices);
+    const ticketsArray = safeArray(tickets);
 
-    // Calculate total revenue from paid invoices
-    const totalRevenue = invoicesArray
-      .filter(invoice => invoice.status === 'paid')
-      .reduce((sum, invoice) => sum + safeNumber(invoice.totalAmount), 0);
-
-    // Quotation statistics
-    const quotationStats = {
-      total: quotationsArray.length,
-      pending: quotationsArray.filter(q => q.status === 'sent').length,
-      accepted: quotationsArray.filter(q => q.status === 'accepted').length,
-      rejected: quotationsArray.filter(q => q.status === 'rejected').length,
-      conversionRate: quotationsArray.length > 0 
-        ? (quotationsArray.filter(q => q.status === 'accepted').length / quotationsArray.length) * 100
-        : 0,
+    // Device statistics by status
+    const deviceStats = {
+      underReview: devicesArray.filter(d => d.status === 'under_review').length,
+      repairInProgress: devicesArray.filter(d => d.status === 'repair_in_progress').length,
+      repairedReady: devicesArray.filter(d => d.status === 'repaired_ready').length,
+      deliveredToCustomer: devicesArray.filter(d => d.status === 'delivered_to_customer').length,
+      delayedDevices: devicesArray.filter(d => {
+        const daysSinceReceived = Math.floor((Date.now() - new Date(d.receivedDate).getTime()) / (1000 * 60 * 60 * 24));
+        return daysSinceReceived > 10;
+      }).length,
     };
 
-    // Order statistics
-    const orderStats = {
-      total: ordersArray.length,
-      pending: ordersArray.filter(o => o.status === 'pending').length,
-      confirmed: ordersArray.filter(o => o.status === 'confirmed').length,
-      shipped: ordersArray.filter(o => o.shippingStatus === 'shipped').length,
-      delivered: ordersArray.filter(o => o.shippingStatus === 'delivered').length,
+    // Warranty statistics
+    const warrantyStats = {
+      underWarranty: devicesArray.filter(d => d.warrantyStatus === 'under_warranty').length,
+      warrantyExpired: devicesArray.filter(d => d.warrantyStatus === 'warranty_expired').length,
+      extendedWarranty: devicesArray.filter(d => d.warrantyStatus === 'extended_warranty').length,
     };
 
-    // Calculate product sales
-    const productSales = new Map<number, { name: string; totalSold: number; revenue: number }>();
-    
-    ordersArray.forEach(order => {
-      if (order.items && Array.isArray(order.items)) {
-        order.items.forEach(item => {
-          const productId = item.productId;
-          const existing = productSales.get(productId) || { 
-            name: item.product?.name || 'Unknown Product',
-            totalSold: 0, 
-            revenue: 0 
-          };
-          
-          existing.totalSold += safeNumber(item.quantity);
-          existing.revenue += safeNumber(item.totalPrice);
-          productSales.set(productId, existing);
-        });
-      }
+    // Ticket statistics
+    const ticketStats = {
+      open: ticketsArray.filter(t => t.status === 'open').length,
+      inProgress: ticketsArray.filter(t => t.status === 'in_progress').length,
+      resolved: ticketsArray.filter(t => t.status === 'resolved').length,
+      closed: ticketsArray.filter(t => t.status === 'closed').length,
+    };
+
+    // Calculate average repair time
+    const completedDevices = devicesArray.filter(d => d.status === 'delivered_to_customer');
+    const totalRepairTime = completedDevices.reduce((sum, device) => {
+      const repairTime = Math.floor((Date.now() - new Date(device.receivedDate).getTime()) / (1000 * 60 * 60 * 24));
+      return sum + repairTime;
+    }, 0);
+    const avgRepairTime = completedDevices.length > 0 ? totalRepairTime / completedDevices.length : 0;
+
+    // Calculate top issues from tickets
+    const issueCount = new Map<string, number>();
+    ticketsArray.forEach(ticket => {
+      const issue = ticket.subject || 'Unknown Issue';
+      issueCount.set(issue, (issueCount.get(issue) || 0) + 1);
     });
 
-    const topProducts = Array.from(productSales.entries())
-      .map(([id, data]) => ({ id, ...data }))
-      .sort((a, b) => b.revenue - a.revenue)
+    const topIssues = Array.from(issueCount.entries())
+      .map(([issue, count]) => ({
+        issue,
+        count,
+        percentage: ticketsArray.length > 0 ? (count / ticketsArray.length) * 100 : 0
+      }))
+      .sort((a, b) => b.count - a.count)
       .slice(0, 5);
 
     return {
-      totalRevenue,
-      totalOrders: ordersArray.length,
+      totalDevices: devicesArray.length,
       totalCustomers: customersArray.length,
-      totalProducts: productsArray.length,
-      quotationStats,
-      orderStats,
-      revenueGrowth: 15.3, // This would be calculated from historical data
-      topProducts,
+      totalTickets: ticketsArray.length,
+      deviceStats,
+      warrantyStats,
+      ticketStats,
+      avgRepairTime,
+      topIssues,
     };
-  }, [quotations, orders, customers, products, invoices]);
+  }, [devices, customers, tickets]);
 
-  const isLoading = quotationsLoading || ordersLoading || customersLoading || productsLoading || invoicesLoading;
+  const isLoading = devicesLoading || customersLoading || ticketsLoading;
 
   if (isLoading) {
     return (
@@ -168,8 +152,8 @@ export default function Dashboard() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Sales Dashboard</h1>
-          <p className="text-gray-500">Overview of your CRM performance</p>
+          <h1 className="text-3xl font-bold text-gray-900">Warranty Dashboard</h1>
+          <p className="text-gray-500">Overview of device warranty management</p>
         </div>
         <div className="flex items-center space-x-2">
           <select 
@@ -189,28 +173,14 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Total Devices</CardTitle>
+            <Monitor className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(stats.totalRevenue)}</div>
-            <div className="flex items-center text-xs text-green-600">
-              <TrendingUp className="h-3 w-3 mr-1" />
-              {formatPercentage(stats.revenueGrowth)} from last month
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
-            <ShoppingCart className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.totalOrders}</div>
-            <div className="flex items-center text-xs text-gray-600">
-              <Clock className="h-3 w-3 mr-1" />
-              {stats.orderStats.pending} pending
+            <div className="text-2xl font-bold">{stats.totalDevices}</div>
+            <div className="flex items-center text-xs text-blue-600">
+              <Package className="h-3 w-3 mr-1" />
+              Under warranty management
             </div>
           </CardContent>
         </Card>
@@ -231,101 +201,119 @@ export default function Dashboard() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Products</CardTitle>
-            <Package className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Agent Tickets</CardTitle>
+            <AlertTriangle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.totalProducts}</div>
+            <div className="text-2xl font-bold">{stats.totalTickets}</div>
+            <div className="flex items-center text-xs text-gray-600">
+              <Clock className="h-3 w-3 mr-1" />
+              {stats.ticketStats.open} open tickets
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Avg Repair Time</CardTitle>
+            <Wrench className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{Math.round(stats.avgRepairTime)} days</div>
             <div className="flex items-center text-xs text-gray-600">
               <CheckCircle className="h-3 w-3 mr-1" />
-              In catalog
+              Average completion time
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Quotation and Order Analytics */}
+      {/* Device Status Analytics */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-semibold">Quotation Performance</CardTitle>
+            <CardTitle className="text-lg font-semibold">Device Status Overview</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Total Quotations</span>
-              <span className="text-2xl font-bold">{stats.quotationStats.total}</span>
+              <span className="text-sm font-medium">Total Devices</span>
+              <span className="text-2xl font-bold">{stats.totalDevices}</span>
             </div>
             
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
-                <span>Conversion Rate</span>
-                <span className="font-semibold">{formatPercentage(stats.quotationStats.conversionRate)}</span>
+                <span>Completion Rate</span>
+                <span className="font-semibold">
+                  {formatPercentage(stats.totalDevices > 0 ? (stats.deviceStats.deliveredToCustomer / stats.totalDevices) * 100 : 0)}
+                </span>
               </div>
-              <Progress value={stats.quotationStats.conversionRate} className="h-2" />
+              <Progress value={stats.totalDevices > 0 ? (stats.deviceStats.deliveredToCustomer / stats.totalDevices) * 100 : 0} className="h-2" />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Pending</span>
-                  <Badge variant="secondary">{stats.quotationStats.pending}</Badge>
+                  <span className="text-sm text-gray-600">Under Review</span>
+                  <Badge variant="secondary">{stats.deviceStats.underReview}</Badge>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Accepted</span>
-                  <Badge variant="default" className="bg-green-100 text-green-800">
-                    {stats.quotationStats.accepted}
+                  <span className="text-sm text-gray-600">Repair in Progress</span>
+                  <Badge variant="default" className="bg-blue-100 text-blue-800">
+                    {stats.deviceStats.repairInProgress}
                   </Badge>
                 </div>
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Rejected</span>
-                  <Badge variant="destructive">{stats.quotationStats.rejected}</Badge>
+                  <span className="text-sm text-gray-600">Repaired Ready</span>
+                  <Badge variant="default" className="bg-green-100 text-green-800">{stats.deviceStats.repairedReady}</Badge>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Draft</span>
-                  <Badge variant="outline">{stats.quotationStats.total - stats.quotationStats.pending - stats.quotationStats.accepted - stats.quotationStats.rejected}</Badge>
+                  <span className="text-sm text-gray-600">Delivered</span>
+                  <Badge variant="outline">{stats.deviceStats.deliveredToCustomer}</Badge>
                 </div>
               </div>
             </div>
+            
+            {stats.deviceStats.delayedDevices > 0 && (
+              <div className="mt-4 p-3 bg-orange-50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-orange-700">Delayed Devices</span>
+                  <Badge variant="destructive">{stats.deviceStats.delayedDevices}</Badge>
+                </div>
+                <p className="text-xs text-orange-600 mt-1">Devices delayed more than 10 days</p>
+              </div>
+            )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-semibold">Order Status</CardTitle>
+            <CardTitle className="text-lg font-semibold">Warranty Status</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Total Orders</span>
-              <span className="text-2xl font-bold">{stats.orderStats.total}</span>
+              <span className="text-sm font-medium">Total Warranties</span>
+              <span className="text-2xl font-bold">{stats.warrantyStats.underWarranty + stats.warrantyStats.warrantyExpired + stats.warrantyStats.extendedWarranty}</span>
             </div>
             
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Pending</span>
-                  <Badge variant="secondary">{stats.orderStats.pending}</Badge>
+                  <span className="text-sm text-gray-600">Under Warranty</span>
+                  <Badge variant="default" className="bg-green-100 text-green-800">
+                    {stats.warrantyStats.underWarranty}
+                  </Badge>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Confirmed</span>
-                  <Badge variant="default" className="bg-blue-100 text-blue-800">
-                    {stats.orderStats.confirmed}
-                  </Badge>
+                  <span className="text-sm text-gray-600">Expired</span>
+                  <Badge variant="destructive">{stats.warrantyStats.warrantyExpired}</Badge>
                 </div>
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Shipped</span>
-                  <Badge variant="default" className="bg-purple-100 text-purple-800">
-                    {stats.orderStats.shipped}
-                  </Badge>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Delivered</span>
-                  <Badge variant="default" className="bg-green-100 text-green-800">
-                    {stats.orderStats.delivered}
-                  </Badge>
+                  <span className="text-sm text-gray-600">Extended</span>
+                  <Badge variant="outline">{stats.warrantyStats.extendedWarranty}</Badge>
                 </div>
               </div>
             </div>
@@ -333,63 +321,36 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {/* Top Products */}
+      {/* Top Issues */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg font-semibold">Top Performing Products</CardTitle>
+          <CardTitle className="text-lg font-semibold">Top Issues Reported</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {stats.topProducts.length > 0 ? (
-              stats.topProducts.map((product, index) => (
-                <div key={product.id} className="flex items-center justify-between p-3 border rounded-lg">
+            {stats.topIssues.length > 0 ? (
+              stats.topIssues.map((issue, index) => (
+                <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
                   <div className="flex items-center space-x-3">
-                    <div className="flex items-center justify-center w-8 h-8 bg-blue-100 text-blue-600 rounded-full font-semibold">
+                    <div className="flex items-center justify-center w-8 h-8 bg-red-100 text-red-600 rounded-full font-semibold">
                       {index + 1}
                     </div>
                     <div>
-                      <div className="font-medium">{product.name}</div>
-                      <div className="text-sm text-gray-500">{product.totalSold} units sold</div>
+                      <div className="font-medium">{issue.issue}</div>
+                      <div className="text-sm text-gray-500">{issue.count} reported cases</div>
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="font-semibold">{formatCurrency(product.revenue)}</div>
-                    <div className="text-sm text-gray-500">Revenue</div>
+                    <div className="font-semibold">{formatPercentage(issue.percentage)}</div>
+                    <div className="text-sm text-gray-500">of total issues</div>
                   </div>
                 </div>
               ))
             ) : (
               <div className="text-center py-8 text-gray-500">
-                No sales data available
+                No issues reported yet
               </div>
             )}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Quick Actions */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg font-semibold">Quick Actions</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <button className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-gray-50 transition-colors">
-              <FileText className="h-5 w-5 text-blue-600" />
-              <span className="font-medium">Create Quotation</span>
-            </button>
-            <button className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-gray-50 transition-colors">
-              <ShoppingCart className="h-5 w-5 text-green-600" />
-              <span className="font-medium">New Order</span>
-            </button>
-            <button className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-gray-50 transition-colors">
-              <Users className="h-5 w-5 text-purple-600" />
-              <span className="font-medium">Add Customer</span>
-            </button>
-            <button className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-gray-50 transition-colors">
-              <Package className="h-5 w-5 text-orange-600" />
-              <span className="font-medium">Add Product</span>
-            </button>
           </div>
         </CardContent>
       </Card>
