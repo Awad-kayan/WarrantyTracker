@@ -2664,9 +2664,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Custom Report Builder endpoints
   app.get('/api/reports/custom', isAuthenticated, async (req: any, res) => {
     try {
-      const { customReportBuilder } = await import('./reports/customReportBuilder');
-      const userId = req.user?.id;
-      const reports = await customReportBuilder.listReports(userId);
+      const { customReportBuilderSimple } = await import('./reports/customReportBuilderSimple');
+      const reports = await customReportBuilderSimple.getReportConfigs();
       res.json(reports);
     } catch (error) {
       console.error('Error listing custom reports:', error);
@@ -2676,9 +2675,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/reports/custom', isAuthenticated, async (req: any, res) => {
     try {
-      const { customReportBuilder } = await import('./reports/customReportBuilder');
+      const { customReportBuilderSimple } = await import('./reports/customReportBuilderSimple');
       const userId = req.user?.id || 'mock-user-id';
-      const report = await customReportBuilder.createReport(userId, req.body);
+      const reportData = {
+        ...req.body,
+        createdBy: userId
+      };
+      const report = await customReportBuilderSimple.createReport(reportData);
       res.json(report);
     } catch (error) {
       console.error('Error creating custom report:', error);
@@ -2688,8 +2691,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/reports/custom/:reportId', isAuthenticated, async (req, res) => {
     try {
-      const { customReportBuilder } = await import('./reports/customReportBuilder');
-      const report = await customReportBuilder.getReport(req.params.reportId);
+      const { customReportBuilderSimple } = await import('./reports/customReportBuilderSimple');
+      const report = await customReportBuilderSimple.getReportConfig(req.params.reportId);
       if (!report) {
         return res.status(404).json({ message: 'Report not found' });
       }
@@ -2702,8 +2705,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put('/api/reports/custom/:reportId', isAuthenticated, async (req, res) => {
     try {
-      const { customReportBuilder } = await import('./reports/customReportBuilder');
-      const report = await customReportBuilder.updateReport(req.params.reportId, req.body);
+      const { customReportBuilderSimple } = await import('./reports/customReportBuilderSimple');
+      const report = await customReportBuilderSimple.updateReportConfig(req.params.reportId, req.body);
+      if (!report) {
+        return res.status(404).json({ message: 'Report not found' });
+      }
       res.json(report);
     } catch (error) {
       console.error('Error updating custom report:', error);
@@ -2713,8 +2719,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete('/api/reports/custom/:reportId', isAuthenticated, async (req, res) => {
     try {
-      const { customReportBuilder } = await import('./reports/customReportBuilder');
-      await customReportBuilder.deleteReport(req.params.reportId);
+      const { customReportBuilderSimple } = await import('./reports/customReportBuilderSimple');
+      const deleted = await customReportBuilderSimple.deleteReportConfig(req.params.reportId);
+      if (!deleted) {
+        return res.status(404).json({ message: 'Report not found' });
+      }
       res.json({ message: 'Report deleted successfully' });
     } catch (error) {
       console.error('Error deleting custom report:', error);
@@ -2724,8 +2733,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/reports/custom/:reportId/execute', isAuthenticated, async (req, res) => {
     try {
-      const { customReportBuilder } = await import('./reports/customReportBuilder');
-      const result = await customReportBuilder.executeReport(req.params.reportId, req.body.additionalFilters);
+      const { customReportBuilderSimple } = await import('./reports/customReportBuilderSimple');
+      const result = await customReportBuilderSimple.executeReport(req.params.reportId, req.body.additionalFilters);
       res.json(result);
     } catch (error) {
       console.error('Error executing custom report:', error);
@@ -2735,8 +2744,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/reports/custom/:reportId/export', isAuthenticated, async (req, res) => {
     try {
-      const { customReportBuilder } = await import('./reports/customReportBuilder');
-      const filePath = await customReportBuilder.exportReport(req.params.reportId, req.body.options, req.body.additionalFilters);
+      const { customReportBuilderSimple } = await import('./reports/customReportBuilderSimple');
+      const filePath = await customReportBuilderSimple.exportReport(req.params.reportId, req.body.options, req.body.additionalFilters);
       res.download(filePath);
     } catch (error) {
       console.error('Error exporting custom report:', error);
@@ -2746,8 +2755,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/reports/custom/fields/:dataSource', isAuthenticated, async (req, res) => {
     try {
-      const { customReportBuilder } = await import('./reports/customReportBuilder');
-      const fields = await customReportBuilder.getAvailableFields(req.params.dataSource);
+      // Return basic fields for each data source
+      const { dataSource } = req.params;
+      let fields = [];
+      
+      switch (dataSource) {
+        case 'devices':
+          fields = [
+            { name: 'id', label: 'ID', type: 'text' },
+            { name: 'deviceType', label: 'Device Type', type: 'text' },
+            { name: 'brand', label: 'Brand', type: 'text' },
+            { name: 'model', label: 'Model', type: 'text' },
+            { name: 'serialNumber', label: 'Serial Number', type: 'text' },
+            { name: 'issueDescription', label: 'Issue Description', type: 'text' },
+            { name: 'status', label: 'Status', type: 'select' },
+            { name: 'warrantyStatus', label: 'Warranty Status', type: 'select' },
+            { name: 'createdAt', label: 'Created Date', type: 'date' },
+            { name: 'customer.name', label: 'Customer Name', type: 'text' },
+            { name: 'customer.email', label: 'Customer Email', type: 'text' },
+          ];
+          break;
+        case 'customers':
+          fields = [
+            { name: 'id', label: 'ID', type: 'text' },
+            { name: 'name', label: 'Name', type: 'text' },
+            { name: 'email', label: 'Email', type: 'text' },
+            { name: 'phone', label: 'Phone', type: 'text' },
+            { name: 'company', label: 'Company', type: 'text' },
+            { name: 'createdAt', label: 'Created Date', type: 'date' },
+          ];
+          break;
+        case 'tickets':
+          fields = [
+            { name: 'id', label: 'ID', type: 'text' },
+            { name: 'ticketNumber', label: 'Ticket Number', type: 'text' },
+            { name: 'status', label: 'Status', type: 'select' },
+            { name: 'priority', label: 'Priority', type: 'select' },
+            { name: 'subject', label: 'Subject', type: 'text' },
+            { name: 'message', label: 'Message', type: 'text' },
+            { name: 'createdAt', label: 'Created Date', type: 'date' },
+          ];
+          break;
+        case 'deliveries':
+          fields = [
+            { name: 'id', label: 'ID', type: 'text' },
+            { name: 'deliveryDate', label: 'Delivery Date', type: 'date' },
+            { name: 'collectorName', label: 'Collector Name', type: 'text' },
+            { name: 'collectorPhone', label: 'Collector Phone', type: 'text' },
+            { name: 'notes', label: 'Notes', type: 'text' },
+          ];
+          break;
+        default:
+          fields = [];
+      }
+      
       res.json(fields);
     } catch (error) {
       console.error('Error getting available fields:', error);

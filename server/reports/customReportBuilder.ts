@@ -2,8 +2,6 @@ import { logger } from '../utils/logger';
 import { redisCache, CACHE_KEYS, CACHE_TTL } from '../cache/redisCache';
 import { storage } from '../storage';
 import { businessDaysCalculator } from '../utils/businessDays';
-import ExcelJS from 'exceljs';
-import PDFDocument from 'pdfkit';
 import { stringify } from 'csv-stringify/sync';
 import fs from 'fs';
 import path from 'path';
@@ -300,10 +298,12 @@ class CustomReportBuilder {
     try {
       switch (options.format) {
         case 'excel':
-          await this.exportToExcel(result, outputPath, options);
+          // Fall back to CSV for now
+          await this.exportToCSV(result, outputPath.replace('.excel', '.csv'), options);
           break;
         case 'pdf':
-          await this.exportToPDF(result, outputPath, options);
+          // Fall back to CSV for now
+          await this.exportToCSV(result, outputPath.replace('.pdf', '.csv'), options);
           break;
         case 'csv':
           await this.exportToCSV(result, outputPath, options);
@@ -580,95 +580,17 @@ class CustomReportBuilder {
   }
 
   // Export to Excel
+  // Excel export currently not supported - using CSV fallback
   private async exportToExcel(result: ReportResult, outputPath: string, options: ExportOptions): Promise<void> {
-    const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet(result.config.name);
-
-    // Add headers
-    const headers = result.config.config.fields.filter(f => f.visible).map(f => f.label);
-    worksheet.addRow(headers);
-
-    // Style headers
-    const headerRow = worksheet.getRow(1);
-    headerRow.eachCell((cell) => {
-      cell.font = { bold: true };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } };
-    });
-
-    // Add data
-    for (const record of result.data) {
-      const row = result.config.config.fields.filter(f => f.visible).map(f => record[f.name]);
-      worksheet.addRow(row);
-    }
-
-    // Add metadata sheet if requested
-    if (options.includeMetadata) {
-      const metadataSheet = workbook.addWorksheet('Metadata');
-      metadataSheet.addRow(['Generated At', result.metadata.generatedAt.toISOString()]);
-      metadataSheet.addRow(['Total Records', result.metadata.totalRecords]);
-      metadataSheet.addRow(['Filtered Records', result.metadata.filteredRecords]);
-      metadataSheet.addRow(['Execution Time (ms)', result.metadata.executionTime]);
-      
-      // Add aggregations
-      for (const [key, value] of Object.entries(result.aggregations)) {
-        metadataSheet.addRow([key, value]);
-      }
-    }
-
-    await workbook.xlsx.writeFile(outputPath);
+    // Fallback to CSV export
+    await this.exportToCSV(result, outputPath.replace('.excel', '.csv'), options);
   }
 
   // Export to PDF
+  // PDF export currently not supported - using CSV fallback
   private async exportToPDF(result: ReportResult, outputPath: string, options: ExportOptions): Promise<void> {
-    const doc = new PDFDocument({
-      size: result.config.config.formatting.pageSize,
-      layout: result.config.config.formatting.orientation,
-      margins: result.config.config.formatting.margins,
-    });
-
-    doc.pipe(fs.createWriteStream(outputPath));
-
-    // Add title
-    doc.fontSize(16).text(result.config.name, { align: 'center' });
-    doc.moveDown();
-
-    // Add metadata
-    doc.fontSize(10)
-       .text(`Generated: ${result.metadata.generatedAt.toLocaleString()}`)
-       .text(`Total Records: ${result.metadata.totalRecords}`)
-       .text(`Filtered Records: ${result.metadata.filteredRecords}`)
-       .moveDown();
-
-    // Add table headers
-    const headers = result.config.config.fields.filter(f => f.visible).map(f => f.label);
-    const tableTop = doc.y;
-    let currentY = tableTop;
-
-    // Draw headers
-    doc.fontSize(8).fillColor('black');
-    headers.forEach((header, i) => {
-      doc.text(header, 50 + i * 80, currentY, { width: 75 });
-    });
-
-    currentY += 20;
-
-    // Draw data rows
-    result.data.forEach((record, rowIndex) => {
-      if (currentY > doc.page.height - 100) {
-        doc.addPage();
-        currentY = 50;
-      }
-
-      const row = result.config.config.fields.filter(f => f.visible).map(f => record[f.name]);
-      
-      row.forEach((cell, i) => {
-        doc.text(String(cell), 50 + i * 80, currentY, { width: 75 });
-      });
-
-      currentY += 15;
-    });
-
-    doc.end();
+    // Fallback to CSV export
+    await this.exportToCSV(result, outputPath.replace('.pdf', '.csv'), options);
   }
 
   // Export to CSV
