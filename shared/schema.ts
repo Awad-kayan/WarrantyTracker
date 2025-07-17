@@ -488,6 +488,68 @@ export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
   }),
 }));
 
+// Performance Analytics Tables
+export const performanceMetrics = pgTable("performance_metrics", {
+  id: serial("id").primaryKey(),
+  technicianId: varchar("technician_id").references(() => users.id),
+  metric: performanceMetricEnum("metric").notNull(),
+  value: numeric("value", { precision: 10, scale: 2 }).notNull(),
+  period: performancePeriodEnum("period").notNull(),
+  recordDate: timestamp("record_date").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const technicianStats = pgTable("technician_stats", {
+  id: serial("id").primaryKey(),
+  technicianId: varchar("technician_id").references(() => users.id).notNull(),
+  totalDevicesAssigned: integer("total_devices_assigned").default(0).notNull(),
+  totalDevicesCompleted: integer("total_devices_completed").default(0).notNull(),
+  totalRepairTime: integer("total_repair_time").default(0).notNull(), // in minutes
+  averageRepairTime: numeric("average_repair_time", { precision: 10, scale: 2 }).default("0").notNull(),
+  completionRate: numeric("completion_rate", { precision: 5, scale: 2 }).default("0").notNull(),
+  customerSatisfactionScore: numeric("customer_satisfaction_score", { precision: 3, scale: 2 }).default("0").notNull(),
+  lastUpdated: timestamp("last_updated").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const deviceTypeStats = pgTable("device_type_stats", {
+  id: serial("id").primaryKey(),
+  deviceType: varchar("device_type").notNull(),
+  totalDevices: integer("total_devices").default(0).notNull(),
+  averageRepairTime: numeric("average_repair_time", { precision: 10, scale: 2 }).default("0").notNull(),
+  failureRate: numeric("failure_rate", { precision: 5, scale: 2 }).default("0").notNull(),
+  mostCommonIssue: text("most_common_issue"),
+  repairSuccessRate: numeric("repair_success_rate", { precision: 5, scale: 2 }).default("0").notNull(),
+  lastUpdated: timestamp("last_updated").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const kpiMetrics = pgTable("kpi_metrics", {
+  id: serial("id").primaryKey(),
+  metricName: varchar("metric_name").notNull(),
+  metricValue: numeric("metric_value", { precision: 10, scale: 2 }).notNull(),
+  targetValue: numeric("target_value", { precision: 10, scale: 2 }),
+  period: performancePeriodEnum("period").notNull(),
+  calculatedAt: timestamp("calculated_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Performance Relations
+export const performanceMetricsRelations = relations(performanceMetrics, ({ one }) => ({
+  technician: one(users, {
+    fields: [performanceMetrics.technicianId],
+    references: [users.id],
+  }),
+}));
+
+export const technicianStatsRelations = relations(technicianStats, ({ one }) => ({
+  technician: one(users, {
+    fields: [technicianStats.technicianId],
+    references: [users.id],
+  }),
+}));
+
 
 
 // Insert schemas
