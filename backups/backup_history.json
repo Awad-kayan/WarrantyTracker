@@ -1,0 +1,16 @@
+[
+  {
+    "id": "backup_1752732254446_dwhdiyncj",
+    "type": "full",
+    "status": "failed",
+    "filename": "manual_full_2025-07-17_06-04-14.sql.gz",
+    "size": 297,
+    "duration": 7,
+    "startTime": "2025-07-17T06:04:14.447Z",
+    "checksum": "",
+    "compression": true,
+    "encryption": false,
+    "errorMessage": "require is not defined",
+    "endTime": "2025-07-17T06:04:14.454Z"
+  }
+]
