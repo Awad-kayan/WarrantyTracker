@@ -693,183 +693,188 @@ export default function Quotations() {
                   </div>
                   
                   <div className="space-y-3">
-                    {itemFields.map((field, index) => (
-                      <div key={field.id} className="grid grid-cols-1 lg:grid-cols-8 gap-2 items-end p-4 border rounded-lg">
-                        <FormField
-                          control={form.control}
-                          name={`items.${index}.productId`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Product</FormLabel>
-                              <div className="flex gap-2">
-                                <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
-                                  <FormControl>
-                                    <SelectTrigger>
-                                      <SelectValue placeholder="Select product" />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    <div className="p-2 border-b">
-                                      <Input
-                                        placeholder="Search products..."
-                                        value={productSearch}
-                                        onChange={(e) => setProductSearch(e.target.value)}
-                                        className="mb-2"
-                                      />
-                                    </div>
-                                    {filteredProducts.length > 0 ? (
-                                      filteredProducts.map((product) => (
-                                        <SelectItem key={product.id} value={product.id.toString()}>
-                                          {product.name} - ${product.price}
-                                        </SelectItem>
-                                      ))
-                                    ) : (
-                                      <div className="p-2 text-gray-500">No products found</div>
-                                    )}
-                                    <div className="p-2 border-t">
-                                      <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        className="w-full"
-                                        onClick={() => setIsProductDialogOpen(true)}
-                                      >
-                                        <Plus className="h-4 w-4 mr-2" />
-                                        Add New Product
-                                      </Button>
-                                    </div>
-                                  </SelectContent>
-                                </Select>
-                              </div>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        
-                        <FormField
-                          control={form.control}
-                          name={`items.${index}.modelNumber`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Model Number *</FormLabel>
-                              <FormControl>
-                                <Input {...field} placeholder="Model number" />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        
-                        <FormField
-                          control={form.control}
-                          name={`items.${index}.description`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Description *</FormLabel>
-                              <FormControl>
-                                <Input {...field} placeholder="Description" />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        
-                        <FormField
-                          control={form.control}
-                          name={`items.${index}.quantity`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Quantity *</FormLabel>
-                              <FormControl>
-                                <Input 
-                                  type="number" 
-                                  min="1" 
-                                  {...field} 
-                                  onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        
-                        <FormField
-                          control={form.control}
-                          name={`items.${index}.unitPrice`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Unit Price *</FormLabel>
-                              <FormControl>
-                                <Input 
-                                  type="number" 
-                                  step="0.01" 
-                                  min="0" 
-                                  {...field} 
-                                  onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        
-                        <FormField
-                          control={form.control}
-                          name={`items.${index}.cost`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Cost *</FormLabel>
-                              <FormControl>
-                                <Input 
-                                  type="number" 
-                                  step="0.01" 
-                                  min="0" 
-                                  {...field} 
-                                  onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        
-                        <FormField
-                          control={form.control}
-                          name={`items.${index}.itemDiscountType`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Item Discount</FormLabel>
-                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    {itemFields.map((field, index) => {
+                      // Calculate total for this item
+                      const itemData = form.watch(`items.${index}`);
+                      const itemTotal = (itemData?.quantity || 0) * (itemData?.unitPrice || 0);
+                      
+                      return (
+                        <div key={field.id} className="grid grid-cols-1 lg:grid-cols-8 gap-2 items-end p-4 border rounded-lg">
+                          <FormField
+                            control={form.control}
+                            name={`items.${index}.productId`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Product *</FormLabel>
+                                <div className="flex gap-2">
+                                  <Select 
+                                    onValueChange={(value) => {
+                                      const productId = parseInt(value);
+                                      field.onChange(productId);
+                                      
+                                      // Auto-fill product information
+                                      const selectedProduct = safeProducts.find(p => p.id === productId);
+                                      if (selectedProduct) {
+                                        form.setValue(`items.${index}.modelNumber`, selectedProduct.model || selectedProduct.sku || '');
+                                        form.setValue(`items.${index}.description`, selectedProduct.description || selectedProduct.name || '');
+                                        form.setValue(`items.${index}.unitPrice`, parseFloat(selectedProduct.price) || 0);
+                                        form.setValue(`items.${index}.cost`, parseFloat(selectedProduct.costPrice) || 0);
+                                      }
+                                    }} 
+                                    value={field.value?.toString()}
+                                  >
+                                    <FormControl>
+                                      <SelectTrigger>
+                                        <SelectValue placeholder="Select product" />
+                                      </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                      <div className="p-2 border-b">
+                                        <Input
+                                          placeholder="Search by name or SKU..."
+                                          value={productSearch}
+                                          onChange={(e) => setProductSearch(e.target.value)}
+                                          className="mb-2"
+                                        />
+                                      </div>
+                                      {filteredProducts.length > 0 ? (
+                                        filteredProducts.map((product) => (
+                                          <SelectItem key={product.id} value={product.id.toString()}>
+                                            {product.name} ({product.sku}) - ${product.price}
+                                          </SelectItem>
+                                        ))
+                                      ) : (
+                                        <div className="p-2 text-gray-500">No products found</div>
+                                      )}
+                                      <div className="p-2 border-t">
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          size="sm"
+                                          className="w-full"
+                                          onClick={() => setIsProductDialogOpen(true)}
+                                        >
+                                          <Plus className="h-4 w-4 mr-2" />
+                                          Add New Product
+                                        </Button>
+                                      </div>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <FormField
+                            control={form.control}
+                            name={`items.${index}.modelNumber`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Model Number *</FormLabel>
                                 <FormControl>
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="None" />
-                                  </SelectTrigger>
+                                  <Input {...field} placeholder="Model number" />
                                 </FormControl>
-                                <SelectContent>
-                                  <SelectItem value="none">None</SelectItem>
-                                  <SelectItem value="percentage">Percentage</SelectItem>
-                                  <SelectItem value="amount">Amount</SelectItem>
-                                </SelectContent>
-                              </Select>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        
-                        <div className="flex items-center gap-2">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => removeItem(index)}
-                            disabled={itemFields.length === 1}
-                            className="text-red-600 hover:text-red-700"
-                          >
-                            <Minus className="h-4 w-4" />
-                          </Button>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <FormField
+                            control={form.control}
+                            name={`items.${index}.description`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Description *</FormLabel>
+                                <FormControl>
+                                  <Input {...field} placeholder="Description" />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <FormField
+                            control={form.control}
+                            name={`items.${index}.quantity`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Quantity *</FormLabel>
+                                <FormControl>
+                                  <Input 
+                                    type="number" 
+                                    min="1" 
+                                    {...field} 
+                                    onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <FormField
+                            control={form.control}
+                            name={`items.${index}.unitPrice`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Unit Price *</FormLabel>
+                                <FormControl>
+                                  <Input 
+                                    type="number" 
+                                    step="0.01" 
+                                    min="0" 
+                                    {...field} 
+                                    onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <FormField
+                            control={form.control}
+                            name={`items.${index}.cost`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Cost</FormLabel>
+                                <FormControl>
+                                  <Input 
+                                    type="number" 
+                                    step="0.01" 
+                                    min="0" 
+                                    {...field} 
+                                    onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <div className="space-y-2">
+                            <Label className="text-sm font-medium">Total</Label>
+                            <div className="px-3 py-2 bg-gray-50 border rounded-md text-sm font-medium">
+                              ${itemTotal.toFixed(2)}
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => removeItem(index)}
+                              disabled={itemFields.length === 1}
+                              className="text-red-600 hover:text-red-700"
+                            >
+                              <Minus className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
                 
