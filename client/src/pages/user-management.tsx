@@ -14,7 +14,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Plus, Edit, Trash2, User, Mail, Shield, AlertCircle, CheckCircle } from "lucide-react";
+import { Plus, Edit, Trash2, User, Mail, Shield, AlertCircle, CheckCircle, Key, RefreshCw } from "lucide-react";
 
 const createUserSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -26,11 +26,33 @@ const createUserSchema = z.object({
   }),
 });
 
+const updateUserSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  role: z.enum(["admin", "technician", "support"], {
+    errorMap: () => ({ message: "Please select a role" })
+  }),
+});
+
+const resetPasswordSchema = z.object({
+  newPassword: z.string().min(6, "Password must be at least 6 characters"),
+  confirmPassword: z.string().min(6, "Password must be at least 6 characters"),
+}).refine((data) => data.newPassword === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
 type CreateUserFormData = z.infer<typeof createUserSchema>;
+type UpdateUserFormData = z.infer<typeof updateUserSchema>;
+type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
 export default function UserManagement() {
   const { toast } = useToast();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isResetPasswordModalOpen, setIsResetPasswordModalOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
 
   const form = useForm<CreateUserFormData>({
@@ -41,6 +63,24 @@ export default function UserManagement() {
       lastName: "",
       password: "",
       role: "support",
+    },
+  });
+
+  const editForm = useForm<UpdateUserFormData>({
+    resolver: zodResolver(updateUserSchema),
+    defaultValues: {
+      email: "",
+      firstName: "",
+      lastName: "",
+      role: "support",
+    },
+  });
+
+  const resetPasswordForm = useForm<ResetPasswordFormData>({
+    resolver: zodResolver(resetPasswordSchema),
+    defaultValues: {
+      newPassword: "",
+      confirmPassword: "",
     },
   });
 
@@ -75,6 +115,53 @@ export default function UserManagement() {
     },
   });
 
+  // Update user mutation
+  const updateUserMutation = useMutation({
+    mutationFn: async (data: UpdateUserFormData & { id: string }) => {
+      const response = await apiRequest("PUT", `/api/users/${data.id}`, data);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "User updated successfully",
+        description: `${data.firstName} ${data.lastName} has been updated.`,
+      });
+      editForm.reset();
+      setIsEditModalOpen(false);
+      setSelectedUser(null);
+      setError(null);
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+    },
+    onError: (error: Error) => {
+      console.error("Update user error:", error);
+      setError(error.message || "Failed to update user");
+    },
+  });
+
+  // Reset password mutation
+  const resetPasswordMutation = useMutation({
+    mutationFn: async (data: { userId: string; newPassword: string }) => {
+      const response = await apiRequest("PUT", `/api/users/${data.userId}`, {
+        password: data.newPassword
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Password reset successfully",
+        description: "The user's password has been updated.",
+      });
+      resetPasswordForm.reset();
+      setIsResetPasswordModalOpen(false);
+      setSelectedUser(null);
+      setError(null);
+    },
+    onError: (error: Error) => {
+      console.error("Reset password error:", error);
+      setError(error.message || "Failed to reset password");
+    },
+  });
+
   // Delete user mutation
   const deleteUserMutation = useMutation({
     mutationFn: async (userId: string) => {
@@ -101,6 +188,34 @@ export default function UserManagement() {
   const onSubmit = (data: CreateUserFormData) => {
     setError(null);
     createUserMutation.mutate(data);
+  };
+
+  const onEditSubmit = (data: UpdateUserFormData) => {
+    setError(null);
+    updateUserMutation.mutate({ ...data, id: selectedUser.id });
+  };
+
+  const onResetPasswordSubmit = (data: ResetPasswordFormData) => {
+    setError(null);
+    resetPasswordMutation.mutate({
+      userId: selectedUser.id,
+      newPassword: data.newPassword
+    });
+  };
+
+  const handleEditUser = (user: any) => {
+    setSelectedUser(user);
+    editForm.setValue('email', user.email);
+    editForm.setValue('firstName', user.firstName);
+    editForm.setValue('lastName', user.lastName);
+    editForm.setValue('role', user.role);
+    setIsEditModalOpen(true);
+  };
+
+  const handleResetPassword = (user: any) => {
+    setSelectedUser(user);
+    resetPasswordForm.reset();
+    setIsResetPasswordModalOpen(true);
   };
 
   const handleDeleteUser = (userId: string) => {
@@ -284,6 +399,196 @@ export default function UserManagement() {
         </Dialog>
       </div>
 
+      {/* Edit User Modal */}
+      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit User</DialogTitle>
+            <DialogDescription>
+              Update user information and role permissions.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <Form {...editForm}>
+            <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4">
+              {error && (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={editForm.control}
+                  name="firstName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>First Name</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          placeholder="Enter first name"
+                          disabled={updateUserMutation.isPending}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={editForm.control}
+                  name="lastName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Last Name</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          placeholder="Enter last name"
+                          disabled={updateUserMutation.isPending}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={editForm.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email Address</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        type="email"
+                        placeholder="Enter email address"
+                        disabled={updateUserMutation.isPending}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="role"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Role</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a role" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="admin">Admin</SelectItem>
+                        <SelectItem value="technician">Technician</SelectItem>
+                        <SelectItem value="support">Support</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex gap-2 pt-4">
+                <Button type="submit" disabled={updateUserMutation.isPending}>
+                  {updateUserMutation.isPending ? "Updating..." : "Update User"}
+                </Button>
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setIsEditModalOpen(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reset Password Modal */}
+      <Dialog open={isResetPasswordModalOpen} onOpenChange={setIsResetPasswordModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reset Password</DialogTitle>
+            <DialogDescription>
+              Reset the password for {selectedUser?.firstName} {selectedUser?.lastName}.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <Form {...resetPasswordForm}>
+            <form onSubmit={resetPasswordForm.handleSubmit(onResetPasswordSubmit)} className="space-y-4">
+              {error && (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+
+              <FormField
+                control={resetPasswordForm.control}
+                name="newPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>New Password</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        type="password"
+                        placeholder="Enter new password"
+                        disabled={resetPasswordMutation.isPending}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={resetPasswordForm.control}
+                name="confirmPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Confirm New Password</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        type="password"
+                        placeholder="Confirm new password"
+                        disabled={resetPasswordMutation.isPending}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex gap-2 pt-4">
+                <Button type="submit" disabled={resetPasswordMutation.isPending}>
+                  {resetPasswordMutation.isPending ? "Resetting..." : "Reset Password"}
+                </Button>
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setIsResetPasswordModalOpen(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
       <Card>
         <CardHeader>
           <CardTitle>System Users</CardTitle>
@@ -336,8 +641,25 @@ export default function UserManagement() {
                         <Button
                           variant="outline"
                           size="sm"
+                          onClick={() => handleEditUser(user)}
+                          title="Edit User"
+                        >
+                          <Edit className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleResetPassword(user)}
+                          title="Reset Password"
+                        >
+                          <Key className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
                           disabled={deleteUserMutation.isPending}
                           onClick={() => handleDeleteUser(user.id)}
+                          title="Delete User"
                         >
                           <Trash2 className="h-3 w-3" />
                         </Button>
