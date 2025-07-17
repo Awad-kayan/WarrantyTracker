@@ -1,6 +1,18 @@
 import { logger } from '../utils/logger';
 import { storage } from '../storage';
-import { stringify } from 'csv-stringify/sync';
+// Simple CSV stringify function to replace csv-stringify dependency
+function stringifyCSV(data: any[][]): string {
+  return data.map(row => 
+    row.map(cell => {
+      const str = String(cell || '');
+      // Escape quotes and wrap in quotes if contains comma, quote, or newline
+      if (str.includes('"') || str.includes(',') || str.includes('\n')) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    }).join(',')
+  ).join('\n');
+}
 import fs from 'fs';
 import path from 'path';
 import { nanoid } from 'nanoid';
@@ -349,10 +361,7 @@ export class CustomReportBuilderSimple {
       result.config.config.fields.filter(f => f.visible).map(f => record[f.name])
     );
 
-    const csvContent = stringify([headers, ...records], {
-      header: false,
-      quoted: true,
-    });
+    const csvContent = stringifyCSV([headers, ...records]);
 
     let content = csvContent;
 
@@ -365,7 +374,7 @@ export class CustomReportBuilderSimple {
         [''], // Empty row
       ];
 
-      const metadataContent = stringify(metadata, { header: false, quoted: true });
+      const metadataContent = stringifyCSV(metadata);
       content = metadataContent + '\n' + content;
     }
 
