@@ -70,6 +70,10 @@ export default function Dashboard() {
     setLocation('/devices');
   };
 
+  const handleViewReplacementDevices = () => {
+    setLocation('/devices?filter=replacement-issued');
+  };
+
   const handleExportReport = () => {
     setLocation('/reports');
   };
@@ -106,6 +110,7 @@ export default function Dashboard() {
         const daysSinceReceived = Math.floor((Date.now() - new Date(d.receivedDate).getTime()) / (1000 * 60 * 60 * 24));
         return daysSinceReceived > 10;
       }).length,
+      replacementIssued: devicesArray.filter(d => d.replacementIssued && d.status !== 'delivered_to_customer').length,
     };
 
     // Warranty statistics
@@ -376,6 +381,29 @@ export default function Dashboard() {
                     <Badge className="bg-orange-100 text-orange-700 border-orange-300">{stats.deviceStats.delayedDevices}</Badge>
                   </div>
                   <p className="text-xs text-orange-600 mt-1">Devices delayed more than 10 days</p>
+                </div>
+              )}
+
+              {stats.deviceStats.replacementIssued > 0 && (
+                <div className="mt-4 p-4 bg-gradient-to-r from-teal-50 to-cyan-50 rounded-lg border border-teal-200">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-teal-700 flex items-center">
+                      <Package className="w-4 h-4 mr-2" />
+                      Replacement Devices Issued
+                    </span>
+                    <Badge className="bg-teal-100 text-teal-700 border-teal-300">{stats.deviceStats.replacementIssued}</Badge>
+                  </div>
+                  <p className="text-xs text-teal-600 mt-1">Pending vendor replacements</p>
+                  <div className="mt-2 flex items-center">
+                    <Button 
+                      onClick={handleViewReplacementDevices}
+                      variant="outline" 
+                      size="sm"
+                      className="text-teal-700 border-teal-300 hover:bg-teal-50"
+                    >
+                      View List →
+                    </Button>
+                  </div>
                 </div>
               )}
             </CardContent>

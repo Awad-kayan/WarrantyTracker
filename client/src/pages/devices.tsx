@@ -48,7 +48,8 @@ export default function Devices() {
     status: "",
     serialNumber: "",
     customerName: "",
-    dateRange: { start: null, end: null }
+    dateRange: { start: null, end: null },
+    replacementIssued: false
   });
   const [isDeviceModalOpen, setIsDeviceModalOpen] = useState(false);
   const [isPdfExportModalOpen, setIsPdfExportModalOpen] = useState(false);
@@ -63,6 +64,7 @@ export default function Devices() {
   useEffect(() => {
     const urlParams = new URLSearchParams(location.split('?')[1] || '');
     const statusParam = urlParams.get('status');
+    const filterParam = urlParams.get('filter');
     
     if (statusParam) {
       // Convert from display format back to database format
@@ -79,6 +81,11 @@ export default function Devices() {
       const dbStatus = statusMap[statusParam] || statusParam;
       setFilters(prev => ({ ...prev, status: dbStatus }));
       setStatusFilter(dbStatus);
+    }
+    
+    // Handle replacement-issued filter
+    if (filterParam === 'replacement-issued') {
+      setFilters(prev => ({ ...prev, replacementIssued: true }));
     }
   }, [location]);
 
@@ -119,7 +126,11 @@ export default function Devices() {
       (!filters.dateRange.start && filters.dateRange.end &&
        new Date(device.receivedDate) <= filters.dateRange.end);
     
-    return matchesSearch && matchesStatus && matchesSerial && matchesCustomer && matchesDateRange;
+    // Replacement issued filter
+    const matchesReplacementIssued = !filters.replacementIssued || 
+      (device.replacementIssued && device.status !== 'delivered_to_customer');
+    
+    return matchesSearch && matchesStatus && matchesSerial && matchesCustomer && matchesDateRange && matchesReplacementIssued;
   });
 
   // PDF Export form

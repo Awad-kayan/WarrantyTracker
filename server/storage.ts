@@ -86,6 +86,7 @@ export interface IStorage {
   updateDeviceStatus(update: UpdateDeviceStatus): Promise<Device>;
   deleteDevice(id: number, userId?: string, userRole?: string): Promise<boolean>;
   getDevicesByStatus(userId?: string, userRole?: string): Promise<{ status: string; count: number }[]>;
+  getReplacementIssuedDevices(userId?: string, userRole?: string): Promise<DeviceWithRelations[]>;
 
   // Status log operations
   getStatusLogs(deviceId?: number): Promise<(StatusLog & { technician: User })[]>;
@@ -117,6 +118,7 @@ export interface IStorage {
   getStatusCounts(): Promise<{ status: string; count: number; description: string }[]>;
   getDelayedDevicesCount(): Promise<number>;
   getReplacementIssuedDevicesCount(): Promise<number>;
+  getReplacementIssuedDevices(): Promise<DeviceWithRelations[]>;
   getTopReturnedModels(): Promise<{ model: string; brand: string; count: number }[]>;
   
   // Vendor performance operations
@@ -1083,6 +1085,43 @@ export class DatabaseStorage implements IStorage {
       );
     
     return result[0].count;
+  }
+
+  async getReplacementIssuedDevices(userId?: string, userRole?: string): Promise<DeviceWithRelations[]> {
+    let query = db
+      .select()
+      .from(devices)
+      .leftJoin(customers, eq(devices.customerId, customers.id))
+      .leftJoin(vendors, eq(devices.vendorId, vendors.id));
+
+    // Build conditions
+    const conditions = [
+      eq(devices.replacementIssued, true),
+      ne(devices.status, 'delivered_to_customer'),
+      ne(devices.status, 'archived')
+    ];
+
+    // Role-based filtering
+    if (userRole === 'technician' && userId) {
+      conditions.push(eq(devices.assignedTechnicianId, userId));
+    }
+    // Admin and Support can see all devices
+    
+    const devicesWithRelations = await query
+      .where(and(...conditions))
+      .orderBy(desc(devices.createdAt));
+
+    return devicesWithRelations.map(row => ({
+      ...row.devices,
+      customer: row.customers!,
+      vendor: row.vendors || undefined,
+      statusLogs: [],
+      agentTickets: [],
+      deliveries: [],
+      tickets: [],
+      internalNotes: [],
+      assignedTechnician: undefined,
+    }));
   }
 
   async getTopReturnedModels(): Promise<{ model: string; brand: string; count: number }[]> {

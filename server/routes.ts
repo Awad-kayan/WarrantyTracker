@@ -498,6 +498,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/devices/replacement-issued", isAuthenticated, async (req: any, res) => {
+    try {
+      const devices = await storage.getReplacementIssuedDevices(req.user.id, req.user.role);
+      res.json(devices);
+    } catch (error) {
+      console.error("Error fetching replacement issued devices:", error);
+      res.status(500).json({ message: "Failed to fetch replacement issued devices" });
+    }
+  });
+
   app.get("/api/devices/:id", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
@@ -1684,6 +1694,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       activeDevices: activeDevices.length,
       delayedDevices: delayedDevices.length,
     });
+  }));
+
+  // Get devices with replacement issued
+  app.get("/api/devices/replacement-issued", isAuthenticated, asyncHandler(async (req, res) => {
+    const devices = await storage.getReplacementIssuedDevices();
+    res.json(devices);
   }));
 
   // Check for delayed devices and send notifications
