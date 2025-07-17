@@ -45,6 +45,14 @@ export const workflowPriorityEnum = pgEnum("workflow_priority", ["low", "medium"
 export const executionStatusEnum = pgEnum("execution_status", ["pending", "running", "completed", "failed", "cancelled"]);
 export const actionStatusEnum = pgEnum("action_status", ["pending", "completed", "failed", "skipped"]);
 
+// Audit Log Enums
+export const auditActionEnum = pgEnum("audit_action", [
+  "create", "update", "delete", "login", "logout", "status_change", "assign", "archive", "restore"
+]);
+export const auditEntityEnum = pgEnum("audit_entity", [
+  "device", "customer", "user", "vendor", "ticket", "delivery", "internal_note", "system_settings"
+]);
+
 
 
 // Session storage table (mandatory for auth)
@@ -215,6 +223,26 @@ export const systemSettings = pgTable("system_settings", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+// Audit Logs table for comprehensive activity tracking
+export const auditLogs = pgTable("audit_logs", {
+  id: serial("id").primaryKey(),
+  action: auditActionEnum("action").notNull(),
+  entity: auditEntityEnum("entity").notNull(),
+  entityId: varchar("entity_id").notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  userName: varchar("user_name").notNull(),
+  userRole: userRoleEnum("user_role").notNull(),
+  details: jsonb("details").default({}).notNull(), // Contains before/after data, IP, etc.
+  ipAddress: varchar("ip_address", { length: 45 }),
+  userAgent: text("user_agent"),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+}, (table) => [
+  index("idx_audit_logs_user_id").on(table.userId),
+  index("idx_audit_logs_entity").on(table.entity),
+  index("idx_audit_logs_timestamp").on(table.timestamp),
+  index("idx_audit_logs_action").on(table.action),
+]);
 
 
 
@@ -444,6 +472,14 @@ export const workflowActionsRelations = relations(workflowActions, ({ one }) => 
   }),
 }));
 
+// Audit Logs Relations
+export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
+  user: one(users, {
+    fields: [auditLogs.userId],
+    references: [users.id],
+  }),
+}));
+
 
 
 // Insert schemas
@@ -553,6 +589,21 @@ export const insertSystemSettingsSchema = createInsertSchema(systemSettings).omi
   accentColor: z.string().regex(/^#[0-9A-F]{6}$/i, "Invalid hex color format"),
 });
 
+export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({
+  id: true,
+  timestamp: true,
+}).extend({
+  action: z.enum(["create", "update", "delete", "login", "logout", "status_change", "assign", "archive", "restore"]),
+  entity: z.enum(["device", "customer", "user", "vendor", "ticket", "delivery", "internal_note", "system_settings"]),
+  entityId: z.string().min(1, "Entity ID is required"),
+  userId: z.string().min(1, "User ID is required"),
+  userName: z.string().min(1, "User name is required"),
+  userRole: z.enum(["admin", "technician", "support"]),
+  details: z.record(z.any()).default({}),
+  ipAddress: z.string().max(45).optional(),
+  userAgent: z.string().optional(),
+});
+
 
 
 // Types
@@ -588,6 +639,9 @@ export type ApiKey = typeof apiKeys.$inferSelect;
 
 export type InsertSystemSettings = z.infer<typeof insertSystemSettingsSchema>;
 export type SystemSettings = typeof systemSettings.$inferSelect;
+
+export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
+export type AuditLog = typeof auditLogs.$inferSelect;
 
 
 

@@ -10,6 +10,7 @@ import {
   internalNotes,
   apiKeys,
   systemSettings,
+  auditLogs,
   type User,
   type UpsertUser,
   type Customer,
@@ -35,16 +36,8 @@ import {
   type InsertSystemSettings,
   type UpdateDeviceStatus,
   type InsertFollowUpReminder,
-  type Order,
-  type InsertOrder,
-  type OrderItem,
-  type InsertOrderItem,
-  type OrderWithRelations,
-  type Invoice,
-  type InsertInvoice,
-  type InvoiceItem,
-  type InsertInvoiceItem,
-  type InvoiceWithRelations,
+  type AuditLog,
+  type InsertAuditLog,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, sql, like, and, or, count, asc, gte, ne, lte, isNull } from "drizzle-orm";
@@ -244,11 +237,18 @@ export interface IStorage {
   updateCommunicationLog(id: number, log: Partial<InsertCommunicationLog>): Promise<CommunicationLog>;
   deleteCommunicationLog(id: number): Promise<boolean>;
 
-  // CRM - Follow-up reminder operations
-  getFollowUpReminders(customerId?: number, quotationId?: number): Promise<(FollowUpReminder & { user: User })[]>;
-  createFollowUpReminder(reminder: InsertFollowUpReminder): Promise<FollowUpReminder>;
-  updateFollowUpReminder(id: number, reminder: Partial<InsertFollowUpReminder>): Promise<FollowUpReminder>;
-  deleteFollowUpReminder(id: number): Promise<boolean>;
+  // Audit Log operations
+  getAuditLogs(options?: { 
+    userId?: string; 
+    entity?: string; 
+    action?: string; 
+    limit?: number; 
+    offset?: number; 
+    startDate?: Date; 
+    endDate?: Date; 
+  }): Promise<AuditLog[]>;
+  createAuditLog(log: InsertAuditLog): Promise<AuditLog>;
+  getAuditLogsByEntity(entity: string, entityId: string): Promise<AuditLog[]>;
 }
 
 
@@ -3218,6 +3218,115 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       logger.error('Error deleting invoice item', { id, error });
       throw new DatabaseError('Failed to delete invoice item');
+    }
+  }
+
+  // Audit Log operations
+  async getAuditLogs(options: { 
+    userId?: string; 
+    entity?: string; 
+    action?: string; 
+    limit?: number; 
+    offset?: number; 
+    startDate?: Date; 
+    endDate?: Date; 
+  } = {}): Promise<AuditLog[]> {
+    try {
+      const { userId, entity, action, limit = 100, offset = 0, startDate, endDate } = options;
+      
+      let query = db.select({
+        id: auditLogs.id,
+        action: auditLogs.action,
+        entity: auditLogs.entity,
+        entityId: auditLogs.entityId,
+        userId: auditLogs.userId,
+        userName: auditLogs.userName,
+        userRole: auditLogs.userRole,
+        details: auditLogs.details,
+        ipAddress: auditLogs.ipAddress,
+        userAgent: auditLogs.userAgent,
+        timestamp: auditLogs.timestamp,
+      }).from(auditLogs);
+
+      const conditions = [];
+      
+      if (userId) {
+        conditions.push(eq(auditLogs.userId, userId));
+      }
+      
+      if (entity) {
+        conditions.push(eq(auditLogs.entity, entity as any));
+      }
+      
+      if (action) {
+        conditions.push(eq(auditLogs.action, action as any));
+      }
+      
+      if (startDate) {
+        conditions.push(gte(auditLogs.timestamp, startDate));
+      }
+      
+      if (endDate) {
+        conditions.push(lte(auditLogs.timestamp, endDate));
+      }
+
+      if (conditions.length > 0) {
+        query = query.where(and(...conditions));
+      }
+
+      const results = await query
+        .orderBy(desc(auditLogs.timestamp))
+        .limit(limit)
+        .offset(offset);
+
+      logger.debug('Audit logs retrieved', { 
+        userId, entity, action, limit, offset, 
+        startDate, endDate, count: results.length 
+      });
+      
+      return results;
+    } catch (error) {
+      logger.error('Error retrieving audit logs', { error, options });
+      throw new DatabaseError('Failed to retrieve audit logs');
+    }
+  }
+
+  async createAuditLog(log: InsertAuditLog): Promise<AuditLog> {
+    try {
+      const [newAuditLog] = await db.insert(auditLogs).values(log).returning();
+      
+      logger.debug('Audit log created', { 
+        id: newAuditLog.id, 
+        action: log.action, 
+        entity: log.entity, 
+        entityId: log.entityId, 
+        userId: log.userId 
+      });
+      
+      return newAuditLog;
+    } catch (error) {
+      logger.error('Error creating audit log', { error, log });
+      throw new DatabaseError('Failed to create audit log');
+    }
+  }
+
+  async getAuditLogsByEntity(entity: string, entityId: string): Promise<AuditLog[]> {
+    try {
+      const results = await db.select()
+        .from(auditLogs)
+        .where(
+          and(
+            eq(auditLogs.entity, entity as any),
+            eq(auditLogs.entityId, entityId)
+          )
+        )
+        .orderBy(desc(auditLogs.timestamp));
+
+      logger.debug('Audit logs by entity retrieved', { entity, entityId, count: results.length });
+      return results;
+    } catch (error) {
+      logger.error('Error retrieving audit logs by entity', { error, entity, entityId });
+      throw new DatabaseError('Failed to retrieve audit logs by entity');
     }
   }
 }

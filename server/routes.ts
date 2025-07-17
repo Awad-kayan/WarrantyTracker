@@ -12,8 +12,10 @@ import {
   updateUserSchema,
   insertApiKeySchema,
   insertSystemSettingsSchema,
+  insertAuditLogSchema,
   users
 } from "@shared/schema";
+import { logAuditEvent, getAuditContext } from "./utils/auditHelper";
 import { db } from "./db";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -348,6 +350,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const customerData = insertCustomerSchema.parse(req.body);
       const customer = await storage.createCustomer(customerData);
+      
+      // Log audit event for customer creation
+      await logAuditEvent(
+        "create",
+        "customer",
+        customer.id.toString(),
+        getAuditContext(req),
+        {
+          name: customer.name,
+          email: customer.email,
+          phone: customer.phone,
+          company: customer.company,
+        }
+      );
+      
       res.status(201).json(customer);
     } catch (error) {
       console.error("Error creating customer:", error);
@@ -555,6 +572,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         technicianId: req.user.id,
       });
 
+      // Log audit event
+      await logAuditEvent(
+        "create",
+        "device",
+        device.id.toString(),
+        getAuditContext(req),
+        {
+          serialNumber: device.serialNumber,
+          customerName: device.customerName,
+          issueDescription: device.issueDescription,
+          status: device.status,
+        }
+      );
+
       // Get customer info for email notification
       const customer = await storage.getCustomer(deviceData.customerId);
       
@@ -662,6 +693,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const deviceData = insertDeviceSchema.partial().parse(req.body);
       const device = await storage.updateDevice(id, deviceData);
+      
+      // Log audit event for device update
+      await logAuditEvent(
+        "update",
+        "device",
+        device.id.toString(),
+        getAuditContext(req),
+        {
+          updatedFields: Object.keys(deviceData),
+          changes: deviceData,
+        }
+      );
+      
       res.json(device);
     } catch (error) {
       console.error("Error updating device:", error);
@@ -728,6 +772,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       const device = await storage.updateDeviceStatus(statusUpdate);
+      
+      // Log audit event for status change
+      await logAuditEvent(
+        "status_change",
+        "device",
+        device.id.toString(),
+        getAuditContext(req),
+        {
+          oldStatus: device.status,
+          newStatus: statusUpdate.newStatus,
+          notes: statusUpdate.notes || "",
+        }
+      );
       
       // Send delivery notification if device is marked as delivered
       if (statusUpdate.newStatus === 'delivered_to_customer') {
@@ -2248,6 +2305,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Audit Log routes
+  app.get("/api/admin/audit-logs", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { userId, entity, action, limit = "100", offset = "0", startDate, endDate } = req.query;
+      
+      const options: any = {
+        userId: userId as string,
+        entity: entity as string,
+        action: action as string,
+        limit: parseInt(limit as string, 10),
+        offset: parseInt(offset as string, 10),
+      };
+
+      if (startDate) {
+        options.startDate = new Date(startDate as string);
+      }
+      if (endDate) {
+        options.endDate = new Date(endDate as string);
+      }
+
+      const logs = await storage.getAuditLogs(options);
+      res.json(logs);
+    } catch (error) {
+      console.error("Error fetching audit logs:", error);
+      res.status(500).json({ message: "Failed to fetch audit logs" });
+    }
+  });
+
+  app.get("/api/admin/audit-logs/:entity/:entityId", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { entity, entityId } = req.params;
+      const logs = await storage.getAuditLogsByEntity(entity, entityId);
+      res.json(logs);
+    } catch (error) {
+      console.error("Error fetching audit logs by entity:", error);
+      res.status(500).json({ message: "Failed to fetch audit logs" });
+    }
+  });
+
   app.patch("/api/admin/system-settings", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const validatedData = insertSystemSettingsSchema.partial().parse(req.body);
@@ -2403,6 +2499,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         res.status(500).json({ message: "Failed to update agent ticket" });
       }
+    }
+  });
+
+  // Audit Logs API
+  app.get("/api/audit-logs", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const auditLogs = await storage.getAuditLogs();
+      res.json(auditLogs);
+    } catch (error) {
+      console.error("Error fetching audit logs:", error);
+      res.status(500).json({ message: "Failed to fetch audit logs" });
     }
   });
 
