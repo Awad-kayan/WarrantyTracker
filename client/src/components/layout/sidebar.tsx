@@ -45,6 +45,7 @@ const getNavigationItems = (userRole: string) => {
     { path: "/notifications", label: "Notifications", icon: Bell, hasBadge: true },
     { path: "/ai-management", label: "AI Management", icon: Brain },
     { path: "/user-management", label: "User Management", icon: UserPlus },
+    { path: "/audit-logs", label: "Audit Logs", icon: Shield },
     { path: "/reports", label: "Reports", icon: BarChart3 },
     { path: "/settings", label: "Settings", icon: Settings },
   ];

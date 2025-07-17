@@ -26,6 +26,20 @@ interface AuditLog {
 
 export default function AuditLogs() {
   const { user } = useAuth();
+  
+  // Check if user is admin
+  if (!user || user.role !== 'admin') {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="bg-white p-8 rounded-lg shadow-md max-w-md w-full text-center">
+          <Shield className="mx-auto h-12 w-12 text-red-500 mb-4" />
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">Access Denied</h2>
+          <p className="text-gray-600">You need administrator privileges to access audit logs.</p>
+        </div>
+      </div>
+    );
+  }
+  
   const [filters, setFilters] = useState({
     userId: "",
     entity: "",
