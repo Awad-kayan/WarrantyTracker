@@ -314,7 +314,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/vendors/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/vendors/:id", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const success = await storage.deleteVendor(id);
@@ -470,7 +470,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/customers/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/customers/:id", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const success = await storage.deleteCustomer(id);
@@ -924,7 +924,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/agent-tickets/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/agent-tickets/:id", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const success = await storage.deleteAgentTicket(id);
@@ -1024,7 +1024,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/tickets/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/tickets/:id", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const success = await storage.deleteTicket(id);
@@ -1816,7 +1816,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/internal-notes/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/internal-notes/:id", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const noteId = parseInt(req.params.id);
       if (isNaN(noteId)) {

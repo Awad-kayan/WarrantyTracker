@@ -9,12 +9,14 @@ import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/auth-utils";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function Customers() {
   const [searchTerm, setSearchTerm] = useState("");
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   const { data: customers = [], isLoading } = useQuery({
     queryKey: ["/api/customers", searchTerm],
@@ -150,15 +152,17 @@ export default function Customers() {
                     >
                       <Edit className="w-4 h-4" />
                     </Button>
-                    <Button 
-                      variant="ghost" 
-                      size="sm"
-                      onClick={() => handleDelete(customer.id, customer.name)}
-                      disabled={deleteCustomerMutation.isPending}
-                      title="Delete customer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
+                    {user?.role === 'admin' && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => handleDelete(customer.id, customer.name)}
+                        disabled={deleteCustomerMutation.isPending}
+                        title="Delete customer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    )}
                   </div>
                 </div>
               </CardHeader>

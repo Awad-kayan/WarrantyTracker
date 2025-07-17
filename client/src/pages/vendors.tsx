@@ -8,6 +8,7 @@ import { Plus, Search, Edit, Trash2, Globe, Mail, Phone } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import VendorModal from "@/components/modals/vendor-modal";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function Vendors() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -15,6 +16,7 @@ export default function Vendors() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   const { data: vendors = [], isLoading } = useQuery({
     queryKey: ["/api/vendors"],
@@ -128,13 +130,15 @@ export default function Vendors() {
                     >
                       <Edit className="w-4 h-4" />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDeleteVendor(vendor.id)}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
+                    {user?.role === 'admin' && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDeleteVendor(vendor.id)}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    )}
                   </div>
                 </div>
               </CardHeader>

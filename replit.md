@@ -306,6 +306,10 @@ Interface language: English (complete system conversion from Arabic to English c
 - **API Export Enhancement**: Added /api/export/replacement-devices endpoint for comprehensive replacement device data export
 - **Report Selection System**: Enhanced report selection dropdown to include replacement devices as separate report type
 - **Comprehensive Analytics**: Full replacement device analytics with customer details, vendor information, and status tracking
+- **Admin-Only Delete Permissions (January 2025)**: Complete implementation of admin-only delete permissions across all system entities
+- **Frontend Protection**: Added role-based checks in devices, customers, users, and vendors pages to hide delete buttons for non-admin users
+- **Backend API Security**: Enhanced all DELETE routes with isAdmin middleware protection for complete security coverage
+- **Comprehensive Access Control**: Delete operations now restricted to admin users only across devices, customers, users, vendors, tickets, and internal notes
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server
