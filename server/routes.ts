@@ -12,15 +12,7 @@ import {
   updateUserSchema,
   insertApiKeySchema,
   insertSystemSettingsSchema,
-  insertProductSchema,
-  insertQuotationSchema,
-  insertQuotationItemSchema,
-  insertCommunicationLogSchema,
-  insertFollowUpReminderSchema,
-  insertOrderSchema,
-  insertOrderItemSchema,
-  insertInvoiceSchema,
-  insertInvoiceItemSchema,
+
 } from "@shared/schema";
 import { z } from "zod";
 import multer from "multer";

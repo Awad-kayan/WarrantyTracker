@@ -279,18 +279,12 @@ Interface language: English (complete system conversion from Arabic to English c
 - **Sales Dashboard Implementation**: Created comprehensive analytics dashboard with revenue tracking, quotation performance, and product sales analysis
 - **Business Intelligence**: Implemented conversion rate tracking, order status monitoring, and top-performing product analytics
 - **Comprehensive Quotation System Enhancement (January 2025)**: Complete implementation of enterprise-grade quotation system with all business requirements
-- **Enhanced Quotation Fields**: Added quotation title, client contact information (name, email, phone), and flexible discount system (percentage/amount)
-- **Advanced Product Table**: Implemented model number, description, quantity, unit price, cost, and total fields with comprehensive validation
-- **Dual Discount System**: Support for both per-product and overall quotation discounts with percentage or fixed amount options
-- **Automatic VAT Calculations**: Real-time tax calculations with configurable tax rates and proper currency handling
-- **Enhanced Database Schema**: Updated quotations and quotation_items tables with new fields and proper relationships
-- **Improved User Interface**: Modern, responsive form design with comprehensive field validation and user-friendly product selection
-- **Auto-Fill Client Information**: Customer selection automatically populates client name, email, and phone fields for improved efficiency
-- **Enhanced Product Selection**: Searchable product dropdown with search by name, SKU, or brand for quick product identification
-- **Auto-Fill Product Information**: Product selection automatically populates model number, description, unit price, and cost fields
-- **Live Total Calculations**: Read-only total field automatically calculates quantity × unit price with real-time updates
-- **Inline Product Creation**: Add new products directly from the quotation form with + Add Product button
-- **Sample Product Data**: Added 8 networking hardware products (switches, routers, access points, firewalls) for testing
+- **Complete CRM System Removal (January 2025)**: Removed entire CRM/quotation system due to multiple issues reported by user
+- **System Refocus**: Project now exclusively focuses on warranty device tracking with no CRM functionality
+- **Database Cleanup**: Removed all CRM tables (products, quotations, orders, invoices) and associated relations
+- **Frontend Cleanup**: Deleted all CRM pages and removed CRM navigation items from sidebar
+- **Schema Simplification**: Cleaned up schema.ts to remove all CRM-related enums, types, and table definitions
+- **Warranty-Only Architecture**: Application now serves as a pure warranty tracking system for networking hardware
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server
