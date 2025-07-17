@@ -1951,11 +1951,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/admin/cleanup-stats", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const users = await storage.getAllUsers();
-      const devices = await storage.getAllDevices();
-      const customers = await storage.getAllCustomers();
-      const vendors = await storage.getAllVendors();
-      const tickets = await storage.getAllAgentTickets();
-      const deliveries = await storage.getAllDeliveries();
+      const devices = await storage.getDevices();
+      const customers = await storage.getCustomers();
+      const vendors = await storage.getVendors();
+      const tickets = await storage.getAgentTickets();
+      const deliveries = await storage.getDeliveries();
+
       
       // Count demo users
       const demoUserEmails = [
@@ -2020,7 +2021,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Delete demo devices (if option is enabled)
       if (options.devices) {
-        const devices = await storage.getAllDevices();
+        const devices = await storage.getDevices();
         const demoDevices = devices.filter(device => 
           device.serialNumber.includes('DEMO') || 
           device.serialNumber.includes('TEST') ||
@@ -2036,7 +2037,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Delete demo customers (if option is enabled)
       if (options.customers) {
-        const customers = await storage.getAllCustomers();
+        const customers = await storage.getCustomers();
         const demoCustomers = customers.filter(customer => 
           customer.name.includes('Demo') || 
           customer.name.includes('Test') ||
@@ -2053,7 +2054,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Delete demo vendors (if option is enabled)
       if (options.vendors) {
-        const vendors = await storage.getAllVendors();
+        const vendors = await storage.getVendors();
         const demoVendors = vendors.filter(vendor => 
           vendor.name.includes('Demo') || 
           vendor.name.includes('Test') ||
