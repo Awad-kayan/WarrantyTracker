@@ -82,6 +82,58 @@ export class CustomReportBuilderSimple {
     if (!fs.existsSync(this.reportsDir)) {
       fs.mkdirSync(this.reportsDir, { recursive: true });
     }
+    
+    // Initialize with default reports
+    this.initializeDefaultReports();
+  }
+
+  private initializeDefaultReports() {
+    // Customer Analytics Report
+    const customerReport: ReportConfig = {
+      id: 'customer-analytics',
+      name: 'Customer Analytics',
+      description: 'Customer behavior and device history analysis',
+      createdBy: 'system',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      isPublic: false,
+      config: {
+        dataSource: 'customers',
+        fields: [
+          { name: 'name', label: 'Customer Name', type: 'text', visible: true, sortable: true, filterable: true },
+          { name: 'email', label: 'Email', type: 'text', visible: true, sortable: true, filterable: true },
+          { name: 'phone', label: 'Phone', type: 'text', visible: true, sortable: false, filterable: true },
+          { name: 'company', label: 'Company', type: 'text', visible: true, sortable: true, filterable: true }
+        ],
+        filters: [],
+        sorting: [{ field: 'name', direction: 'asc', priority: 1 }]
+      }
+    };
+
+    // Device Status Report
+    const deviceReport: ReportConfig = {
+      id: 'device-status',
+      name: 'Device Status Report',
+      description: 'Current status of all devices in the system',
+      createdBy: 'system',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      isPublic: true,
+      config: {
+        dataSource: 'devices',
+        fields: [
+          { name: 'model', label: 'Device Model', type: 'text', visible: true, sortable: true, filterable: true },
+          { name: 'serialNumber', label: 'Serial Number', type: 'text', visible: true, sortable: true, filterable: true },
+          { name: 'status', label: 'Status', type: 'select', visible: true, sortable: true, filterable: true },
+          { name: 'issueDescription', label: 'Issue', type: 'text', visible: true, sortable: false, filterable: true }
+        ],
+        filters: [],
+        sorting: [{ field: 'createdAt', direction: 'desc', priority: 1 }]
+      }
+    };
+
+    this.reportConfigs.set(customerReport.id, customerReport);
+    this.reportConfigs.set(deviceReport.id, deviceReport);
   }
 
   // Create a new report configuration

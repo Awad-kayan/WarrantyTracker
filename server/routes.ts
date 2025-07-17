@@ -2666,7 +2666,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { customReportBuilderSimple } = await import('./reports/customReportBuilderSimple');
       const reports = await customReportBuilderSimple.getReportConfigs();
-      res.json(reports);
+      
+      // Flatten the structure for frontend compatibility
+      const flattenedReports = reports.map(report => ({
+        id: report.id,
+        name: report.name,
+        description: report.description,
+        createdBy: report.createdBy,
+        createdAt: report.createdAt,
+        updatedAt: report.updatedAt,
+        isPublic: report.isPublic,
+        dataSource: report.config?.dataSource || 'devices',
+        fields: report.config?.fields || [],
+        filters: report.config?.filters || [],
+        aggregations: report.config?.aggregations || [],
+        sorting: report.config?.sorting || []
+      }));
+      
+      res.json(flattenedReports);
     } catch (error) {
       console.error('Error listing custom reports:', error);
       res.status(500).json({ message: 'Failed to list custom reports' });

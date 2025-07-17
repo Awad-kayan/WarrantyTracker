@@ -532,13 +532,13 @@ export default function CustomReports() {
                     
                     <div className="flex flex-wrap gap-2">
                       <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-                        {report.fields.filter(f => f.visible).length} fields
+                        {(report.fields || []).filter(f => f.visible).length} fields
                       </Badge>
                       <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">
-                        {report.filters.length} filters
+                        {(report.filters || []).length} filters
                       </Badge>
                       <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                        {report.aggregations.length} aggregations
+                        {(report.aggregations || []).length} aggregations
                       </Badge>
                     </div>
                     
