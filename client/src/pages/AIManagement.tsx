@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { AlertCircle, Brain, Zap, TrendingUp, Settings, Shield, Activity } from 'lucide-react';
+import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 
@@ -389,7 +390,7 @@ const AIManagement: React.FC = () => {
                   </div>
                   <div className="mt-2 text-sm text-gray-600">
                     Trigger: {rule.triggerType} | 
-                    Last triggered: {rule.lastTriggered ? new Date(rule.lastTriggered).toLocaleString() : 'Never'}
+                    Last triggered: {rule.lastTriggered ? format(new Date(rule.lastTriggered), "PPP p") : 'Never'}
                   </div>
                 </div>
               ))}

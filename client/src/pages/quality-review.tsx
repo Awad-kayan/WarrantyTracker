@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { format } from "date-fns";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { 
@@ -592,7 +593,7 @@ export default function QualityReview() {
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm">Date:</span>
-                      <span className="text-sm">{new Date(check.createdAt).toLocaleDateString()}</span>
+                      <span className="text-sm">{format(new Date(check.createdAt), "PPP")}</span>
                     </div>
                     {check.notes && (
                       <div className="mt-2">
@@ -639,7 +640,7 @@ export default function QualityReview() {
                     </div>
                     <div className="flex justify-between text-sm">
                       <span>Created:</span>
-                      <span>{new Date(checklist.createdAt).toLocaleDateString()}</span>
+                      <span>{format(new Date(checklist.createdAt), "PPP")}</span>
                     </div>
                   </div>
                   <div className="flex justify-end gap-2 mt-4">

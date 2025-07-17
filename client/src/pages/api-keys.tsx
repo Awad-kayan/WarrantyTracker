@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { format } from "date-fns";
 import { ApiKey, InsertApiKey } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -123,7 +124,7 @@ export default function ApiKeys() {
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString();
+    return format(new Date(dateString), "PPP");
   };
 
   const isExpired = (expiresAt: string | null) => {

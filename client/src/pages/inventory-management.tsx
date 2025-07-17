@@ -13,6 +13,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { format } from "date-fns";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { 
@@ -700,7 +701,7 @@ export default function InventoryManagement() {
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-medium">
-                        {new Date(transaction.createdAt).toLocaleDateString()}
+                        {format(new Date(transaction.createdAt), "PPP")}
                       </p>
                       <p className="text-sm text-gray-600">{transaction.reference}</p>
                     </div>

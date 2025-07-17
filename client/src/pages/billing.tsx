@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { format } from 'date-fns';
 import { apiRequest } from '@/lib/queryClient';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -337,8 +338,8 @@ export default function Billing() {
                         <div className="text-sm text-muted-foreground">{invoice.customerEmail}</div>
                       </div>
                     </TableCell>
-                    <TableCell>{new Date(invoice.issueDate).toLocaleDateString()}</TableCell>
-                    <TableCell>{new Date(invoice.dueDate).toLocaleDateString()}</TableCell>
+                    <TableCell>{format(new Date(invoice.issueDate), "PPP")}</TableCell>
+                    <TableCell>{format(new Date(invoice.dueDate), "PPP")}</TableCell>
                     <TableCell className="font-medium">{formatCurrency(invoice.amount)}</TableCell>
                     <TableCell>{getStatusBadge(invoice.status)}</TableCell>
                     <TableCell>

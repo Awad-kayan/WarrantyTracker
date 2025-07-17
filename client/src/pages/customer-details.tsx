@@ -4,6 +4,7 @@ import { apiRequest } from '@/lib/queryClient';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { format } from 'date-fns';
 import { 
   User, Mail, Phone, Building, MapPin, Calendar, 
   DollarSign, ShoppingCart, Package, FileText, 
@@ -24,11 +25,7 @@ const formatCurrency = (amount: number): string => {
 };
 
 const formatDate = (date: string): string => {
-  return new Date(date).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+  return format(new Date(date), "PPP");
 };
 
 interface CustomerMetrics {

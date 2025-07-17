@@ -14,7 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { format } from "date-fns";
+import { format, isSameDay, isAfter } from "date-fns";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { 
@@ -179,7 +179,7 @@ export default function AppointmentScheduling() {
 
   const filteredAppointments = appointments.filter((appointment: any) => {
     const appointmentDate = new Date(appointment.scheduledDate);
-    return appointmentDate.toDateString() === selectedDate.toDateString();
+    return isSameDay(appointmentDate, selectedDate);
   });
 
   const technicianOptions = technicians.filter((user: any) => user.role === 'technician');
@@ -188,19 +188,19 @@ export default function AppointmentScheduling() {
   const todayAppointments = appointments.filter((appointment: any) => {
     const appointmentDate = new Date(appointment.scheduledDate);
     const today = new Date();
-    return appointmentDate.toDateString() === today.toDateString();
+    return isSameDay(appointmentDate, today);
   }).length;
 
   const completedToday = appointments.filter((appointment: any) => {
     const appointmentDate = new Date(appointment.scheduledDate);
     const today = new Date();
-    return appointmentDate.toDateString() === today.toDateString() && appointment.status === 'completed';
+    return isSameDay(appointmentDate, today) && appointment.status === 'completed';
   }).length;
 
   const upcomingAppointments = appointments.filter((appointment: any) => {
     const appointmentDate = new Date(appointment.scheduledDate);
     const today = new Date();
-    return appointmentDate > today;
+    return isAfter(appointmentDate, today);
   }).length;
 
   const pendingAppointments = appointments.filter((appointment: any) => 

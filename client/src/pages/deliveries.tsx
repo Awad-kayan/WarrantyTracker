@@ -8,7 +8,7 @@ import DeliveryModal from "@/components/modals/delivery-modal";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Search, Plus, Edit, Trash2, Truck, Calendar, User, CheckCircle } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow, format } from "date-fns";
 
 export default function Deliveries() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -184,7 +184,7 @@ export default function Deliveries() {
                       <td className="py-4 px-4">
                         <div className="flex items-center text-sm text-gray-900">
                           <Calendar className="w-4 h-4 mr-1" />
-                          {new Date(delivery.deliveredDate).toLocaleDateString()}
+                          {format(new Date(delivery.deliveredDate), "PPP")}
                         </div>
                       </td>
                       <td className="py-4 px-4">

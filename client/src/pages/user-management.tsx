@@ -14,6 +14,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { format } from "date-fns";
 import { Plus, Edit, Trash2, User, Mail, Shield, AlertCircle, CheckCircle, Key, RefreshCw } from "lucide-react";
 
 const createUserSchema = z.object({
@@ -634,7 +635,7 @@ export default function UserManagement() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {new Date(user.createdAt).toLocaleDateString()}
+                      {format(new Date(user.createdAt), "PPP")}
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-2">

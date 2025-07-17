@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
+import { format } from 'date-fns';
 import { 
   AlertTriangle, 
   Clock, 
@@ -50,7 +51,7 @@ export default function NotificationsPage() {
         </div>
         <div className="flex items-center space-x-2">
           <Badge variant="outline" className="text-sm">
-            Last updated: {new Date().toLocaleTimeString()}
+            Last updated: {format(new Date(), "p")}
           </Badge>
         </div>
       </div>

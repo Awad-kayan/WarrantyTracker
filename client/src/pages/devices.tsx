@@ -524,7 +524,7 @@ export default function Devices() {
                       </td>
                       <td className="py-4 px-4">
                         <span className="text-sm text-gray-900">
-                          {device.receivedDate ? new Date(device.receivedDate).toLocaleDateString() : 'Unknown'}
+                          {device.receivedDate ? format(new Date(device.receivedDate), "PPP") : 'Unknown'}
                         </span>
                       </td>
                       <td className="py-4 px-4">

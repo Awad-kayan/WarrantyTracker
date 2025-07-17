@@ -8,7 +8,7 @@ import TicketModal from "@/components/modals/ticket-modal";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Search, Plus, Edit, Trash2, ExternalLink, Calendar, User } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow, format } from "date-fns";
 
 export default function Tickets() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -222,13 +222,13 @@ export default function Tickets() {
                       <td className="py-4 px-4">
                         <div className="flex items-center text-sm text-gray-900">
                           <Calendar className="w-4 h-4 mr-1" />
-                          {new Date(ticket.sentDate).toLocaleDateString()}
+                          {format(new Date(ticket.sentDate), "PPP")}
                         </div>
                       </td>
                       <td className="py-4 px-4">
                         <span className="text-sm text-gray-900">
                           {ticket.responseDate ? 
-                            new Date(ticket.responseDate).toLocaleDateString() : 
+                            format(new Date(ticket.responseDate), "PPP") : 
                             'No response'
                           }
                         </span>
