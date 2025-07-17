@@ -470,7 +470,7 @@ export default function CustomReports() {
                       <BarChart3 className="w-7 h-7" />
                     </div>
                     <span className="text-4xl font-bold text-purple-900 group-hover:text-purple-700 transition-colors duration-300">
-                      {reports.filter(r => r.config.dataSource === 'devices').length}
+                      {reports.filter(r => r.dataSource === 'devices').length}
                     </span>
                   </div>
                   <h3 className="text-base font-bold text-purple-800 mb-2">Device Reports</h3>
@@ -489,7 +489,7 @@ export default function CustomReports() {
                       <Users className="w-7 h-7" />
                     </div>
                     <span className="text-4xl font-bold text-orange-900 group-hover:text-orange-700 transition-colors duration-300">
-                      {reports.filter(r => r.config.dataSource === 'customers').length}
+                      {reports.filter(r => r.dataSource === 'customers').length}
                     </span>
                   </div>
                   <h3 className="text-base font-bold text-orange-800 mb-2">Customer Reports</h3>
@@ -507,15 +507,15 @@ export default function CustomReports() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-100 to-indigo-100 flex items-center justify-center text-blue-600 shadow-md group-hover:scale-110 transition-transform duration-300">
-                        {getDataSourceIcon(report.config.dataSource)}
+                        {getDataSourceIcon(report.dataSource)}
                       </div>
                       <CardTitle className="text-lg font-bold text-gray-900 group-hover:text-blue-600 transition-colors duration-300">
                         {report.name}
                       </CardTitle>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge className={`${getDataSourceColor(report.config.dataSource)} shadow-sm`}>
-                        {report.config.dataSource}
+                      <Badge className={`${getDataSourceColor(report.dataSource)} shadow-sm`}>
+                        {report.dataSource}
                       </Badge>
                       {report.isPublic && (
                         <Badge variant="outline" className="border-green-200 text-green-700 bg-green-50">
@@ -532,13 +532,13 @@ export default function CustomReports() {
                     
                     <div className="flex flex-wrap gap-2">
                       <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-                        {report.config.fields.filter(f => f.visible).length} fields
+                        {report.fields.filter(f => f.visible).length} fields
                       </Badge>
                       <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">
-                        {report.config.filters.length} filters
+                        {report.filters.length} filters
                       </Badge>
                       <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                        {report.config.aggregations.length} aggregations
+                        {report.aggregations.length} aggregations
                       </Badge>
                     </div>
                     
