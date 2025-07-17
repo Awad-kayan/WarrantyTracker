@@ -12,5 +12,24 @@
     "encryption": false,
     "errorMessage": "require is not defined",
     "endTime": "2025-07-17T06:04:14.454Z"
+  },
+  {
+    "id": "backup_1752764339210_63vygqa2j",
+    "filename": "full_backup_2025-07-17_14-58-59.sql",
+    "size": 957,
+    "status": "completed",
+    "startTime": "2025-07-17T14:58:59.210Z",
+    "endTime": "2025-07-17T14:58:59.216Z",
+    "duration": 6,
+    "type": "full",
+    "tables": [
+      "devices",
+      "customers",
+      "users",
+      "vendors",
+      "agent_tickets",
+      "deliveries",
+      "status_logs"
+    ]
   }
 ]

@@ -1,0 +1,15 @@
+-- Warranty Tracker Database Backup
+-- Generated on: 2025-07-17T14:58:59.210Z
+-- Type: full
+
+-- Error backing up table devices: Cannot read properties of undefined (reading 'getDevices')
+-- Error backing up table customers: Cannot read properties of undefined (reading 'getCustomers')
+-- Error backing up table users: Cannot read properties of undefined (reading 'getUsers')
+-- Error backing up table vendors: Cannot read properties of undefined (reading 'getVendors')
+-- Error backing up table agent_tickets: Cannot read properties of undefined (reading 'getAgentTickets')
+-- Error backing up table deliveries: Cannot read properties of undefined (reading 'getDeliveries')
+-- Error backing up table status_logs: Cannot read properties of undefined (reading 'getStatusLogs')
+-- Backup Summary
+-- Total Records: 0
+-- Tables Backed Up: devices, customers, users, vendors, agent_tickets, deliveries, status_logs
+-- Backup completed at: 2025-07-17T14:58:59.215Z

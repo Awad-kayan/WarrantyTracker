@@ -2105,92 +2105,220 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const options = req.body;
       let deletedCount = 0;
+      let errors = [];
+
+      console.log('Starting cleanup with options:', options);
 
       // Delete demo users
       if (options.users) {
-        const users = await storage.getAllUsers();
-        const demoUserEmails = [
-          'admin@demo.com', 'test@example.com', 'tech@example.com', 
-          'support@example.com', 'gjj@gmail.com', 'GFD@gmail.com', 
-          'technician@test.com', 'newuser@test.com'
-        ];
-        
-        const demoUsers = users.filter(user => 
-          demoUserEmails.includes(user.email) || 
-          user.email.includes('demo') || 
-          user.email.includes('test') || 
-          user.email.includes('example') ||
-          user.id === 'mock-user-id'
-        );
+        try {
+          const users = await storage.getAllUsers();
+          const demoUserEmails = [
+            'admin@demo.com', 'test@example.com', 'tech@example.com', 
+            'support@example.com', 'gjj@gmail.com', 'GFD@gmail.com', 
+            'technician@test.com', 'newuser@test.com'
+          ];
+          
+          const demoUsers = users.filter(user => 
+            demoUserEmails.includes(user.email) || 
+            user.email.includes('demo') || 
+            user.email.includes('test') || 
+            user.email.includes('example') ||
+            user.id === 'mock-user-id'
+          );
 
-        for (const user of demoUsers) {
-          // Don't delete the current user
-          if (user.id !== req.user.id) {
-            await storage.deleteUser(user.id);
-            deletedCount++;
+          console.log(`Found ${demoUsers.length} demo users to delete`);
+
+          for (const user of demoUsers) {
+            // Don't delete the current user
+            if (user.id !== req.user.id) {
+              try {
+                await storage.deleteUser(user.id);
+                deletedCount++;
+                console.log(`Deleted user: ${user.email}`);
+              } catch (userError) {
+                console.error(`Failed to delete user ${user.email}:`, userError);
+                errors.push(`Failed to delete user ${user.email}: ${userError.message}`);
+              }
+            }
           }
+        } catch (usersError) {
+          console.error('Error processing users:', usersError);
+          errors.push(`Error processing users: ${usersError.message}`);
         }
       }
 
       // Delete demo devices (if option is enabled)
       if (options.devices) {
-        const devices = await storage.getDevices();
-        const demoDevices = devices.filter(device => 
-          device.serialNumber.includes('DEMO') || 
-          device.serialNumber.includes('TEST') ||
-          device.model.includes('Demo') ||
-          device.model.includes('Test')
-        );
+        try {
+          const devices = await storage.getDevices();
+          const demoDevices = devices.filter(device => 
+            device.serialNumber.includes('DEMO') || 
+            device.serialNumber.includes('TEST') ||
+            device.model.includes('Demo') ||
+            device.model.includes('Test')
+          );
 
-        for (const device of demoDevices) {
-          await storage.deleteDevice(device.id);
-          deletedCount++;
+          console.log(`Found ${demoDevices.length} demo devices to delete`);
+
+          for (const device of demoDevices) {
+            try {
+              await storage.deleteDevice(device.id);
+              deletedCount++;
+              console.log(`Deleted device: ${device.serialNumber}`);
+            } catch (deviceError) {
+              console.error(`Failed to delete device ${device.serialNumber}:`, deviceError);
+              errors.push(`Failed to delete device ${device.serialNumber}: ${deviceError.message}`);
+            }
+          }
+        } catch (devicesError) {
+          console.error('Error processing devices:', devicesError);
+          errors.push(`Error processing devices: ${devicesError.message}`);
         }
       }
 
       // Delete demo customers (if option is enabled)
       if (options.customers) {
-        const customers = await storage.getCustomers();
-        const demoCustomers = customers.filter(customer => 
-          customer.name.includes('Demo') || 
-          customer.name.includes('Test') ||
-          customer.email.includes('demo') ||
-          customer.email.includes('test') ||
-          customer.email.includes('example')
-        );
+        try {
+          const customers = await storage.getCustomers();
+          const demoCustomers = customers.filter(customer => 
+            customer.name.includes('Demo') || 
+            customer.name.includes('Test') ||
+            customer.email.includes('demo') ||
+            customer.email.includes('test') ||
+            customer.email.includes('example')
+          );
 
-        for (const customer of demoCustomers) {
-          await storage.deleteCustomer(customer.id);
-          deletedCount++;
+          console.log(`Found ${demoCustomers.length} demo customers to delete`);
+
+          for (const customer of demoCustomers) {
+            try {
+              await storage.deleteCustomer(customer.id);
+              deletedCount++;
+              console.log(`Deleted customer: ${customer.name}`);
+            } catch (customerError) {
+              console.error(`Failed to delete customer ${customer.name}:`, customerError);
+              errors.push(`Failed to delete customer ${customer.name}: ${customerError.message}`);
+            }
+          }
+        } catch (customersError) {
+          console.error('Error processing customers:', customersError);
+          errors.push(`Error processing customers: ${customersError.message}`);
         }
       }
 
       // Delete demo vendors (if option is enabled)
       if (options.vendors) {
-        const vendors = await storage.getVendors();
-        const demoVendors = vendors.filter(vendor => 
-          vendor.name.includes('Demo') || 
-          vendor.name.includes('Test') ||
-          (vendor.contactEmail && (
-            vendor.contactEmail.includes('demo') ||
-            vendor.contactEmail.includes('test') ||
-            vendor.contactEmail.includes('example')
-          ))
-        );
+        try {
+          const vendors = await storage.getVendors();
+          const demoVendors = vendors.filter(vendor => 
+            vendor.name.includes('Demo') || 
+            vendor.name.includes('Test') ||
+            (vendor.contactEmail && (
+              vendor.contactEmail.includes('demo') ||
+              vendor.contactEmail.includes('test') ||
+              vendor.contactEmail.includes('example')
+            ))
+          );
 
-        for (const vendor of demoVendors) {
-          await storage.deleteVendor(vendor.id);
-          deletedCount++;
+          console.log(`Found ${demoVendors.length} demo vendors to delete`);
+
+          for (const vendor of demoVendors) {
+            try {
+              await storage.deleteVendor(vendor.id);
+              deletedCount++;
+              console.log(`Deleted vendor: ${vendor.name}`);
+            } catch (vendorError) {
+              console.error(`Failed to delete vendor ${vendor.name}:`, vendorError);
+              errors.push(`Failed to delete vendor ${vendor.name}: ${vendorError.message}`);
+            }
+          }
+        } catch (vendorsError) {
+          console.error('Error processing vendors:', vendorsError);
+          errors.push(`Error processing vendors: ${vendorsError.message}`);
         }
       }
 
+      // Delete demo tickets (if option is enabled)
+      if (options.tickets) {
+        try {
+          const tickets = await storage.getAgentTickets();
+          const demoTickets = tickets.filter(ticket => 
+            ticket.subject.includes('Demo') || 
+            ticket.subject.includes('Test') ||
+            ticket.message.includes('demo') ||
+            ticket.message.includes('test')
+          );
+
+          console.log(`Found ${demoTickets.length} demo tickets to delete`);
+
+          for (const ticket of demoTickets) {
+            try {
+              await storage.deleteAgentTicket(ticket.id);
+              deletedCount++;
+              console.log(`Deleted ticket: ${ticket.subject}`);
+            } catch (ticketError) {
+              console.error(`Failed to delete ticket ${ticket.subject}:`, ticketError);
+              errors.push(`Failed to delete ticket ${ticket.subject}: ${ticketError.message}`);
+            }
+          }
+        } catch (ticketsError) {
+          console.error('Error processing tickets:', ticketsError);
+          errors.push(`Error processing tickets: ${ticketsError.message}`);
+        }
+      }
+
+      // Delete demo deliveries (if option is enabled)
+      if (options.deliveries) {
+        try {
+          const deliveries = await storage.getDeliveries();
+          const demoDeliveries = deliveries.filter(delivery => 
+            delivery.recipientName.includes('Demo') || 
+            delivery.recipientName.includes('Test') ||
+            (delivery.notes && (
+              delivery.notes.includes('demo') ||
+              delivery.notes.includes('test')
+            ))
+          );
+
+          console.log(`Found ${demoDeliveries.length} demo deliveries to delete`);
+
+          for (const delivery of demoDeliveries) {
+            try {
+              await storage.deleteDelivery(delivery.id);
+              deletedCount++;
+              console.log(`Deleted delivery: ${delivery.recipientName}`);
+            } catch (deliveryError) {
+              console.error(`Failed to delete delivery ${delivery.recipientName}:`, deliveryError);
+              errors.push(`Failed to delete delivery ${delivery.recipientName}: ${deliveryError.message}`);
+            }
+          }
+        } catch (deliveriesError) {
+          console.error('Error processing deliveries:', deliveriesError);
+          errors.push(`Error processing deliveries: ${deliveriesError.message}`);
+        }
+      }
+
+      console.log(`Cleanup completed. Deleted ${deletedCount} items. Errors: ${errors.length}`);
+
+      const resultMessage = errors.length === 0 
+        ? "Demo data cleanup completed successfully" 
+        : "Demo data cleanup completed with some errors";
+
       res.json({
-        message: "Demo data cleanup completed successfully",
-        deletedCount
+        message: resultMessage,
+        deletedCount,
+        errors: errors.length > 0 ? errors : undefined,
+        success: errors.length === 0,
+        status: errors.length === 0 ? "success" : "warning"
       });
     } catch (error) {
       console.error("Error cleaning up demo data:", error);
-      res.status(500).json({ message: "Failed to cleanup demo data" });
+      res.status(500).json({ 
+        message: "Failed to cleanup demo data",
+        error: error.message,
+        success: false
+      });
     }
   });
 

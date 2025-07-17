@@ -56,17 +56,40 @@ export default function DataCleanup() {
   const cleanupMutation = useMutation({
     mutationFn: async (options: typeof cleanupOptions) => {
       const response = await apiRequest("POST", "/api/admin/cleanup-demo-data", options);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "فشل في تنظيف البيانات");
+      }
       return response.json();
     },
     onSuccess: (data) => {
-      toast({
-        title: "تم تنظيف البيانات بنجاح",
-        description: `تم حذف ${data.deletedCount} عنصر من البيانات التجريبية`,
-      });
+      console.log("Cleanup response:", data);
+      if (data.success === false) {
+        toast({
+          title: "تنظيف البيانات مكتمل مع أخطاء",
+          description: `تم حذف ${data.deletedCount} عنصر. ${data.errors?.length || 0} أخطاء`,
+          variant: "destructive",
+        });
+        
+        // Log errors for debugging
+        if (data.errors && data.errors.length > 0) {
+          console.error("Cleanup errors:", data.errors);
+        }
+      } else {
+        const message = data.deletedCount === 0 
+          ? "لا توجد بيانات تجريبية للحذف" 
+          : `تم حذف ${data.deletedCount} عنصر من البيانات التجريبية`;
+        
+        toast({
+          title: "تم تنظيف البيانات بنجاح",
+          description: message,
+        });
+      }
       refetch();
       setIsCleanupModalOpen(false);
     },
     onError: (error: Error) => {
+      console.error("Cleanup error:", error);
       toast({
         title: "خطأ في تنظيف البيانات",
         description: error.message || "فشل في تنظيف البيانات",
