@@ -46,7 +46,8 @@ export function UserGuideModal({ isOpen, onClose, language = 'en' }: UserGuideMo
         customers: 'إدارة العملاء',
         tickets: 'نظام التذاكر',
         reports: 'التقارير',
-        files: 'إدارة الملفات'
+        files: 'إدارة الملفات',
+        workflow: 'سير العمل الكامل'
       },
       sections: {
         overview: {
@@ -415,6 +416,145 @@ export function UserGuideModal({ isOpen, onClose, language = 'en' }: UserGuideMo
     </div>
   );
 
+  const renderWorkflow = () => (
+    <div className="space-y-6">
+      <div>
+        <h3 className="text-xl font-semibold mb-2">سير العمل الكامل</h3>
+        <p className="text-muted-foreground mb-4">
+          دليل شامل من استلام الجهاز من العميل حتى إرجاعه
+        </p>
+      </div>
+
+      <div className="space-y-4">
+        {[
+          {
+            step: 1,
+            title: 'استلام الجهاز من العميل',
+            items: [
+              'إضافة عميل جديد إذا لم يكن موجود',
+              'تسجيل الجهاز مع جميع التفاصيل',
+              'إدخال وصف المشكلة',
+              'تحديد المورد والفني المسؤول',
+              'إضافة ملاحظات أولية وصور'
+            ]
+          },
+          {
+            step: 2,
+            title: 'فحص الجهاز وتشخيص المشكلة',
+            items: [
+              'تحديث حالة الجهاز إلى "قيد المراجعة"',
+              'فحص شامل للجهاز',
+              'توثيق نتائج الفحص',
+              'تحديد الأجزاء المطلوبة',
+              'تقدير مدة الإصلاح'
+            ]
+          },
+          {
+            step: 3,
+            title: 'التواصل مع المورد',
+            items: [
+              'إنشاء تذكرة للمورد',
+              'تحديد الأولوية والموضوع',
+              'إرفاق الملفات والصور',
+              'متابعة ردود المورد',
+              'تسجيل جميع المراسلات'
+            ]
+          },
+          {
+            step: 4,
+            title: 'عملية الإصلاح',
+            items: [
+              'إصلاح داخلي أو طلب قطع غيار',
+              'تحديث الحالة حسب نوع الإصلاح',
+              'توثيق خطوات الإصلاح',
+              'طلب استبدال إذا لزم الأمر',
+              'متابعة مع المورد للقطع'
+            ]
+          },
+          {
+            step: 5,
+            title: 'اختبار الجهاز',
+            items: [
+              'فحص شامل بعد الإصلاح',
+              'اختبار جميع الوظائف',
+              'توثيق نتائج الاختبار',
+              'تحديث الحالة إلى "جاهز"',
+              'إضافة ملاحظات للعميل'
+            ]
+          },
+          {
+            step: 6,
+            title: 'إشعار العميل',
+            items: [
+              'إشعار تلقائي عند الجاهزية',
+              'إشعار يدوي إضافي',
+              'الاتصال الهاتفي بالعميل',
+              'تنسيق موعد الاستلام',
+              'إرسال تفاصيل الإصلاح'
+            ]
+          },
+          {
+            step: 7,
+            title: 'تسليم الجهاز للعميل',
+            items: [
+              'تسجيل بيانات التسليم',
+              'الحصول على توقيع العميل',
+              'تحديث الحالة إلى "تم التسليم"',
+              'أرشفة الجهاز',
+              'طباعة إيصال التسليم'
+            ]
+          }
+        ].map((workflow, index) => (
+          <Card key={index} className="border-r-4 border-r-blue-500">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center font-bold text-sm">
+                  {workflow.step}
+                </div>
+                {workflow.title}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-2">
+                {workflow.items.map((item, itemIndex) => (
+                  <li key={itemIndex} className="flex items-start gap-2">
+                    <CheckCircle className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                    <span className="text-sm">{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <Card className="bg-blue-50 border-blue-200">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-blue-700">
+            <Info className="h-5 w-5" />
+            ملاحظات مهمة
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3 text-sm">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5" />
+              <span>يجب توثيق جميع الخطوات في النظام لضمان المتابعة الصحيحة</span>
+            </div>
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5" />
+              <span>التذاكر تصنف تلقائياً حسب العمر: عادي (أخضر), تحذير (أصفر), متأخر (أحمر)</span>
+            </div>
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5" />
+              <span>النظام يرسل إشعارات تلقائية للإدارة عند الأجهزة المتأخرة (+10 أيام عمل)</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
   const renderContent = () => {
     switch (selectedSection) {
       case 'overview':
@@ -427,6 +567,8 @@ export function UserGuideModal({ isOpen, onClose, language = 'en' }: UserGuideMo
         return renderDevices();
       case 'files':
         return renderFileManagement();
+      case 'workflow':
+        return renderWorkflow();
       default:
         return renderOverview();
     }
@@ -444,8 +586,8 @@ export function UserGuideModal({ isOpen, onClose, language = 'en' }: UserGuideMo
         </DialogHeader>
 
         <Tabs value={selectedSection} onValueChange={setSelectedSection} className="flex-1">
-          <TabsList className="grid w-full grid-cols-5 mb-4">
-            {Object.entries(currentContent.tabs).slice(0, 5).map(([key, label]) => (
+          <TabsList className="grid w-full grid-cols-6 mb-4">
+            {Object.entries(currentContent.tabs).slice(0, 6).map(([key, label]) => (
               <TabsTrigger key={key} value={key} className="text-xs">
                 {label}
               </TabsTrigger>

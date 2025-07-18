@@ -184,7 +184,7 @@ export default function Header() {
       <UserGuideModal
         isOpen={isUserGuideOpen}
         onClose={() => setIsUserGuideOpen(false)}
-        language="en"
+        language="ar"
       />
     </>
   );
