@@ -2,9 +2,10 @@ import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Bell } from "lucide-react";
+import { Plus, Bell, HelpCircle } from "lucide-react";
 import { useState, useEffect } from "react";
 import DeviceModal from "@/components/modals/device-modal";
+import { UserGuideModal } from "@/components/documentation/UserGuideModal";
 
 const pageTitle = {
   "/": "Dashboard",
@@ -85,6 +86,7 @@ const pageDescription = {
 export default function Header() {
   const [location] = useLocation();
   const [isDeviceModalOpen, setIsDeviceModalOpen] = useState(false);
+  const [isUserGuideOpen, setIsUserGuideOpen] = useState(false);
 
   // Get system settings for website title
   const { data: systemSettings } = useQuery({
@@ -153,6 +155,15 @@ export default function Header() {
               <Plus className="w-4 h-4 mr-2" />
               Add Device
             </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsUserGuideOpen(true)}
+              className="text-gray-500 hover:text-gray-700"
+              title="User Guide | دليل المستخدم"
+            >
+              <HelpCircle className="w-5 h-5" />
+            </Button>
             <div className="relative">
               <Button variant="ghost" size="icon" className="text-gray-500 hover:text-gray-700">
                 <Bell className="w-5 h-5" />
@@ -168,6 +179,12 @@ export default function Header() {
       <DeviceModal
         open={isDeviceModalOpen}
         onOpenChange={setIsDeviceModalOpen}
+      />
+      
+      <UserGuideModal
+        isOpen={isUserGuideOpen}
+        onClose={() => setIsUserGuideOpen(false)}
+        language="en"
       />
     </>
   );
