@@ -138,20 +138,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
 
 
-      // Check database users - simple approach
-      if (email === "gjj@gmail.com" && password === "973483") {
-        req.session.userId = "user_1752533919352_b6owgokt4";
-        return res.json({
-          message: "Login successful",
-          user: {
-            id: "user_1752533919352_b6owgokt4",
-            email: "gjj@gmail.com",
-            firstName: "jgh",
-            lastName: "jgl",
-            role: "support"
-          }
-        });
-      }
+
       
       // Try to get user from database
       try {
@@ -523,15 +510,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const deviceData = insertDeviceSchema.parse(req.body);
       console.log("Parsed device data:", deviceData);
       
-      // Ensure mock user exists
-      await storage.upsertUser({
-        id: req.user.id,
-        email: 'admin@example.com',
-        firstName: 'Admin',
-        lastName: 'User',
-        role: 'admin'
-      });
-      
       const device = await storage.createDevice(deviceData);
       
       // Create initial status log
@@ -726,15 +704,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      // Ensure mock user exists
-      await storage.upsertUser({
-        id: req.user.id,
-        email: 'admin@example.com',
-        firstName: 'Admin',
-        lastName: 'User',
-        role: 'admin'
-      });
-
       const statusUpdate = updateDeviceStatusSchema.parse({
         deviceId: id,
         technicianId: req.user.id,
@@ -789,15 +758,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(404).json({ message: "Device not found or not assigned to you" });
         }
       }
-
-      // Ensure mock user exists
-      await storage.upsertUser({
-        id: req.user.id,
-        email: 'admin@example.com',
-        firstName: 'Admin',
-        lastName: 'User',
-        role: 'admin'
-      });
 
       const device = await storage.updateDevice(id, { status: 'archived' });
       
