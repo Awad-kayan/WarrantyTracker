@@ -37,10 +37,11 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Plus, Check, ChevronsUpDown, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/use-auth";
 
 const deviceSchema = z.object({
   customerId: z.number().min(1, "Customer selection is required"),
-  vendorId: z.number().optional().nullable(),
+  vendorId: z.number().min(1, "Vendor selection is required"),
   model: z.string().min(1, "Device model is required"),
   serialNumber: z.string().min(1, "Serial number is required"),
   issueDescription: z.string().min(1, "Issue description is required"),
@@ -56,8 +57,18 @@ const newCustomerSchema = z.object({
   address: z.string().optional(),
 });
 
+const newVendorSchema = z.object({
+  name: z.string().min(1, "Vendor name is required"),
+  contactPerson: z.string().optional(),
+  email: z.string().email().optional().or(z.literal("")),
+  phone: z.string().optional(),
+  website: z.string().optional(),
+  address: z.string().optional(),
+});
+
 type DeviceFormData = z.infer<typeof deviceSchema>;
 type NewCustomerFormData = z.infer<typeof newCustomerSchema>;
+type NewVendorFormData = z.infer<typeof newVendorSchema>;
 
 interface DeviceModalProps {
   open: boolean;
@@ -66,16 +77,20 @@ interface DeviceModalProps {
 
 export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
   const [isCreatingCustomer, setIsCreatingCustomer] = useState(false);
+  const [isCreatingVendor, setIsCreatingVendor] = useState(false);
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
+  const [vendorSearchOpen, setVendorSearchOpen] = useState(false);
   const [customerSearchTerm, setCustomerSearchTerm] = useState("");
+  const [vendorSearchTerm, setVendorSearchTerm] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   const form = useForm<DeviceFormData>({
     resolver: zodResolver(deviceSchema),
     defaultValues: {
       customerId: 0,
-      vendorId: null,
+      vendorId: 0,
       model: "",
       serialNumber: "",
       issueDescription: "",
@@ -91,6 +106,18 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
       email: "",
       phone: "",
       company: "",
+      address: "",
+    },
+  });
+
+  const newVendorForm = useForm<NewVendorFormData>({
+    resolver: zodResolver(newVendorSchema),
+    defaultValues: {
+      name: "",
+      contactPerson: "",
+      email: "",
+      phone: "",
+      website: "",
       address: "",
     },
   });
@@ -123,6 +150,26 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
     queryKey: ["/api/vendors"],
   });
 
+  // Memoized vendor search functionality
+  const searchableVendors = useMemo(() => {
+    const mapped = vendors.map((vendor: any) => ({
+      value: vendor.id,
+      label: vendor.name,
+      name: vendor.name,
+      contactPerson: vendor.contactPerson || '',
+      email: vendor.email || '',
+    }));
+
+    // Filter by search term
+    if (!vendorSearchTerm) return mapped;
+    
+    return mapped.filter(vendor => 
+      vendor.name.toLowerCase().includes(vendorSearchTerm.toLowerCase()) ||
+      vendor.contactPerson.toLowerCase().includes(vendorSearchTerm.toLowerCase()) ||
+      vendor.email.toLowerCase().includes(vendorSearchTerm.toLowerCase())
+    );
+  }, [vendors, vendorSearchTerm]);
+
   const createCustomerMutation = useMutation({
     mutationFn: async (customerData: any) => {
       const response = await apiRequest("POST", "/api/customers", customerData);
@@ -149,6 +196,38 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
       
       toast({
         title: "Customer Creation Failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const createVendorMutation = useMutation({
+    mutationFn: async (vendorData: any) => {
+      const response = await apiRequest("POST", "/api/vendors", vendorData);
+      return await response.json();
+    },
+    onSuccess: (newVendor) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/vendors"] });
+      // Set the newly created vendor as selected
+      form.setValue("vendorId", newVendor.id);
+      setIsCreatingVendor(false);
+      newVendorForm.reset();
+      toast({
+        title: "Success",
+        description: "Vendor created successfully",
+      });
+    },
+    onError: (error: any) => {
+      console.error("Vendor creation error:", error);
+      let errorMessage = "Failed to create vendor";
+      
+      if (error?.message) {
+        errorMessage = error.message;
+      }
+      
+      toast({
+        title: "Vendor Creation Failed",
         description: errorMessage,
         variant: "destructive",
       });
@@ -214,7 +293,7 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
       // Create device with selected customer
       await createDeviceMutation.mutateAsync({
         customerId: data.customerId,
-        vendorId: data.vendorId || undefined,
+        vendorId: data.vendorId,
         model: data.model,
         serialNumber: data.serialNumber,
         issueDescription: data.issueDescription,
@@ -240,6 +319,10 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
     await createCustomerMutation.mutateAsync(data);
   };
 
+  const onNewVendorSubmit = async (data: NewVendorFormData) => {
+    await createVendorMutation.mutateAsync(data);
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -250,7 +333,7 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
           </DialogDescription>
         </DialogHeader>
 
-        {!isCreatingCustomer ? (
+        {!isCreatingCustomer && !isCreatingVendor ? (
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               {/* Customer Selection */}
@@ -361,33 +444,103 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
                   name="vendorId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Vendor (Optional)</FormLabel>
-                      <Select
-                        value={field.value ? field.value.toString() : "no-vendor"}
-                        onValueChange={(value) => field.onChange(value === "no-vendor" ? null : parseInt(value))}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select vendor" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="no-vendor">No vendor</SelectItem>
-                          {vendorsLoading ? (
-                            <SelectItem value="loading" disabled>Loading vendors...</SelectItem>
-                          ) : vendorsError ? (
-                            <SelectItem value="error" disabled>Error loading vendors</SelectItem>
-                          ) : vendors.length === 0 ? (
-                            <SelectItem value="no-vendors" disabled>No vendors available</SelectItem>
-                          ) : (
-                            vendors.map((vendor: any) => (
-                              <SelectItem key={vendor.id} value={vendor.id.toString()}>
-                                {vendor.name}
-                              </SelectItem>
-                            ))
-                          )}
-                        </SelectContent>
-                      </Select>
+                      <div className="flex justify-between items-center">
+                        <FormLabel>Vendor *</FormLabel>
+                        {user?.role === "support" && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setIsCreatingVendor(true)}
+                            className="text-xs"
+                          >
+                            <Plus className="w-3 h-3 mr-1" />
+                            Add Vendor
+                          </Button>
+                        )}
+                      </div>
+                      <Popover open={vendorSearchOpen} onOpenChange={setVendorSearchOpen}>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              aria-expanded={vendorSearchOpen}
+                              className="w-full justify-between"
+                            >
+                              {field.value
+                                ? searchableVendors.find((vendor) => vendor.value === field.value)?.label
+                                : "Select vendor..."}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-full p-0">
+                          <div className="p-2">
+                            <div className="relative">
+                              <Search className="absolute left-2 top-2.5 h-4 w-4 text-gray-500" />
+                              <Input
+                                placeholder="Search vendors..."
+                                value={vendorSearchTerm}
+                                onChange={(e) => setVendorSearchTerm(e.target.value)}
+                                className="pl-8 pr-8"
+                              />
+                              {vendorSearchTerm && (
+                                <button
+                                  type="button"
+                                  className="absolute right-2 top-2.5 h-4 w-4 text-gray-500 hover:text-gray-700"
+                                  onClick={() => setVendorSearchTerm("")}
+                                >
+                                  <X className="h-4 w-4" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <div className="max-h-[300px] overflow-y-auto">
+                            {vendorsLoading ? (
+                              <div className="p-4 text-center text-sm text-gray-500">
+                                Loading vendors...
+                              </div>
+                            ) : vendorsError ? (
+                              <div className="p-4 text-center text-sm text-red-500">
+                                Error loading vendors
+                              </div>
+                            ) : searchableVendors.length === 0 ? (
+                              <div className="p-4 text-center text-sm text-gray-500">
+                                No vendors found.
+                              </div>
+                            ) : (
+                              searchableVendors.map((vendor) => (
+                                <div
+                                  key={vendor.value}
+                                  className="flex items-center p-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100"
+                                  onClick={() => {
+                                    field.onChange(vendor.value);
+                                    setVendorSearchOpen(false);
+                                    setVendorSearchTerm("");
+                                  }}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      field.value === vendor.value ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  <div className="flex flex-col">
+                                    <div className="font-medium">{vendor.name}</div>
+                                    {vendor.contactPerson && (
+                                      <div className="text-sm text-gray-500">{vendor.contactPerson}</div>
+                                    )}
+                                    {vendor.email && (
+                                      <div className="text-xs text-gray-400">{vendor.email}</div>
+                                    )}
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </PopoverContent>
+                      </Popover>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -504,7 +657,7 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
             </div>
           </form>
         </Form>
-      ) : (
+      ) : isCreatingCustomer ? (
         <Form {...newCustomerForm}>
           <form onSubmit={newCustomerForm.handleSubmit(onNewCustomerSubmit)} className="space-y-6">
             <div className="flex justify-between items-center mb-4">
@@ -608,6 +761,124 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
             </div>
           </form>
         </Form>
+        ) : (
+          <Form {...newVendorForm}>
+            <form onSubmit={newVendorForm.handleSubmit(onNewVendorSubmit)} className="space-y-6">
+              <div className="flex justify-between items-center mb-4">
+                <h4 className="text-sm font-medium text-gray-900">New Vendor Information</h4>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsCreatingVendor(false)}
+                >
+                  Back to Selection
+                </Button>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={newVendorForm.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Vendor Name *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Enter vendor name" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={newVendorForm.control}
+                  name="contactPerson"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Contact Person</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Enter contact person" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={newVendorForm.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email Address</FormLabel>
+                      <FormControl>
+                        <Input type="email" placeholder="Enter email address" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={newVendorForm.control}
+                  name="phone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Phone Number</FormLabel>
+                      <FormControl>
+                        <Input type="tel" placeholder="Enter phone number" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={newVendorForm.control}
+                  name="website"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Website</FormLabel>
+                      <FormControl>
+                        <Input type="url" placeholder="https://example.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              <FormField
+                control={newVendorForm.control}
+                name="address"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Address</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Enter vendor address" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="flex justify-end space-x-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsCreatingVendor(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={createVendorMutation.isPending}
+                >
+                  {createVendorMutation.isPending ? "Creating..." : "Create Vendor"}
+                </Button>
+              </div>
+            </form>
+          </Form>
       )}
     </DialogContent>
   </Dialog>
