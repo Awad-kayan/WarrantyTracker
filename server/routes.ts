@@ -2404,13 +2404,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch("/api/admin/system-settings", isAuthenticated, isAdmin, async (req, res) => {
     try {
-      const validatedData = insertSystemSettingsSchema.partial().parse(req.body);
-      const settings = await storage.updateSystemSettings(validatedData);
+      // Validate the incoming data
+      const validData = z.object({
+        logoUrl: z.string().optional(),
+        primaryColor: z.string().optional(),
+        accentColor: z.string().optional(),
+        showLogoInHeader: z.boolean().optional(),
+        darkMode: z.boolean().optional(),
+        domainName: z.string().optional(),
+        websiteTitle: z.string().optional(),
+        baseUrl: z.string().optional(),
+      }).parse(req.body);
+      
+      const settings = await storage.updateSystemSettings(validData);
       res.json(settings);
     } catch (error) {
       console.error("Error updating system settings:", error);
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid data", errors: error.errors });
+        res.status(400).json({ message: "Validation failed", errors: error.errors });
       } else {
         res.status(500).json({ message: "Failed to update system settings" });
       }

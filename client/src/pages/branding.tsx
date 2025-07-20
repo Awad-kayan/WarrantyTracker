@@ -81,11 +81,14 @@ export default function Branding() {
   useEffect(() => {
     if (settings && !formInitialized.current) {
       form.reset({
-        logoUrl: settings.logoUrl || "",
-        primaryColor: settings.primaryColor || "#2563eb",
-        accentColor: settings.accentColor || "#7c3aed",
-        showLogoInHeader: settings.showLogoInHeader !== false,
-        darkMode: settings.darkMode || false,
+        logoUrl: settings?.logoUrl || "",
+        primaryColor: settings?.primaryColor || "#2563eb",
+        accentColor: settings?.accentColor || "#7c3aed",
+        showLogoInHeader: settings?.showLogoInHeader !== false,
+        darkMode: settings?.darkMode || false,
+        domainName: settings?.domainName || "",
+        websiteTitle: settings?.websiteTitle || "Warranty Management System",
+        baseUrl: settings?.baseUrl || "",
       });
       formInitialized.current = true;
       
@@ -134,7 +137,8 @@ export default function Branding() {
 
     const max = Math.max(r, g, b);
     const min = Math.min(r, g, b);
-    let h, s, l = (max + min) / 2;
+    let h = 0, s = 0;
+    const l = (max + min) / 2;
 
     if (max === min) {
       h = s = 0; // achromatic
@@ -145,6 +149,7 @@ export default function Branding() {
         case r: h = (g - b) / d + (g < b ? 6 : 0); break;
         case g: h = (b - r) / d + 2; break;
         case b: h = (r - g) / d + 4; break;
+        default: h = 0; break;
       }
       h /= 6;
     }
