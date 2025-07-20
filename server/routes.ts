@@ -2404,19 +2404,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch("/api/admin/system-settings", isAuthenticated, isAdmin, async (req, res) => {
     try {
-      // Validate the incoming data
-      const validData = z.object({
-        logoUrl: z.string().optional(),
-        primaryColor: z.string().optional(),
-        accentColor: z.string().optional(),
-        showLogoInHeader: z.boolean().optional(),
-        darkMode: z.boolean().optional(),
-        domainName: z.string().optional(),
-        websiteTitle: z.string().optional(),
-        baseUrl: z.string().optional(),
-      }).parse(req.body);
-      
-      const settings = await storage.updateSystemSettings(validData);
+      const settings = await storage.updateSystemSettings(req.body);
       res.json(settings);
     } catch (error) {
       console.error("Error updating system settings:", error);
