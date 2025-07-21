@@ -78,17 +78,6 @@ export default function CustomersNew() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [location, navigate] = useLocation();
-  
-  // Auto open modal when navigating directly to /customers/new
-  useEffect(() => {
-    if (location === '/customers/new') {
-      setIsModalOpen(true);
-      setEditingCustomer(null);
-      form.reset();
-      // Navigate back to /customers after opening modal
-      navigate('/customers');
-    }
-  }, [location, form, navigate]);
 
   const { data: customers = [], isLoading } = useQuery({
     queryKey: ["/api/customers"],
@@ -108,6 +97,17 @@ export default function CustomersNew() {
       address: "",
     },
   });
+  
+  // Auto open modal when navigating directly to /customers/new
+  useEffect(() => {
+    if (location === '/customers/new') {
+      setIsModalOpen(true);
+      setEditingCustomer(null);
+      form.reset();
+      // Navigate back to /customers after opening modal
+      navigate('/customers');
+    }
+  }, [location, form, navigate]);
 
   const createCustomerMutation = useMutation({
     mutationFn: async (customerData: CustomerFormData) => {
