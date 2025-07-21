@@ -122,7 +122,7 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
     },
   });
 
-  const { data: customers = [] } = useQuery({
+  const { data: customers = [] } = useQuery<any[]>({
     queryKey: ["/api/customers"],
   });
 
@@ -146,7 +146,7 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
     );
   }, [customers, customerSearchTerm]);
 
-  const { data: vendors = [], isLoading: vendorsLoading, error: vendorsError } = useQuery({
+  const { data: vendors = [], isLoading: vendorsLoading, error: vendorsError } = useQuery<any[]>({
     queryKey: ["/api/vendors"],
   });
 

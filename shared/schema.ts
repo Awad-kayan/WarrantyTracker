@@ -19,12 +19,12 @@ import { z } from "zod";
 // Enums
 export const userRoleEnum = pgEnum("user_role", ["admin", "technician", "support"]);
 export const deviceStatusEnum = pgEnum("device_status", [
-  "under_review",
-  "repair_in_progress", 
-  "repaired_ready",
-  "sent_to_agent",
-  "awaiting_replacement",
-  "replaced_ready",
+  "warranty_check",
+  "warranty_expired", 
+  "sent_to_vendor",
+  "with_vendor",
+  "received_from_vendor",
+  "ready_for_delivery",
   "delivered_to_customer",
   "archived"
 ]);
@@ -155,11 +155,11 @@ export const vendors = pgTable("vendors", {
 export const devices = pgTable("devices", {
   id: serial("id").primaryKey(),
   customerId: integer("customer_id").references(() => customers.id).notNull(),
-  vendorId: integer("vendor_id").references(() => vendors.id),
+  vendorId: integer("vendor_id").references(() => vendors.id).notNull(), // Made mandatory
   model: varchar("model", { length: 255 }).notNull(),
   serialNumber: varchar("serial_number", { length: 255 }).notNull(),
   issueDescription: text("issue_description").notNull(),
-  status: deviceStatusEnum("status").default("under_review").notNull(),
+  status: deviceStatusEnum("status").default("warranty_check").notNull(),
   warrantyStatus: warrantyStatusEnum("warranty_status").default("under_warranty").notNull(),
   receivedDate: timestamp("received_date").notNull(),
   statusHistory: jsonb("status_history").default([]).notNull(),

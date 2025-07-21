@@ -43,12 +43,12 @@ interface DeviceStatusDropdownProps {
 }
 
 const statusOptions = [
-  { value: "under_review", label: "Under Review" },
-  { value: "repair_in_progress", label: "Repair In Progress" },
-  { value: "repaired_ready", label: "Repaired - Ready" },
-  { value: "sent_to_agent", label: "Sent to Agent" },
-  { value: "awaiting_replacement", label: "Awaiting Replacement" },
-  { value: "replaced_ready", label: "Replaced - Ready" },
+  { value: "warranty_check", label: "Warranty Check" },
+  { value: "warranty_expired", label: "Warranty Expired" },
+  { value: "sent_to_vendor", label: "Sent to Vendor" },
+  { value: "with_vendor", label: "With Vendor" },
+  { value: "received_from_vendor", label: "Received from Vendor" },
+  { value: "ready_for_delivery", label: "Ready for Delivery" },
   { value: "delivered_to_customer", label: "Delivered to Customer" },
 ];
 

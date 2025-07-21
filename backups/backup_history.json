@@ -1,5 +1,24 @@
 [
   {
+    "id": "backup_1752765614714_cclv297x1",
+    "filename": "full_backup_2025-07-17_15-20-14.sql",
+    "size": 957,
+    "status": "completed",
+    "startTime": "2025-07-17T15:20:14.714Z",
+    "endTime": "2025-07-17T15:20:14.725Z",
+    "duration": 11,
+    "type": "full",
+    "tables": [
+      "devices",
+      "customers",
+      "users",
+      "vendors",
+      "agent_tickets",
+      "deliveries",
+      "status_logs"
+    ]
+  },
+  {
     "id": "backup_1752764339210_63vygqa2j",
     "filename": "full_backup_2025-07-17_14-58-59.sql",
     "size": 957,
@@ -33,13 +52,13 @@
     "endTime": "2025-07-17T06:04:14.454Z"
   },
   {
-    "id": "backup_1752765614714_cclv297x1",
-    "filename": "full_backup_2025-07-17_15-20-14.sql",
+    "id": "backup_1753111572954_dkmz48btu",
+    "filename": "full_backup_2025-07-21_15-26-12.sql",
     "size": 957,
     "status": "completed",
-    "startTime": "2025-07-17T15:20:14.714Z",
-    "endTime": "2025-07-17T15:20:14.725Z",
-    "duration": 11,
+    "startTime": "2025-07-21T15:26:12.954Z",
+    "endTime": "2025-07-21T15:26:12.963Z",
+    "duration": 9,
     "type": "full",
     "tables": [
       "devices",

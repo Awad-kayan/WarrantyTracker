@@ -1008,12 +1008,12 @@ export class DatabaseStorage implements IStorage {
       .groupBy(devices.status);
 
     const statusDescriptions = {
-      under_review: "Devices awaiting initial assessment",
-      repair_in_progress: "Currently being repaired",
-      repaired_ready: "Ready for collection/delivery",
-      sent_to_agent: "Sent to agent for processing",
-      awaiting_replacement: "Waiting for replacement unit",
-      replaced_ready: "Replacement ready for delivery",
+      warranty_check: "Devices undergoing warranty verification",
+      warranty_expired: "Devices with expired warranty",
+      sent_to_vendor: "Sent to vendor for processing",
+      with_vendor: "Currently with vendor for repair/replacement",
+      received_from_vendor: "Received back from vendor",
+      ready_for_delivery: "Ready for customer delivery",
       delivered_to_customer: "Successfully delivered to customer",
     };
 
