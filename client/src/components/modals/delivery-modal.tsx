@@ -83,7 +83,7 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
   // Load existing signature if editing
   const loadExistingSignature = () => {
     if (delivery?.signature && signatureRef.current) {
-      const img = new Image();
+      const img = new globalThis.Image();
       img.onload = () => {
         const canvas = signatureRef.current?.getCanvas();
         if (canvas) {
@@ -203,7 +203,7 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
     formData.append('file', file);
 
     try {
-      const response = await apiRequest("POST", "/api/upload", formData, true);
+      const response = await apiRequest("POST", "/api/upload", formData);
       const result = await response.json();
       
       setUploadedFile({
@@ -268,6 +268,17 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
           </DialogDescription>
         </DialogHeader>
 
+        {Array.isArray(devices) && devices.length === 0 && !delivery && (
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+            <div className="flex items-center">
+              <div className="text-yellow-800">
+                <p className="font-medium">No Devices Available</p>
+                <p className="text-sm">You need to register devices first before creating delivery records.</p>
+              </div>
+            </div>
+          </div>
+        )}
+
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -284,11 +295,17 @@ export default function DeliveryModal({ open, onOpenChange, delivery }: Delivery
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {devices.map((device: any) => (
-                          <SelectItem key={device.id} value={device.id.toString()}>
-                            {device.model} - {device.serialNumber}
+                        {Array.isArray(devices) && devices.length > 0 ? (
+                          devices.map((device: any) => (
+                            <SelectItem key={device.id} value={device.id.toString()}>
+                              {device.model} - {device.serialNumber}
+                            </SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="no-devices" disabled>
+                            No devices available - Add devices first
                           </SelectItem>
-                        ))}
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage />
