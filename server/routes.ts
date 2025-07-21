@@ -453,15 +453,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/customers/:id", isAuthenticated, isAdmin, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      
+      // Check if customer has associated devices
+      const customerDevices = await storage.getDevices();
+      const hasDevices = customerDevices.some((device: any) => device.customerId === id);
+      
+      if (hasDevices) {
+        return res.status(400).json({ 
+          message: "Cannot delete customer because they have devices associated with them. Please remove or reassign devices first." 
+        });
+      }
+      
       const success = await storage.deleteCustomer(id);
       if (success) {
         res.json({ message: "Customer deleted successfully" });
       } else {
         res.status(404).json({ message: "Customer not found" });
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error deleting customer:", error);
-      res.status(500).json({ message: "Failed to delete customer" });
+      
+      // Handle foreign key constraint errors
+      if (error.message && error.message.includes('foreign key')) {
+        return res.status(400).json({ 
+          message: "Cannot delete customer because they have devices associated with them. Please remove or reassign devices first." 
+        });
+      }
+      
+      res.status(500).json({ 
+        message: error.message || "Failed to delete customer" 
+      });
     }
   });
 

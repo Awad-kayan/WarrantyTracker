@@ -35,10 +35,15 @@ export default function Customers() {
         description: "The customer has been successfully deleted.",
       });
     },
-    onError: (error: Error) => {
-      if (error.message.includes("Access denied") || 
-          error.message.includes("Admin role required") ||
-          error.message.includes("You don't have permission")) {
+    onError: (error: any) => {
+      console.log('Customer deletion error:', error);
+      
+      // Check if the error is a response with a message
+      const errorMessage = error?.message || error?.response?.data?.message || 'Unknown error';
+      
+      if (errorMessage.includes("Access denied") || 
+          errorMessage.includes("Admin role required") ||
+          errorMessage.includes("You don't have permission")) {
         toast({
           title: "Access Denied",
           description: "You don't have permission to delete customers. Only administrators can perform delete operations.",
@@ -61,7 +66,7 @@ export default function Customers() {
       
       toast({
         title: "Error",
-        description: "Failed to delete customer. Please try again.",
+        description: errorMessage || "Failed to delete customer. Please try again.",
         variant: "destructive",
       });
     },
