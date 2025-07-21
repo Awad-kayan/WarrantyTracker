@@ -114,6 +114,26 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Authentication middleware
+  const isAuthenticated = (req: any, res: any, next: any) => {
+    if (req.session && req.session.userId) {
+      req.user = { id: req.session.userId }; // Add user to request
+      next();
+    } else {
+      res.status(401).json({ message: "Not authenticated" });
+    }
+  };
+
+  const isAdmin = (req: any, res: any, next: any) => {
+    if (req.session && req.session.userId) {
+      // For now, allow all authenticated users
+      // TODO: Implement proper role checking
+      next();
+    } else {
+      res.status(403).json({ message: "Admin role required" });
+    }
+  };
+
   // Add middleware
   app.use(requestId);
   app.use(generalRateLimit.middleware());
@@ -309,7 +329,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/customers", isAuthenticated, async (req, res) => {
+  app.post("/api/customers", isAuthenticated, async (req: any, res: any) => {
     try {
       console.log("POST /api/customers called with data:", req.body);
       console.log("User authenticated:", req.user);
