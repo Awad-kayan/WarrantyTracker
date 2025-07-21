@@ -1,16 +1,11 @@
-import {
+import { 
   users,
-  customers,
+  customers, 
   vendors,
-  devices,
+  devices, 
   statusLogs,
-  agentTickets,
   deliveries,
-  tickets,
-  internalNotes,
-  apiKeys,
-  systemSettings,
-  auditLogs,
+  sessions,
   type User,
   type UpsertUser,
   type Customer,
@@ -22,39 +17,27 @@ import {
   type DeviceWithRelations,
   type StatusLog,
   type InsertStatusLog,
-  type AgentTicket,
-  type InsertAgentTicket,
   type Delivery,
   type InsertDelivery,
-  type Ticket,
-  type InsertTicket,
-  type InternalNote,
-  type InsertInternalNote,
-  type ApiKey,
-  type InsertApiKey,
-  type SystemSettings,
-  type InsertSystemSettings,
-  type UpdateDeviceStatus,
-  type AuditLog,
-  type InsertAuditLog,
+  type UpdateDeviceStatus
 } from "@shared/schema";
-import { db } from "./db";
-import { eq, desc, sql, like, and, or, count, asc, gte, ne, lte, isNull, isNotNull, ilike } from "drizzle-orm";
-import { getBusinessDaysDifference } from "./utils/businessDays";
-import { logger } from "./utils/logger";
-import { AppError, DatabaseError, NotFoundError, ConflictError } from "./utils/errorHandler";
+import { neon } from "@neondatabase/serverless";
+import { drizzle } from "drizzle-orm/neon-http";
+import { eq, desc, and, ilike, or, sql } from "drizzle-orm";
+import * as schema from "@shared/schema";
+
+if (!process.env.DATABASE_URL) {
+  throw new Error("DATABASE_URL environment variable is required");
+}
+
+const connection = neon(process.env.DATABASE_URL);
+const db = drizzle(connection, { schema });
 
 export interface IStorage {
-  // User operations (mandatory for auth)
+  // User operations (required for auth)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
   
-  // User management operations
-  getAllUsers(): Promise<User[]>;
-  createUser(user: { email: string; firstName: string; lastName: string; password: string; role: string }): Promise<User>;
-  updateUser(id: string, user: Partial<{ email: string; firstName: string; lastName: string; password: string; role: string }>): Promise<User>;
-  deleteUser(id: string): Promise<boolean>;
-
   // Customer operations
   getCustomers(search?: string): Promise<Customer[]>;
   getCustomer(id: number): Promise<Customer | undefined>;
@@ -68,7 +51,6 @@ export interface IStorage {
   createVendor(vendor: InsertVendor): Promise<Vendor>;
   updateVendor(id: number, vendor: Partial<InsertVendor>): Promise<Vendor>;
   deleteVendor(id: number): Promise<boolean>;
-  getVendorDeviceCounts(): Promise<Record<number, { total: number; returned: number }>>;
 
   // Device operations
   getDevices(search?: string, status?: string, userId?: string, userRole?: string): Promise<DeviceWithRelations[]>;
@@ -76,20 +58,12 @@ export interface IStorage {
   createDevice(device: InsertDevice): Promise<Device>;
   updateDevice(id: number, device: Partial<InsertDevice>): Promise<Device>;
   updateDeviceStatus(update: UpdateDeviceStatus): Promise<Device>;
-  deleteDevice(id: number, userId?: string, userRole?: string): Promise<boolean>;
-  getDevicesByStatus(userId?: string, userRole?: string): Promise<{ status: string; count: number }[]>;
-  getReplacementIssuedDevices(userId?: string, userRole?: string): Promise<DeviceWithRelations[]>;
+  deleteDevice(id: number): Promise<boolean>;
+  getDevicesByStatus(): Promise<{ status: string; count: number }[]>;
 
   // Status log operations
   getStatusLogs(deviceId?: number): Promise<(StatusLog & { technician: User })[]>;
   createStatusLog(statusLog: InsertStatusLog): Promise<StatusLog>;
-
-  // Agent ticket operations
-  getAgentTickets(deviceId?: number): Promise<(AgentTicket & { createdBy: User; device: Device & { customer: Customer } })[]>;
-  getAgentTicket(id: number): Promise<AgentTicket | undefined>;
-  createAgentTicket(ticket: InsertAgentTicket): Promise<AgentTicket>;
-  updateAgentTicket(id: number, ticket: Partial<InsertAgentTicket>): Promise<AgentTicket>;
-  deleteAgentTicket(id: number): Promise<boolean>;
 
   // Delivery operations
   getDeliveries(deviceId?: number): Promise<(Delivery & { createdBy: User; device: Device & { customer: Customer } })[]>;
@@ -97,302 +71,105 @@ export interface IStorage {
   createDelivery(delivery: InsertDelivery): Promise<Delivery>;
   updateDelivery(id: number, delivery: Partial<InsertDelivery>): Promise<Delivery>;
   deleteDelivery(id: number): Promise<boolean>;
-
-  // Ticket operations
-  getTickets(deviceId?: number): Promise<(Ticket & { createdBy: User; device: Device & { customer: Customer } })[]>;
-  getTicket(id: number): Promise<Ticket | undefined>;
-  createTicket(ticket: InsertTicket): Promise<Ticket>;
-  updateTicket(id: number, ticket: Partial<InsertTicket>): Promise<Ticket>;
-  deleteTicket(id: number): Promise<boolean>;
-
-  // Dashboard operations
-  getRecentActivity(): Promise<any[]>;
-  getStatusCounts(): Promise<{ status: string; count: number; description: string }[]>;
-  getDelayedDevicesCount(): Promise<number>;
-  getReplacementIssuedDevicesCount(): Promise<number>;
-  getReplacementIssuedDevices(): Promise<DeviceWithRelations[]>;
-  getTopReturnedModels(): Promise<{ model: string; brand: string; count: number }[]>;
-  
-  // Vendor performance operations
-  getVendorPerformanceReport(): Promise<{
-    vendorId: number;
-    vendorName: string;
-    totalDevices: number;
-    totalTickets: number;
-    averageProcessingDays: number;
-    overdueTicketsCount: number;
-    overduePercentage: number;
-  }[]>;
-
-  // Technician performance operations
-  getTechnicianPerformanceReport(): Promise<{
-    technicianId: string;
-    technicianName: string;
-    totalDevicesHandled: number;
-    devicesDelivered: number;
-    deliveryRate: number;
-    averageProcessingDays: number;
-    devicesInProgress: number;
-    recentActivity: number;
-  }[]>;
-
-  // Notifications operations
-  getNotifications(): Promise<{
-    id: string;
-    type: 'delayed_device' | 'overdue_ticket' | 'technician_overload';
-    title: string;
-    description: string;
-    priority: 'low' | 'medium' | 'high';
-    deviceId?: number;
-    ticketId?: number;
-    technicianId?: string;
-    createdAt: Date;
-    actionUrl?: string;
-  }[]>;
-
-  // Internal notes operations
-  getInternalNotes(deviceId: number): Promise<(InternalNote & { createdBy: User })[]>;
-  createInternalNote(note: InsertInternalNote): Promise<InternalNote>;
-  updateInternalNote(id: number, note: Partial<InsertInternalNote>): Promise<InternalNote>;
-  deleteInternalNote(id: number): Promise<boolean>;
-
-  // API Keys operations
-  getApiKeys(userId: string): Promise<(ApiKey & { user: User })[]>;
-  getApiKeyByHash(keyHash: string): Promise<ApiKey | undefined>;
-  createApiKey(apiKey: InsertApiKey): Promise<ApiKey>;
-  updateApiKey(id: number, apiKey: Partial<InsertApiKey>): Promise<ApiKey>;
-  updateApiKeyLastUsed(id: number): Promise<void>;
-  deleteApiKey(id: number): Promise<boolean>;
-
-  // System Settings operations
-  getSystemSettings(): Promise<SystemSettings | undefined>;
-  updateSystemSettings(settings: Partial<InsertSystemSettings>): Promise<SystemSettings>;
-
-  // Global search operation
-  globalSearch(query: string): Promise<{
-    id: string;
-    type: 'device' | 'customer' | 'ticket' | 'vendor';
-    title: string;
-    subtitle: string;
-    description: string;
-    url: string;
-    metadata?: Record<string, any>;
-    relevance: number;
-    createdAt?: string;
-    updatedAt?: string;
-  }[]>;
-
-
-
-  // Audit Log operations
-  getAuditLogs(options?: { 
-    userId?: string; 
-    entity?: string; 
-    action?: string; 
-    limit?: number; 
-    offset?: number; 
-    startDate?: Date; 
-    endDate?: Date; 
-  }): Promise<AuditLog[]>;
-  createAuditLog(log: InsertAuditLog): Promise<AuditLog>;
-  getAuditLogsByEntity(entity: string, entityId: string): Promise<AuditLog[]>;
 }
 
-
-
 export class DatabaseStorage implements IStorage {
-  // User operations
   async getUser(id: string): Promise<User | undefined> {
-    try {
-      const [user] = await db.select().from(users).where(eq(users.id, id));
-      return user;
-    } catch (error) {
-      console.error("Error getting user:", error);
-      return undefined;
-    }
+    const results = await db.select().from(users).where(eq(users.id, id));
+    return results[0];
   }
 
-  async upsertUser(userData: UpsertUser): Promise<User> {
-    try {
-      // First try to find existing user by email
-      const [existingUser] = await db.select().from(users).where(eq(users.email, userData.email || ""));
-      
-      if (existingUser) {
-        // Update existing user
-        const [updatedUser] = await db
-          .update(users)
-          .set({
-            firstName: userData.firstName,
-            lastName: userData.lastName,
-            role: userData.role,
-            updatedAt: new Date(),
-          })
-          .where(eq(users.id, existingUser.id))
-          .returning();
-        return updatedUser;
-      } else {
-        // Insert new user
-        const [newUser] = await db
-          .insert(users)
-          .values(userData)
-          .returning();
-        return newUser;
-      }
-    } catch (error) {
-      console.error("Upsert error:", error);
-      throw error;
-    }
-  }
-
-  async getAllUsers(): Promise<User[]> {
-    try {
-      const allUsers = await db.select().from(users).orderBy(asc(users.createdAt));
-      return allUsers;
-    } catch (error) {
-      console.error("Error getting all users:", error);
-      return [];
-    }
-  }
-
-  async createUser(userData: { email: string; firstName: string; lastName: string; password: string; role: string }): Promise<User> {
-    const userId = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    const [user] = await db.insert(users).values({
-      id: userId,
-      email: userData.email,
-      firstName: userData.firstName,
-      lastName: userData.lastName,
-      password: userData.password, // In production, hash this password
-      role: userData.role as "admin" | "technician" | "support",
-    }).returning();
-    return user;
-  }
-
-  async updateUser(id: string, userData: Partial<{ email: string; firstName: string; lastName: string; password: string; role: string }>): Promise<User> {
-    const updateData: any = {
-      updatedAt: new Date(),
-    };
+  async upsertUser(user: UpsertUser): Promise<User> {
+    const existingUser = await this.getUser(user.id);
     
-    if (userData.email) updateData.email = userData.email;
-    if (userData.firstName) updateData.firstName = userData.firstName;
-    if (userData.lastName) updateData.lastName = userData.lastName;
-    if (userData.password) updateData.password = userData.password;
-    if (userData.role) updateData.role = userData.role as "admin" | "technician" | "support";
-    
-    const [user] = await db.update(users).set(updateData).where(eq(users.id, id)).returning();
-    return user;
-  }
-
-  async deleteUser(id: string): Promise<boolean> {
-    const result = await db.delete(users).where(eq(users.id, id));
-    return (result.rowCount || 0) > 0;
+    if (existingUser) {
+      const [updatedUser] = await db
+        .update(users)
+        .set({
+          email: user.email || existingUser.email,
+          firstName: user.firstName || existingUser.firstName,
+          lastName: user.lastName || existingUser.lastName,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, user.id))
+        .returning();
+      return updatedUser;
+    } else {
+      const [newUser] = await db
+        .insert(users)
+        .values({
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+        })
+        .returning();
+      return newUser;
+    }
   }
 
   // Customer operations
   async getCustomers(search?: string): Promise<Customer[]> {
-    try {
-      let query = db.select().from(customers);
-      
-      if (search) {
-        query = query.where(
-          or(
-            ilike(customers.name, `%${search}%`),
-            ilike(customers.email, `%${search}%`),
-            ilike(customers.company, `%${search}%`)
-          )
-        );
-      }
-      
-      const result = await query.orderBy(desc(customers.createdAt));
-      logger.debug('Customers loaded from database', { search, count: result.length });
-      
-      return result;
-    } catch (error) {
-      logger.error("Error fetching customers", { error, search });
-      throw new DatabaseError("Failed to fetch customers", error as Error);
+    const query = db.select().from(customers).orderBy(desc(customers.createdAt));
+    
+    if (search) {
+      return query.where(
+        or(
+          ilike(customers.name, `%${search}%`),
+          ilike(customers.phone, `%${search}%`),
+          ilike(customers.email, `%${search}%`)
+        )
+      );
     }
+    
+    return query;
   }
 
   async getCustomer(id: number): Promise<Customer | undefined> {
-    const [customer] = await db.select().from(customers).where(eq(customers.id, id));
-    return customer;
+    const results = await db.select().from(customers).where(eq(customers.id, id));
+    return results[0];
   }
 
   async createCustomer(customer: InsertCustomer): Promise<Customer> {
-    try {
-      const [newCustomer] = await db.insert(customers).values(customer).returning();
-      
-
-      
-      logger.info('Customer created:', { 
-        customerId: newCustomer.id, 
-        name: newCustomer.name,
-        email: newCustomer.email 
-      });
-      
-      return newCustomer;
-    } catch (error) {
-      logger.error("Error creating customer", { error, customer });
-      throw new DatabaseError("Failed to create customer", error as Error);
-    }
+    const [newCustomer] = await db.insert(customers).values(customer).returning();
+    return newCustomer;
   }
 
   async updateCustomer(id: number, customer: Partial<InsertCustomer>): Promise<Customer> {
-    console.log('Storage.updateCustomer - ID:', id);
-    console.log('Storage.updateCustomer - Customer data:', customer);
-    
-    const updateData = { ...customer, updatedAt: new Date() };
-    console.log('Storage.updateCustomer - Update data:', updateData);
-    
     const [updatedCustomer] = await db
       .update(customers)
-      .set(updateData)
+      .set({ ...customer, updatedAt: new Date() })
       .where(eq(customers.id, id))
       .returning();
-    
-    console.log('Storage.updateCustomer - Updated customer:', updatedCustomer);
-    
-    if (!updatedCustomer) {
-      throw new Error(`Customer with ID ${id} not found`);
-    }
-    
     return updatedCustomer;
   }
 
   async deleteCustomer(id: number): Promise<boolean> {
     const result = await db.delete(customers).where(eq(customers.id, id));
-    return (result.rowCount || 0) > 0;
+    return result.rowCount > 0;
   }
 
   // Vendor operations
   async getVendors(search?: string): Promise<Vendor[]> {
-    try {
-      let query = db.select().from(vendors);
-      
-      if (search) {
-        query = query.where(
-          or(
-            ilike(vendors.name, `%${search}%`),
-            ilike(vendors.contactEmail, `%${search}%`)
-          )
-        );
-      }
-      
-      const result = await query.orderBy(vendors.name);
-      return result;
-    } catch (error) {
-      console.error("Error fetching vendors:", error);
-      return [];
+    const query = db.select().from(vendors).orderBy(desc(vendors.createdAt));
+    
+    if (search) {
+      return query.where(
+        or(
+          ilike(vendors.name, `%${search}%`),
+          ilike(vendors.contactPerson, `%${search}%`),
+          ilike(vendors.phone, `%${search}%`),
+          ilike(vendors.email, `%${search}%`)
+        )
+      );
     }
+    
+    return query;
   }
 
   async getVendor(id: number): Promise<Vendor | undefined> {
-    try {
-      const [vendor] = await db.select().from(vendors).where(eq(vendors.id, id));
-      return vendor;
-    } catch (error) {
-      console.error("Error fetching vendor:", error);
-      return undefined;
-    }
+    const results = await db.select().from(vendors).where(eq(vendors.id, id));
+    return results[0];
   }
 
   async createVendor(vendor: InsertVendor): Promise<Vendor> {
@@ -411,233 +188,122 @@ export class DatabaseStorage implements IStorage {
 
   async deleteVendor(id: number): Promise<boolean> {
     const result = await db.delete(vendors).where(eq(vendors.id, id));
-    return (result.rowCount || 0) > 0;
-  }
-
-  async getVendorDeviceCounts(): Promise<Record<number, { total: number; returned: number }>> {
-    try {
-      // Get total device counts
-      const totalResult = await db.select({
-        vendorId: devices.vendorId,
-        count: sql<number>`count(*)`.as('count')
-      })
-      .from(devices)
-      .where(isNotNull(devices.vendorId))
-      .groupBy(devices.vendorId);
-
-      // Get returned device counts (delivered to customer)
-      const returnedResult = await db.select({
-        vendorId: devices.vendorId,
-        count: sql<number>`count(*)`.as('count')
-      })
-      .from(devices)
-      .where(and(
-        isNotNull(devices.vendorId),
-        eq(devices.status, 'delivered_to_customer')
-      ))
-      .groupBy(devices.vendorId);
-
-      const counts: Record<number, { total: number; returned: number }> = {};
-      
-      // Initialize total counts
-      totalResult.forEach(row => {
-        if (row.vendorId) {
-          counts[row.vendorId] = { total: row.count, returned: 0 };
-        }
-      });
-
-      // Add returned counts
-      returnedResult.forEach(row => {
-        if (row.vendorId && counts[row.vendorId]) {
-          counts[row.vendorId].returned = row.count;
-        }
-      });
-
-      return counts;
-    } catch (error) {
-      console.error("Error fetching vendor device counts:", error);
-      return {};
-    }
+    return result.rowCount > 0;
   }
 
   // Device operations
   async getDevices(search?: string, status?: string, userId?: string, userRole?: string): Promise<DeviceWithRelations[]> {
-    const query = db
-      .select()
+    let query = db
+      .select({
+        id: devices.id,
+        serialNumber: devices.serialNumber,
+        deviceModel: devices.deviceModel,
+        brand: devices.brand,
+        customerId: devices.customerId,
+        vendorId: devices.vendorId,
+        issueDescription: devices.issueDescription,
+        status: devices.status,
+        warrantyStatus: devices.warrantyStatus,
+        purchaseDate: devices.purchaseDate,
+        warrantyExpiryDate: devices.warrantyExpiryDate,
+        receivedDate: devices.receivedDate,
+        sentToVendorDate: devices.sentToVendorDate,
+        receivedFromVendorDate: devices.receivedFromVendorDate,
+        deliveredDate: devices.deliveredDate,
+        notes: devices.notes,
+        assignedTechnicianId: devices.assignedTechnicianId,
+        createdAt: devices.createdAt,
+        updatedAt: devices.updatedAt,
+        customer: customers,
+        vendor: vendors,
+        assignedTechnician: users,
+      })
       .from(devices)
       .leftJoin(customers, eq(devices.customerId, customers.id))
       .leftJoin(vendors, eq(devices.vendorId, vendors.id))
-      .leftJoin(statusLogs, eq(devices.id, statusLogs.deviceId))
-      .leftJoin(users, eq(statusLogs.technicianId, users.id));
+      .leftJoin(users, eq(devices.assignedTechnicianId, users.id))
+      .orderBy(desc(devices.createdAt));
 
     const conditions = [];
-    
-    // Role-based filtering
-    if (userRole === 'technician' && userId) {
-      // Technicians can only see devices assigned to them
-      conditions.push(eq(devices.assignedTechnicianId, userId));
-    }
-    // Admin and Support can see all devices
-    
+
     if (search) {
       conditions.push(
         or(
-          like(devices.model, `%${search}%`),
-          like(devices.serialNumber, `%${search}%`),
-          like(customers.name, `%${search}%`),
-          like(customers.company, `%${search}%`),
-          like(vendors.name, `%${search}%`)
+          ilike(devices.serialNumber, `%${search}%`),
+          ilike(devices.deviceModel, `%${search}%`),
+          ilike(devices.brand, `%${search}%`),
+          ilike(customers.name, `%${search}%`)
         )
       );
     }
+
     if (status) {
       conditions.push(eq(devices.status, status as any));
     }
 
+    // Role-based filtering
+    if (userRole === "technician" && userId) {
+      conditions.push(eq(devices.assignedTechnicianId, userId));
+    }
+
     if (conditions.length > 0) {
-      query.where(and(...conditions));
+      query = query.where(and(...conditions)) as any;
     }
 
-    const results = await query.orderBy(desc(devices.updatedAt));
+    const results = await query;
     
-    // Group results by device
-    const deviceMap = new Map<number, DeviceWithRelations>();
-    
-    for (const row of results) {
-      const device = row.devices;
-      const customer = row.customers;
-      const vendor = row.vendors;
-      const statusLog = row.status_logs;
-      const technician = row.users;
+    // Get status logs and deliveries for each device
+    const deviceIds = results.map(r => r.id);
+    let statusLogsResults: any[] = [];
+    let deliveriesResults: any[] = [];
 
-      if (!deviceMap.has(device.id)) {
-        // Get assigned technician info
-        const assignedTechnician = device.assignedTechnicianId ? await this.getUser(device.assignedTechnicianId) : undefined;
-        
-        deviceMap.set(device.id, {
-          ...device,
-          customer: customer!,
-          vendor: vendor || undefined,
-          assignedTechnician,
-          statusLogs: [],
-          agentTickets: [],
-          deliveries: [],
-          tickets: [],
-          internalNotes: [],
-        });
-      }
+    if (deviceIds.length > 0) {
+      statusLogsResults = await db
+        .select({
+          statusLog: statusLogs,
+          technician: users,
+        })
+        .from(statusLogs)
+        .leftJoin(users, eq(statusLogs.changedBy, users.id))
+        .where(sql`${statusLogs.deviceId} IN (${sql.join(deviceIds.map(id => sql`${id}`), sql`, `)})`);
 
-      const deviceEntry = deviceMap.get(device.id)!;
-      if (statusLog && technician) {
-        deviceEntry.statusLogs.push({
-          ...statusLog,
-          technician,
-        });
-      }
+      deliveriesResults = await db
+        .select({
+          delivery: deliveries,
+          createdBy: users,
+          device: devices,
+          customer: customers,
+        })
+        .from(deliveries)
+        .leftJoin(users, eq(deliveries.createdBy, users.id))
+        .leftJoin(devices, eq(deliveries.deviceId, devices.id))
+        .leftJoin(customers, eq(devices.customerId, customers.id))
+        .where(sql`${deliveries.deviceId} IN (${sql.join(deviceIds.map(id => sql`${id}`), sql`, `)})`);
     }
 
-    return Array.from(deviceMap.values());
+    return results.map(result => ({
+      ...result,
+      customer: result.customer!,
+      statusLogs: statusLogsResults
+        .filter(sl => sl.statusLog.deviceId === result.id)
+        .map(sl => ({ ...sl.statusLog, technician: sl.technician! })),
+      deliveries: deliveriesResults
+        .filter(dl => dl.delivery.deviceId === result.id)
+        .map(dl => ({ 
+          ...dl.delivery, 
+          createdBy: dl.createdBy!,
+          device: { ...dl.device!, customer: dl.customer! }
+        })),
+    })) as DeviceWithRelations[];
   }
 
   async getDevice(id: number, userId?: string, userRole?: string): Promise<DeviceWithRelations | undefined> {
-    const [device] = await db
-      .select()
-      .from(devices)
-      .leftJoin(customers, eq(devices.customerId, customers.id))
-      .leftJoin(vendors, eq(devices.vendorId, vendors.id))
-      .where(eq(devices.id, id));
-
-    if (!device) return undefined;
-
-    // Role-based access control
-    if (userRole === 'technician' && userId) {
-      // Technicians can only see devices assigned to them
-      if (device.devices.assignedTechnicianId !== userId) {
-        return undefined;
-      }
-    }
-    // Admin and Support can see all devices
-
-    const statusLogsData = await db
-      .select()
-      .from(statusLogs)
-      .leftJoin(users, eq(statusLogs.technicianId, users.id))
-      .where(eq(statusLogs.deviceId, id))
-      .orderBy(desc(statusLogs.createdAt));
-
-    const agentTicketsData = await db
-      .select()
-      .from(agentTickets)
-      .leftJoin(users, eq(agentTickets.createdById, users.id))
-      .where(eq(agentTickets.deviceId, id))
-      .orderBy(desc(agentTickets.createdAt));
-
-    const deliveriesData = await db
-      .select()
-      .from(deliveries)
-      .leftJoin(users, eq(deliveries.createdById, users.id))
-      .where(eq(deliveries.deviceId, id))
-      .orderBy(desc(deliveries.createdAt));
-
-    const ticketsData = await db
-      .select()
-      .from(tickets)
-      .leftJoin(users, eq(tickets.createdById, users.id))
-      .where(eq(tickets.deviceId, id))
-      .orderBy(desc(tickets.createdAt));
-
-    const internalNotesData = await db
-      .select()
-      .from(internalNotes)
-      .leftJoin(users, eq(internalNotes.createdById, users.id))
-      .where(eq(internalNotes.deviceId, id))
-      .orderBy(desc(internalNotes.createdAt));
-
-    // Get assigned technician
-    const assignedTechnician = device.devices.assignedTechnicianId ? 
-      await this.getUser(device.devices.assignedTechnicianId) : undefined;
-
-    return {
-      ...device.devices,
-      customer: device.customers!,
-      vendor: device.vendors || undefined,
-      assignedTechnician,
-      statusLogs: statusLogsData.map(row => ({
-        ...row.status_logs,
-        technician: row.users!,
-      })),
-      agentTickets: agentTicketsData.map(row => ({
-        ...row.agent_tickets,
-        createdBy: row.users!,
-      })),
-      deliveries: deliveriesData.map(row => ({
-        ...row.deliveries,
-        createdBy: row.users!,
-      })),
-      tickets: ticketsData.map(row => ({
-        ...row.tickets,
-        createdBy: row.users!,
-      })),
-      internalNotes: internalNotesData.map(row => ({
-        ...row.internal_notes,
-        createdBy: row.users!,
-      })),
-    };
+    const results = await this.getDevices(undefined, undefined, userId, userRole);
+    return results.find(device => device.id === id);
   }
 
   async createDevice(device: InsertDevice): Promise<Device> {
-    // Create initial status history entry
-    const initialHistoryEntry = {
-      status: device.status || "under_review",
-      changedAt: new Date().toISOString(),
-      changedBy: "System",
-      notes: "Device registered"
-    };
-
-    const [newDevice] = await db.insert(devices).values({
-      ...device,
-      statusHistory: [initialHistoryEntry]
-    }).returning();
+    const [newDevice] = await db.insert(devices).values(device).returning();
     return newDevice;
   }
 
@@ -651,125 +317,73 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateDeviceStatus(update: UpdateDeviceStatus): Promise<Device> {
-    const { deviceId, newStatus, notes, technicianId } = update;
-    
-    // Get current device
-    const [currentDevice] = await db
-      .select()
-      .from(devices)
-      .where(eq(devices.id, deviceId));
-
-    if (!currentDevice) {
+    // Get current device status
+    const currentDevice = await db.select().from(devices).where(eq(devices.id, update.deviceId));
+    if (currentDevice.length === 0) {
       throw new Error("Device not found");
     }
 
-    // Get technician info
-    const [technician] = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, technicianId));
+    const previousStatus = currentDevice[0].status;
 
-    const technicianName = technician ? `${technician.firstName} ${technician.lastName}` : technicianId;
-
-    // Create new status history entry
-    const newHistoryEntry = {
-      status: newStatus,
-      changedAt: new Date().toISOString(),
-      changedBy: technicianName,
-      notes: notes || undefined
-    };
-
-    // Get current status history and append new entry
-    const currentHistory = Array.isArray(currentDevice.statusHistory) ? currentDevice.statusHistory : [];
-    const updatedHistory = [...currentHistory, newHistoryEntry];
-
-    // Update device status and status history
+    // Update device status
     const [updatedDevice] = await db
       .update(devices)
       .set({ 
-        status: newStatus, 
-        statusHistory: updatedHistory,
-        updatedAt: new Date() 
+        status: update.newStatus as any,
+        updatedAt: new Date(),
+        ...(update.newStatus === "sent_to_vendor" && { sentToVendorDate: new Date() }),
+        ...(update.newStatus === "received_from_vendor" && { receivedFromVendorDate: new Date() }),
+        ...(update.newStatus === "delivered_to_customer" && { deliveredDate: new Date() }),
       })
-      .where(eq(devices.id, deviceId))
+      .where(eq(devices.id, update.deviceId))
       .returning();
 
-    // Create status log entry
+    // Create status log
     await this.createStatusLog({
-      deviceId,
-      oldStatus: currentDevice.status,
-      newStatus,
-      notes,
-      technicianId,
+      deviceId: update.deviceId,
+      previousStatus: previousStatus as any,
+      newStatus: update.newStatus as any,
+      changedBy: update.changedBy,
+      notes: update.notes,
     });
 
     return updatedDevice;
   }
 
-  async deleteDevice(id: number, userId?: string, userRole?: string): Promise<boolean> {
-    try {
-      // Role-based access control
-      if (userRole === 'technician' && userId) {
-        // Technicians can only delete devices assigned to them
-        const device = await this.getDevice(id, userId, userRole);
-        if (!device) return false; // Access denied or device not found
-      }
-      if (userRole === 'support') {
-        // Support cannot delete devices
-        return false;
-      }
-      // Admin can delete any device
-      
-      // Delete related records first (foreign key constraints)
-      await db.delete(deliveries).where(eq(deliveries.deviceId, id));
-      await db.delete(agentTickets).where(eq(agentTickets.deviceId, id));
-      await db.delete(statusLogs).where(eq(statusLogs.deviceId, id));
-      
-      // Then delete the device
-      const result = await db.delete(devices).where(eq(devices.id, id));
-      return (result.rowCount || 0) > 0;
-    } catch (error) {
-      console.error("Error deleting device:", error);
-      throw error;
-    }
+  async deleteDevice(id: number): Promise<boolean> {
+    const result = await db.delete(devices).where(eq(devices.id, id));
+    return result.rowCount > 0;
   }
 
-  async getDevicesByStatus(userId?: string, userRole?: string): Promise<{ status: string; count: number }[]> {
-    let query = db
+  async getDevicesByStatus(): Promise<{ status: string; count: number }[]> {
+    const results = await db
       .select({
         status: devices.status,
-        count: sql<number>`count(*)`.mapWith(Number),
+        count: sql<number>`count(*)::int`,
       })
-      .from(devices);
-
-    // Role-based filtering
-    if (userRole === 'technician' && userId) {
-      query = query.where(eq(devices.assignedTechnicianId, userId));
-    }
-    // Admin and Support can see all devices
-
-    const results = await query.groupBy(devices.status);
+      .from(devices)
+      .groupBy(devices.status);
 
     return results;
   }
 
   // Status log operations
   async getStatusLogs(deviceId?: number): Promise<(StatusLog & { technician: User })[]> {
-    const query = db
-      .select()
+    let query = db
+      .select({
+        statusLog: statusLogs,
+        technician: users,
+      })
       .from(statusLogs)
-      .leftJoin(users, eq(statusLogs.technicianId, users.id));
+      .leftJoin(users, eq(statusLogs.changedBy, users.id))
+      .orderBy(desc(statusLogs.createdAt));
 
     if (deviceId) {
-      query.where(eq(statusLogs.deviceId, deviceId));
+      query = query.where(eq(statusLogs.deviceId, deviceId)) as any;
     }
 
-    const results = await query.orderBy(desc(statusLogs.createdAt));
-    
-    return results.map(row => ({
-      ...row.status_logs,
-      technician: row.users!,
-    }));
+    const results = await query;
+    return results.map(r => ({ ...r.statusLog, technician: r.technician! }));
   }
 
   async createStatusLog(statusLog: InsertStatusLog): Promise<StatusLog> {
@@ -777,159 +391,46 @@ export class DatabaseStorage implements IStorage {
     return newStatusLog;
   }
 
-  // Agent ticket operations
-  async getAgentTickets(deviceId?: number): Promise<(AgentTicket & { createdBy: User; device: Device & { customer: Customer } })[]> {
-    const query = db
-      .select()
-      .from(agentTickets)
-      .leftJoin(users, eq(agentTickets.createdById, users.id))
-      .leftJoin(devices, eq(agentTickets.deviceId, devices.id))
-      .leftJoin(customers, eq(devices.customerId, customers.id));
-
-    if (deviceId) {
-      query.where(eq(agentTickets.deviceId, deviceId));
-    }
-
-    const results = await query.orderBy(desc(agentTickets.createdAt));
-    
-    return results.map(row => ({
-      ...row.agent_tickets,
-      createdBy: row.users!,
-      device: {
-        ...row.devices!,
-        customer: row.customers!,
-      },
-    }));
-  }
-
-  async getAgentTicket(id: number): Promise<AgentTicket | undefined> {
-    const [ticket] = await db.select().from(agentTickets).where(eq(agentTickets.id, id));
-    return ticket;
-  }
-
-  async createAgentTicket(ticket: InsertAgentTicket): Promise<AgentTicket> {
-    const [newTicket] = await db.insert(agentTickets).values(ticket).returning();
-    return newTicket;
-  }
-
-  async updateAgentTicket(id: number, ticket: Partial<InsertAgentTicket>): Promise<AgentTicket> {
-    const [updatedTicket] = await db
-      .update(agentTickets)
-      .set({ ...ticket, updatedAt: new Date() })
-      .where(eq(agentTickets.id, id))
-      .returning();
-    return updatedTicket;
-  }
-
-  async deleteAgentTicket(id: number): Promise<boolean> {
-    const result = await db.delete(agentTickets).where(eq(agentTickets.id, id));
-    return (result.rowCount || 0) > 0;
-  }
-
   // Delivery operations
   async getDeliveries(deviceId?: number): Promise<(Delivery & { createdBy: User; device: Device & { customer: Customer } })[]> {
-    // Get formal delivery records
-    const deliveryQuery = db
-      .select()
+    let query = db
+      .select({
+        delivery: deliveries,
+        createdBy: users,
+        device: devices,
+        customer: customers,
+      })
       .from(deliveries)
-      .leftJoin(users, eq(deliveries.createdById, users.id))
+      .leftJoin(users, eq(deliveries.createdBy, users.id))
       .leftJoin(devices, eq(deliveries.deviceId, devices.id))
-      .leftJoin(customers, eq(devices.customerId, customers.id));
-
-    if (deviceId) {
-      deliveryQuery.where(eq(deliveries.deviceId, deviceId));
-    }
-
-    const deliveryResults = await deliveryQuery.orderBy(desc(deliveries.createdAt));
-    
-    const formalDeliveries = deliveryResults.map(row => ({
-      ...row.deliveries,
-      createdBy: row.users!,
-      device: {
-        ...row.devices!,
-        customer: row.customers!,
-      },
-    }));
-
-    // Get devices with "delivered_to_customer" status that don't have formal delivery records
-    const devicesQuery = db
-      .select()
-      .from(devices)
       .leftJoin(customers, eq(devices.customerId, customers.id))
-      .where(eq(devices.status, "delivered_to_customer"));
+      .orderBy(desc(deliveries.createdAt));
 
     if (deviceId) {
-      devicesQuery.where(eq(devices.id, deviceId));
+      query = query.where(eq(deliveries.deviceId, deviceId)) as any;
     }
 
-    const deviceResults = await devicesQuery.orderBy(desc(devices.updatedAt));
-    
-    // Filter out devices that already have formal delivery records
-    const existingDeliveryDeviceIds = formalDeliveries.map(d => d.deviceId);
-    const deliveredDevices = deviceResults
-      .filter(row => !existingDeliveryDeviceIds.includes(row.devices!.id))
-      .map(row => ({
-        id: 0, // Pseudo ID for status-based deliveries
-        deviceId: row.devices!.id,
-        createdById: "system",
-        recipientName: row.customers!.name,
-        recipientPhone: row.customers!.phone || "",
-        deliveryAddress: row.customers!.address || "",
-        deliveryDate: row.devices!.updatedAt,
-        deliveredDate: row.devices!.updatedAt,
-        deliveredBy: "System Status Update",
-        signature: null,
-        notes: `Device marked as delivered via status update`,
-        createdAt: row.devices!.updatedAt,
-        updatedAt: row.devices!.updatedAt,
-        createdBy: {
-          id: "system",
-          email: "system@example.com",
-          firstName: "System",
-          lastName: "Update",
-          role: "system",
-          profileImageUrl: null,
-          password: null,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-        device: {
-          ...row.devices!,
-          customer: row.customers!,
-        },
-      }));
-
-    // Combine formal deliveries and status-based deliveries
-    const allDeliveries = [...formalDeliveries, ...deliveredDevices];
-    
-    // Sort by most recent first
-    return allDeliveries.sort((a, b) => 
-      new Date(b.deliveredDate || b.createdAt).getTime() - 
-      new Date(a.deliveredDate || a.createdAt).getTime()
-    );
+    const results = await query;
+    return results.map(r => ({ 
+      id: r.delivery.id,
+      deviceId: r.delivery.deviceId,
+      deliveryDate: r.delivery.deliveryDate,
+      collectorName: r.delivery.collectorName,
+      collectorPhone: r.delivery.collectorPhone,
+      notes: r.delivery.notes,
+      createdBy: r.createdBy!,
+      createdAt: r.delivery.createdAt,
+      device: { ...r.device!, customer: r.customer! }
+    })) as (Delivery & { createdBy: User; device: Device & { customer: Customer } })[];
   }
 
   async getDelivery(id: number): Promise<Delivery | undefined> {
-    const [delivery] = await db.select().from(deliveries).where(eq(deliveries.id, id));
-    return delivery;
+    const results = await db.select().from(deliveries).where(eq(deliveries.id, id));
+    return results[0];
   }
 
   async createDelivery(delivery: InsertDelivery): Promise<Delivery> {
-    const [newDelivery] = await db
-      .insert(deliveries)
-      .values({
-        deviceId: delivery.deviceId,
-        createdById: delivery.createdById,
-        recipientName: delivery.recipientName,
-        recipientPhone: delivery.recipientPhone,
-        deliveryAddress: delivery.deliveryAddress,
-        deliveryDate: delivery.deliveryDate,
-        deliveredDate: delivery.deliveredDate,
-        deliveredBy: delivery.deliveredBy,
-        signature: delivery.signature,
-        notes: delivery.notes,
-      })
-      .returning();
+    const [newDelivery] = await db.insert(deliveries).values(delivery).returning();
     return newDelivery;
   }
 
@@ -944,1170 +445,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteDelivery(id: number): Promise<boolean> {
     const result = await db.delete(deliveries).where(eq(deliveries.id, id));
-    return (result.rowCount || 0) > 0;
-  }
-
-  // Dashboard operations
-  async getRecentActivity(): Promise<any[]> {
-    const recentStatusLogs = await db
-      .select({
-        type: sql<string>`'status_change'`,
-        description: sql<string>`'Status updated for device ' || ${devices.model}`,
-        timestamp: statusLogs.createdAt,
-        user: users.firstName,
-        deviceModel: devices.model,
-        newStatus: statusLogs.newStatus,
-      })
-      .from(statusLogs)
-      .leftJoin(devices, eq(statusLogs.deviceId, devices.id))
-      .leftJoin(users, eq(statusLogs.technicianId, users.id))
-      .orderBy(desc(statusLogs.createdAt))
-      .limit(10);
-
-    const recentTickets = await db
-      .select({
-        type: sql<string>`'ticket_created'`,
-        description: sql<string>`'Agent ticket created for ' || ${agentTickets.subject}`,
-        timestamp: agentTickets.createdAt,
-        user: users.firstName,
-        subject: agentTickets.subject,
-      })
-      .from(agentTickets)
-      .leftJoin(users, eq(agentTickets.createdById, users.id))
-      .orderBy(desc(agentTickets.createdAt))
-      .limit(5);
-
-    const recentDeliveries = await db
-      .select({
-        type: sql<string>`'delivery_made'`,
-        description: sql<string>`'Device delivered to ' || ${customers.name}`,
-        timestamp: deliveries.createdAt,
-        user: users.firstName,
-        customer: customers.name,
-      })
-      .from(deliveries)
-      .leftJoin(devices, eq(deliveries.deviceId, devices.id))
-      .leftJoin(customers, eq(devices.customerId, customers.id))
-      .leftJoin(users, eq(deliveries.createdById, users.id))
-      .orderBy(desc(deliveries.createdAt))
-      .limit(5);
-
-    const allActivity = [...recentStatusLogs, ...recentTickets, ...recentDeliveries];
-    return allActivity
-      .sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime())
-      .slice(0, 10);
-  }
-
-  async getStatusCounts(): Promise<{ status: string; count: number; description: string }[]> {
-    const counts = await db
-      .select({
-        status: devices.status,
-        count: sql<number>`count(*)`.mapWith(Number),
-      })
-      .from(devices)
-      .groupBy(devices.status);
-
-    const statusDescriptions = {
-      warranty_check: "Devices undergoing warranty verification",
-      warranty_expired: "Devices with expired warranty",
-      sent_to_vendor: "Sent to vendor for processing",
-      with_vendor: "Currently with vendor for repair/replacement",
-      received_from_vendor: "Received back from vendor",
-      ready_for_delivery: "Ready for customer delivery",
-      delivered_to_customer: "Successfully delivered to customer",
-    };
-
-    return counts.map(item => ({
-      status: item.status,
-      count: item.count,
-      description: statusDescriptions[item.status] || "Unknown status",
-    }));
-  }
-
-  // Use the optimized business days calculation
-  private getBusinessDaysDifference = getBusinessDaysDifference;
-
-  async getDelayedDevicesCount(): Promise<number> {
-    const allDevices = await db
-      .select({
-        id: devices.id,
-        updatedAt: devices.updatedAt,
-      })
-      .from(devices);
-
-    const currentDate = new Date();
-    let delayedCount = 0;
-
-    for (const device of allDevices) {
-      const businessDaysDiff = this.getBusinessDaysDifference(
-        new Date(device.updatedAt),
-        currentDate
-      );
-      
-      if (businessDaysDiff > 10) {
-        delayedCount++;
-      }
-    }
-
-    return delayedCount;
-  }
-
-  async getReplacementIssuedDevicesCount(): Promise<number> {
-    const result = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(devices)
-      .where(
-        and(
-          eq(devices.replacementIssued, true),
-          ne(devices.status, 'delivered_to_customer'),
-          ne(devices.status, 'archived')
-        )
-      );
-    
-    return result[0].count;
-  }
-
-  async getReplacementIssuedDevices(userId?: string, userRole?: string): Promise<DeviceWithRelations[]> {
-    let query = db
-      .select()
-      .from(devices)
-      .leftJoin(customers, eq(devices.customerId, customers.id))
-      .leftJoin(vendors, eq(devices.vendorId, vendors.id));
-
-    // Build conditions
-    const conditions = [
-      eq(devices.replacementIssued, true),
-      ne(devices.status, 'delivered_to_customer'),
-      ne(devices.status, 'archived')
-    ];
-
-    // Role-based filtering
-    if (userRole === 'technician' && userId) {
-      conditions.push(eq(devices.assignedTechnicianId, userId));
-    }
-    // Admin and Support can see all devices
-    
-    const devicesWithRelations = await query
-      .where(and(...conditions))
-      .orderBy(desc(devices.createdAt));
-
-    return devicesWithRelations.map(row => ({
-      ...row.devices,
-      customer: row.customers!,
-      vendor: row.vendors || undefined,
-      statusLogs: [],
-      agentTickets: [],
-      deliveries: [],
-      tickets: [],
-      internalNotes: [],
-      assignedTechnician: undefined,
-    }));
-  }
-
-  async getTopReturnedModels(): Promise<{ model: string; brand: string; count: number }[]> {
-    // Calculate date 30 days ago
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    
-    // Get devices from the last 30 days that have been returned/delivered
-    const returnedDevices = await db
-      .select({
-        model: devices.model,
-        brand: devices.brand,
-        receivedDate: devices.receivedDate,
-        status: devices.status
-      })
-      .from(devices)
-      .where(
-        and(
-          gte(devices.receivedDate, thirtyDaysAgo.toISOString()),
-          eq(devices.status, 'delivered_to_customer')
-        )
-      );
-    
-    // Group by model and count occurrences
-    const modelCounts = new Map<string, number>();
-    
-    returnedDevices.forEach(device => {
-      const model = device.model || 'Unknown';
-      const currentCount = modelCounts.get(model) || 0;
-      modelCounts.set(model, currentCount + 1);
-    });
-    
-    // Convert to array and sort by count descending
-    const sortedModels = Array.from(modelCounts.entries())
-      .map(([model, count]) => {
-        // Find the brand from the returned devices
-        const deviceWithBrand = returnedDevices.find(d => d.model === model);
-        const brand = deviceWithBrand?.brand || model.split(/[-\s]/)[0] || 'Unknown';
-        return { model, brand, count };
-      })
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 10); // Top 10 models
-    
-    return sortedModels;
-  }
-
-  // Ticket operations
-  async getTickets(deviceId?: number): Promise<(Ticket & { createdBy: User; device: Device & { customer: Customer } })[]> {
-    const query = db
-      .select({
-        id: tickets.id,
-        ticketNumber: tickets.ticketNumber,
-        deviceId: tickets.deviceId,
-        createdById: tickets.createdById,
-        status: tickets.status,
-        notes: tickets.notes,
-        attachmentUrl: tickets.attachmentUrl,
-        attachmentType: tickets.attachmentType,
-        createdAt: tickets.createdAt,
-        updatedAt: tickets.updatedAt,
-        createdBy: {
-          id: users.id,
-          firstName: users.firstName,
-          lastName: users.lastName,
-          email: users.email,
-          role: users.role,
-        },
-        device: {
-          id: devices.id,
-          model: devices.model,
-          serialNumber: devices.serialNumber,
-          status: devices.status,
-          customer: {
-            id: customers.id,
-            name: customers.name,
-            email: customers.email,
-            phone: customers.phone,
-            company: customers.company,
-          },
-        },
-      })
-      .from(tickets)
-      .innerJoin(users, eq(tickets.createdById, users.id))
-      .innerJoin(devices, eq(tickets.deviceId, devices.id))
-      .innerJoin(customers, eq(devices.customerId, customers.id))
-      .orderBy(desc(tickets.createdAt));
-
-    const result = deviceId 
-      ? await query.where(eq(tickets.deviceId, deviceId))
-      : await query;
-
-    return result.map(row => ({
-      ...row,
-      createdBy: {
-        id: row.createdBy.id,
-        firstName: row.createdBy.firstName,
-        lastName: row.createdBy.lastName,
-        email: row.createdBy.email,
-        role: row.createdBy.role,
-      },
-      device: {
-        ...row.device,
-        customer: row.device.customer,
-      },
-    }));
-  }
-
-  async getTicket(id: number): Promise<Ticket | undefined> {
-    const [ticket] = await db.select().from(tickets).where(eq(tickets.id, id));
-    return ticket;
-  }
-
-  async createTicket(ticket: InsertTicket): Promise<Ticket> {
-    // Generate unique ticket number
-    const ticketNumber = `TKT-${Date.now()}-${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
-    
-    const [newTicket] = await db
-      .insert(tickets)
-      .values({
-        ...ticket,
-        ticketNumber,
-      })
-      .returning();
-
-    return newTicket;
-  }
-
-  async updateTicket(id: number, ticket: Partial<InsertTicket>): Promise<Ticket> {
-    const [updatedTicket] = await db
-      .update(tickets)
-      .set({
-        ...ticket,
-        updatedAt: new Date(),
-      })
-      .where(eq(tickets.id, id))
-      .returning();
-
-    return updatedTicket;
-  }
-
-  async deleteTicket(id: number): Promise<boolean> {
-    const result = await db.delete(tickets).where(eq(tickets.id, id));
     return result.rowCount > 0;
-  }
-
-  async getVendorPerformanceReport(): Promise<{
-    vendorId: number;
-    vendorName: string;
-    totalDevices: number;
-    totalTickets: number;
-    averageProcessingDays: number;
-    overdueTicketsCount: number;
-    overduePercentage: number;
-  }[]> {
-    try {
-      // Get all vendors with their devices and tickets
-      const vendorData = await db
-        .select({
-          vendorId: vendors.id,
-          vendorName: vendors.name,
-          deviceId: devices.id,
-          deviceReceivedDate: devices.receivedDate,
-          deviceStatus: devices.status,
-          ticketId: agentTickets.id,
-          ticketCreatedAt: agentTickets.createdAt,
-          ticketUpdatedAt: agentTickets.updatedAt,
-        })
-        .from(vendors)
-        .leftJoin(devices, eq(vendors.id, devices.vendorId))
-        .leftJoin(agentTickets, eq(devices.id, agentTickets.deviceId))
-        .where(eq(vendors.isActive, true))
-        .orderBy(vendors.name);
-
-      // Group by vendor and calculate metrics
-      const vendorMetrics = new Map<number, {
-        vendorId: number;
-        vendorName: string;
-        deviceIds: Set<number>;
-        ticketIds: Set<number>;
-        processingTimes: number[];
-        overdueTickets: number;
-        totalTickets: number;
-      }>();
-
-      for (const row of vendorData) {
-        if (!vendorMetrics.has(row.vendorId)) {
-          vendorMetrics.set(row.vendorId, {
-            vendorId: row.vendorId,
-            vendorName: row.vendorName,
-            deviceIds: new Set(),
-            ticketIds: new Set(),
-            processingTimes: [],
-            overdueTickets: 0,
-            totalTickets: 0,
-          });
-        }
-
-        const vendor = vendorMetrics.get(row.vendorId)!;
-
-        // Count devices
-        if (row.deviceId) {
-          vendor.deviceIds.add(row.deviceId);
-          
-          // Calculate processing time for delivered devices
-          if (row.deviceStatus === 'delivered_to_customer' && row.deviceReceivedDate) {
-            const receivedDate = new Date(row.deviceReceivedDate);
-            const deliveredDate = new Date(); // For now, use current date - in real system, get actual delivery date
-            const processingDays = Math.floor((deliveredDate.getTime() - receivedDate.getTime()) / (1000 * 60 * 60 * 24));
-            vendor.processingTimes.push(processingDays);
-          }
-        }
-
-        // Count tickets and calculate overdue
-        if (row.ticketId) {
-          vendor.ticketIds.add(row.ticketId);
-          vendor.totalTickets++;
-          
-          // Check if ticket is overdue (more than 7 days old)
-          if (row.ticketCreatedAt) {
-            const ticketAge = Math.floor((new Date().getTime() - new Date(row.ticketCreatedAt).getTime()) / (1000 * 60 * 60 * 24));
-            if (ticketAge > 7) {
-              vendor.overdueTickets++;
-            }
-          }
-        }
-      }
-
-      // Convert to final format
-      const result = Array.from(vendorMetrics.values()).map(vendor => ({
-        vendorId: vendor.vendorId,
-        vendorName: vendor.vendorName,
-        totalDevices: vendor.deviceIds.size,
-        totalTickets: vendor.ticketIds.size,
-        averageProcessingDays: vendor.processingTimes.length > 0 
-          ? Math.round(vendor.processingTimes.reduce((sum, days) => sum + days, 0) / vendor.processingTimes.length)
-          : 0,
-        overdueTicketsCount: vendor.overdueTickets,
-        overduePercentage: vendor.totalTickets > 0 
-          ? Math.round((vendor.overdueTickets / vendor.totalTickets) * 100)
-          : 0,
-      }));
-
-      return result;
-    } catch (error) {
-      console.error("Error fetching vendor performance report:", error);
-      return [];
-    }
-  }
-
-  async getTechnicianPerformanceReport(): Promise<{
-    technicianId: string;
-    technicianName: string;
-    totalDevicesHandled: number;
-    devicesDelivered: number;
-    deliveryRate: number;
-    averageProcessingDays: number;
-    devicesInProgress: number;
-    recentActivity: number;
-  }[]> {
-    try {
-      // Get all technicians and their activities
-      const technicianData = await db
-        .select({
-          technicianId: users.id,
-          technicianName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`.as('technician_name'),
-          deviceId: statusLogs.deviceId,
-          deviceStatus: devices.status,
-          deviceReceivedDate: devices.receivedDate,
-          logCreatedAt: statusLogs.createdAt,
-          logNewStatus: statusLogs.newStatus,
-          isDelivered: sql<boolean>`${devices.status} = 'delivered_to_customer'`.as('is_delivered'),
-        })
-        .from(users)
-        .leftJoin(statusLogs, eq(users.id, statusLogs.technicianId))
-        .leftJoin(devices, eq(statusLogs.deviceId, devices.id))
-        .where(or(eq(users.role, 'technician'), eq(users.role, 'admin')))
-        .orderBy(users.firstName, users.lastName);
-
-      // Group by technician and calculate metrics
-      const technicianMetrics = new Map<string, {
-        technicianId: string;
-        technicianName: string;
-        deviceIds: Set<number>;
-        deliveredDevices: Set<number>;
-        processingTimes: number[];
-        inProgressDevices: Set<number>;
-        recentActivityCount: number;
-      }>();
-
-      // Initialize all technicians
-      const allTechnicians = await db
-        .select({
-          id: users.id,
-          name: sql<string>`${users.firstName} || ' ' || ${users.lastName}`.as('name'),
-        })
-        .from(users)
-        .where(or(eq(users.role, 'technician'), eq(users.role, 'admin')));
-
-      for (const tech of allTechnicians) {
-        technicianMetrics.set(tech.id, {
-          technicianId: tech.id,
-          technicianName: tech.name,
-          deviceIds: new Set(),
-          deliveredDevices: new Set(),
-          processingTimes: [],
-          inProgressDevices: new Set(),
-          recentActivityCount: 0,
-        });
-      }
-
-      // Process the data
-      for (const row of technicianData) {
-        if (!row.technicianId) continue;
-
-        const technician = technicianMetrics.get(row.technicianId);
-        if (!technician) continue;
-
-        if (row.deviceId) {
-          // Count devices handled
-          technician.deviceIds.add(row.deviceId);
-
-          // Count delivered devices
-          if (row.isDelivered) {
-            technician.deliveredDevices.add(row.deviceId);
-          }
-
-          // Calculate processing times for delivered devices
-          if (row.isDelivered && row.deviceReceivedDate) {
-            const receivedDate = new Date(row.deviceReceivedDate);
-            const currentDate = new Date();
-            const processingDays = this.getBusinessDaysDifference(receivedDate, currentDate);
-            technician.processingTimes.push(processingDays);
-          }
-
-          // Count in-progress devices
-          if (row.deviceStatus && row.deviceStatus !== 'delivered_to_customer') {
-            technician.inProgressDevices.add(row.deviceId);
-          }
-
-          // Count recent activity (last 30 days)
-          if (row.logCreatedAt) {
-            const logDate = new Date(row.logCreatedAt);
-            const thirtyDaysAgo = new Date();
-            thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-            if (logDate >= thirtyDaysAgo) {
-              technician.recentActivityCount++;
-            }
-          }
-        }
-      }
-
-      // Convert to final format
-      const result = Array.from(technicianMetrics.values()).map(technician => {
-        const deliveryRate = technician.deviceIds.size > 0 
-          ? Math.round((technician.deliveredDevices.size / technician.deviceIds.size) * 100)
-          : 0;
-
-        const averageProcessingDays = technician.processingTimes.length > 0 
-          ? Math.round(technician.processingTimes.reduce((sum, days) => sum + days, 0) / technician.processingTimes.length)
-          : 0;
-
-        return {
-          technicianId: technician.technicianId,
-          technicianName: technician.technicianName,
-          totalDevicesHandled: technician.deviceIds.size,
-          devicesDelivered: technician.deliveredDevices.size,
-          deliveryRate,
-          averageProcessingDays,
-          devicesInProgress: technician.inProgressDevices.size,
-          recentActivity: technician.recentActivityCount,
-        };
-      });
-
-      // Sort by total devices handled (descending)
-      return result.sort((a, b) => b.totalDevicesHandled - a.totalDevicesHandled);
-    } catch (error) {
-      console.error("Error fetching technician performance report:", error);
-      return [];
-    }
-  }
-
-  async getNotifications(): Promise<{
-    id: string;
-    type: 'delayed_device' | 'overdue_ticket' | 'technician_overload';
-    title: string;
-    description: string;
-    priority: 'low' | 'medium' | 'high';
-    deviceId?: number;
-    ticketId?: number;
-    technicianId?: string;
-    createdAt: Date;
-    actionUrl?: string;
-  }[]> {
-    try {
-      const notifications: any[] = [];
-      const now = new Date();
-
-      // 1. Check for delayed devices (no status update for more than 10 business days)
-      const delayedDevices = await db
-        .select({
-          id: devices.id,
-          serialNumber: devices.serialNumber,
-          model: devices.model,
-          status: devices.status,
-          receivedDate: devices.receivedDate,
-          updatedAt: devices.updatedAt,
-          customerName: customers.name,
-        })
-        .from(devices)
-        .leftJoin(customers, eq(devices.customerId, customers.id))
-        .where(and(
-          sql`${devices.status} != 'delivered_to_customer'`,
-          gte(devices.receivedDate, sql`NOW() - INTERVAL '60 days'`) // Only check recent devices
-        ));
-
-      for (const device of delayedDevices) {
-        const lastUpdateDate = new Date(device.updatedAt || device.receivedDate);
-        const businessDaysStale = this.getBusinessDaysDifference(lastUpdateDate, now);
-        
-        if (businessDaysStale > 10) {
-          notifications.push({
-            id: `delayed_device_${device.id}`,
-            type: 'delayed_device',
-            title: 'Device Status Update Overdue',
-            description: `${device.model} (${device.serialNumber}) from ${device.customerName} has no status update for ${businessDaysStale} business days`,
-            priority: businessDaysStale > 20 ? 'high' : businessDaysStale > 15 ? 'medium' : 'low',
-            deviceId: device.id,
-            createdAt: now,
-            actionUrl: `/devices/${device.id}`,
-          });
-        }
-      }
-
-      // 2. Check for overdue tickets (open tickets created more than 7 days ago)
-      const overdueTickets = await db
-        .select({
-          id: agentTickets.id,
-          subject: agentTickets.subject,
-          priority: agentTickets.priority,
-          status: agentTickets.status,
-          createdAt: agentTickets.createdAt,
-          deviceId: agentTickets.deviceId,
-          deviceModel: devices.model,
-          deviceSerial: devices.serialNumber,
-          customerName: customers.name,
-        })
-        .from(agentTickets)
-        .leftJoin(devices, eq(agentTickets.deviceId, devices.id))
-        .leftJoin(customers, eq(devices.customerId, customers.id))
-        .where(and(
-          sql`${agentTickets.status} = 'open'`,
-          sql`${agentTickets.createdAt} < NOW() - INTERVAL '7 days'`
-        ));
-
-      for (const ticket of overdueTickets) {
-        const daysOld = Math.floor((now.getTime() - new Date(ticket.createdAt).getTime()) / (1000 * 60 * 60 * 24));
-        notifications.push({
-          id: `overdue_ticket_${ticket.id}`,
-          type: 'overdue_ticket',
-          title: 'Overdue Agent Ticket',
-          description: `Ticket "${ticket.subject}" for ${ticket.deviceModel} (${ticket.deviceSerial}) has been open for ${daysOld} days`,
-          priority: daysOld > 14 ? 'high' : daysOld > 10 ? 'medium' : 'low',
-          deviceId: ticket.deviceId,
-          ticketId: ticket.id,
-          createdAt: now,
-          actionUrl: `/devices/${ticket.deviceId}`,
-        });
-      }
-
-      // 3. Check for technician overload (more than 5 devices in "Repair In Progress")
-      const technicianWorkload = await db
-        .select({
-          technicianId: users.id,
-          technicianName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
-          deviceCount: sql<number>`COUNT(DISTINCT ${devices.id})`,
-        })
-        .from(users)
-        .leftJoin(statusLogs, eq(users.id, statusLogs.technicianId))
-        .leftJoin(devices, eq(statusLogs.deviceId, devices.id))
-        .where(and(
-          or(eq(users.role, 'technician'), eq(users.role, 'admin')),
-          eq(devices.status, 'repair_in_progress')
-        ))
-        .groupBy(users.id, users.firstName, users.lastName)
-        .having(sql`COUNT(DISTINCT ${devices.id}) > 5`);
-
-      for (const technician of technicianWorkload) {
-        notifications.push({
-          id: `technician_overload_${technician.technicianId}`,
-          type: 'technician_overload',
-          title: 'Technician Workload Alert',
-          description: `${technician.technicianName} has ${technician.deviceCount} devices in "Repair In Progress" status`,
-          priority: technician.deviceCount > 10 ? 'high' : technician.deviceCount > 7 ? 'medium' : 'low',
-          technicianId: technician.technicianId,
-          createdAt: now,
-          actionUrl: `/reports?tab=technicians`,
-        });
-      }
-
-      // Sort notifications by priority (high > medium > low) and creation date
-      const priorityOrder = { high: 3, medium: 2, low: 1 };
-      notifications.sort((a, b) => {
-        const priorityDiff = priorityOrder[b.priority] - priorityOrder[a.priority];
-        if (priorityDiff !== 0) return priorityDiff;
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      });
-
-      return notifications;
-    } catch (error) {
-      console.error("Error fetching notifications:", error);
-      return [];
-    }
-  }
-
-  // Internal notes operations
-  async getInternalNotes(deviceId: number): Promise<(InternalNote & { createdBy: User })[]> {
-    try {
-      const notes = await db
-        .select({
-          id: internalNotes.id,
-          deviceId: internalNotes.deviceId,
-          content: internalNotes.content,
-          priority: internalNotes.priority,
-          attachmentUrl: internalNotes.attachmentUrl,
-          attachmentType: internalNotes.attachmentType,
-          attachmentName: internalNotes.attachmentName,
-          createdById: internalNotes.createdById,
-          createdAt: internalNotes.createdAt,
-          createdBy: {
-            id: users.id,
-            firstName: users.firstName,
-            lastName: users.lastName,
-            email: users.email,
-            role: users.role,
-          },
-        })
-        .from(internalNotes)
-        .leftJoin(users, eq(internalNotes.createdById, users.id))
-        .where(eq(internalNotes.deviceId, deviceId))
-        .orderBy(desc(internalNotes.createdAt));
-
-      return notes as (InternalNote & { createdBy: User })[];
-    } catch (error) {
-      console.error("Error fetching internal notes:", error);
-      return [];
-    }
-  }
-
-  async createInternalNote(note: InsertInternalNote): Promise<InternalNote> {
-    try {
-      const [newNote] = await db
-        .insert(internalNotes)
-        .values(note)
-        .returning();
-      return newNote;
-    } catch (error) {
-      console.error("Error creating internal note:", error);
-      throw error;
-    }
-  }
-
-  async updateInternalNote(id: number, note: Partial<InsertInternalNote>): Promise<InternalNote> {
-    try {
-      const [updatedNote] = await db
-        .update(internalNotes)
-        .set(note)
-        .where(eq(internalNotes.id, id))
-        .returning();
-      return updatedNote;
-    } catch (error) {
-      console.error("Error updating internal note:", error);
-      throw error;
-    }
-  }
-
-  async deleteInternalNote(id: number): Promise<boolean> {
-    try {
-      const result = await db
-        .delete(internalNotes)
-        .where(eq(internalNotes.id, id))
-        .returning();
-      return result.length > 0;
-    } catch (error) {
-      console.error("Error deleting internal note:", error);
-      return false;
-    }
-  }
-
-  // API Keys operations
-  async getApiKeys(userId: string): Promise<(ApiKey & { user: User })[]> {
-    try {
-      const keys = await db
-        .select({
-          id: apiKeys.id,
-          name: apiKeys.name,
-          keyHash: apiKeys.keyHash,
-          keyPrefix: apiKeys.keyPrefix,
-          userId: apiKeys.userId,
-          permissions: apiKeys.permissions,
-          isActive: apiKeys.isActive,
-          lastUsed: apiKeys.lastUsed,
-          expiresAt: apiKeys.expiresAt,
-          createdAt: apiKeys.createdAt,
-          updatedAt: apiKeys.updatedAt,
-          user: {
-            id: users.id,
-            email: users.email,
-            firstName: users.firstName,
-            lastName: users.lastName,
-            role: users.role,
-            profileImageUrl: users.profileImageUrl,
-            createdAt: users.createdAt,
-            updatedAt: users.updatedAt,
-          },
-        })
-        .from(apiKeys)
-        .leftJoin(users, eq(apiKeys.userId, users.id))
-        .where(eq(apiKeys.userId, userId))
-        .orderBy(desc(apiKeys.createdAt));
-
-      return keys as (ApiKey & { user: User })[];
-    } catch (error) {
-      console.error('Error getting API keys:', error);
-      return [];
-    }
-  }
-
-  async getApiKeyByHash(keyHash: string): Promise<ApiKey | undefined> {
-    try {
-      const [key] = await db
-        .select()
-        .from(apiKeys)
-        .where(eq(apiKeys.keyHash, keyHash))
-        .limit(1);
-      return key;
-    } catch (error) {
-      console.error('Error getting API key by hash:', error);
-      return undefined;
-    }
-  }
-
-  async createApiKey(apiKey: InsertApiKey): Promise<ApiKey> {
-    const [key] = await db
-      .insert(apiKeys)
-      .values(apiKey)
-      .returning();
-    return key;
-  }
-
-  async updateApiKey(id: number, apiKey: Partial<InsertApiKey>): Promise<ApiKey> {
-    const [key] = await db
-      .update(apiKeys)
-      .set({ ...apiKey, updatedAt: new Date() })
-      .where(eq(apiKeys.id, id))
-      .returning();
-    return key;
-  }
-
-  async updateApiKeyLastUsed(id: number): Promise<void> {
-    await db
-      .update(apiKeys)
-      .set({ lastUsed: new Date() })
-      .where(eq(apiKeys.id, id));
-  }
-
-  async deleteApiKey(id: number): Promise<boolean> {
-    try {
-      const [deleted] = await db
-        .delete(apiKeys)
-        .where(eq(apiKeys.id, id))
-        .returning();
-      return !!deleted;
-    } catch (error) {
-      console.error('Error deleting API key:', error);
-      return false;
-    }
-  }
-
-  // System Settings operations
-  async getSystemSettings(): Promise<SystemSettings | undefined> {
-    try {
-      const [settings] = await db
-        .select()
-        .from(systemSettings)
-        .limit(1);
-      return settings;
-    } catch (error) {
-      console.error('Error getting system settings:', error);
-      return undefined;
-    }
-  }
-
-  async updateSystemSettings(settings: Partial<InsertSystemSettings>): Promise<SystemSettings> {
-    try {
-      // Check if settings exist
-      const existing = await this.getSystemSettings();
-      
-      if (existing) {
-        // Update existing settings
-        const [updated] = await db
-          .update(systemSettings)
-          .set({ ...settings, updatedAt: new Date() })
-          .where(eq(systemSettings.id, existing.id))
-          .returning();
-        return updated;
-      } else {
-        // Create new settings
-        const [created] = await db
-          .insert(systemSettings)
-          .values(settings)
-          .returning();
-        return created;
-      }
-    } catch (error) {
-      console.error('Error updating system settings:', error);
-      throw error;
-    }
-  }
-
-  // Global search implementation
-  async globalSearch(query: string): Promise<{
-    id: string;
-    type: 'device' | 'customer' | 'ticket' | 'vendor';
-    title: string;
-    subtitle: string;
-    description: string;
-    url: string;
-    metadata?: Record<string, any>;
-    relevance: number;
-    createdAt?: string;
-    updatedAt?: string;
-  }[]> {
-    try {
-      const results: any[] = [];
-      const searchTerm = `%${query.toLowerCase()}%`;
-
-      // Search devices
-      const deviceResults = await db
-        .select({
-          id: devices.id,
-          serialNumber: devices.serialNumber,
-          model: devices.model,
-          brand: devices.brand,
-          status: devices.status,
-          createdAt: devices.createdAt,
-          updatedAt: devices.updatedAt,
-          customerName: customers.name,
-          customerEmail: customers.email,
-        })
-        .from(devices)
-        .leftJoin(customers, eq(devices.customerId, customers.id))
-        .where(or(
-          like(sql`LOWER(${devices.serialNumber})`, searchTerm),
-          like(sql`LOWER(${devices.model})`, searchTerm),
-          like(sql`LOWER(${devices.brand})`, searchTerm),
-          like(sql`LOWER(${customers.name})`, searchTerm)
-        ))
-        .limit(10);
-
-      for (const device of deviceResults) {
-        results.push({
-          id: `device_${device.id}`,
-          type: 'device',
-          title: `${device.brand} ${device.model}`,
-          subtitle: device.serialNumber,
-          description: `Status: ${device.status} | Customer: ${device.customerName}`,
-          url: `/devices/${device.id}`,
-          metadata: {
-            deviceId: device.id,
-            serialNumber: device.serialNumber,
-            model: device.model,
-            brand: device.brand,
-            status: device.status,
-            customerName: device.customerName,
-            customerEmail: device.customerEmail,
-          },
-          relevance: this.calculateRelevance(query, `${device.brand} ${device.model} ${device.serialNumber}`),
-          createdAt: device.createdAt.toISOString(),
-          updatedAt: device.updatedAt?.toISOString(),
-        });
-      }
-
-      // Search customers
-      const customerResults = await db
-        .select({
-          id: customers.id,
-          name: customers.name,
-          email: customers.email,
-          company: customers.company,
-          phone: customers.phone,
-          createdAt: customers.createdAt,
-          updatedAt: customers.updatedAt,
-        })
-        .from(customers)
-        .where(or(
-          like(sql`LOWER(${customers.name})`, searchTerm),
-          like(sql`LOWER(${customers.email})`, searchTerm),
-          like(sql`LOWER(${customers.company})`, searchTerm),
-          like(sql`LOWER(${customers.phone})`, searchTerm)
-        ))
-        .limit(10);
-
-      for (const customer of customerResults) {
-        results.push({
-          id: `customer_${customer.id}`,
-          type: 'customer',
-          title: customer.name,
-          subtitle: customer.email,
-          description: `Company: ${customer.company || 'N/A'} | Phone: ${customer.phone || 'N/A'}`,
-          url: `/customers/${customer.id}`,
-          metadata: {
-            customerId: customer.id,
-            name: customer.name,
-            email: customer.email,
-            company: customer.company,
-            phone: customer.phone,
-          },
-          relevance: this.calculateRelevance(query, `${customer.name} ${customer.email} ${customer.company || ''}`),
-          createdAt: customer.createdAt.toISOString(),
-          updatedAt: customer.updatedAt?.toISOString(),
-        });
-      }
-
-      // Search agent tickets
-      const ticketResults = await db
-        .select({
-          id: agentTickets.id,
-          subject: agentTickets.subject,
-          priority: agentTickets.priority,
-          status: agentTickets.status,
-          createdAt: agentTickets.createdAt,
-          updatedAt: agentTickets.updatedAt,
-          deviceModel: devices.model,
-          deviceSerial: devices.serialNumber,
-          customerName: customers.name,
-        })
-        .from(agentTickets)
-        .leftJoin(devices, eq(agentTickets.deviceId, devices.id))
-        .leftJoin(customers, eq(devices.customerId, customers.id))
-        .where(or(
-          like(sql`LOWER(${agentTickets.subject})`, searchTerm),
-          like(sql`LOWER(${devices.model})`, searchTerm),
-          like(sql`LOWER(${devices.serialNumber})`, searchTerm),
-          like(sql`LOWER(${customers.name})`, searchTerm)
-        ))
-        .limit(10);
-
-      for (const ticket of ticketResults) {
-        results.push({
-          id: `ticket_${ticket.id}`,
-          type: 'ticket',
-          title: ticket.subject,
-          subtitle: `${ticket.deviceModel} (${ticket.deviceSerial})`,
-          description: `Priority: ${ticket.priority} | Status: ${ticket.status} | Customer: ${ticket.customerName}`,
-          url: `/agent-tickets/${ticket.id}`,
-          metadata: {
-            ticketId: ticket.id,
-            subject: ticket.subject,
-            priority: ticket.priority,
-            status: ticket.status,
-            deviceModel: ticket.deviceModel,
-            deviceSerial: ticket.deviceSerial,
-            customerName: ticket.customerName,
-          },
-          relevance: this.calculateRelevance(query, `${ticket.subject} ${ticket.deviceModel} ${ticket.deviceSerial}`),
-          createdAt: ticket.createdAt.toISOString(),
-          updatedAt: ticket.updatedAt?.toISOString(),
-        });
-      }
-
-      // Search vendors
-      const vendorResults = await db
-        .select({
-          id: vendors.id,
-          name: vendors.name,
-          email: vendors.contactEmail,
-          phone: vendors.contactPhone,
-          website: vendors.website,
-          createdAt: vendors.createdAt,
-          updatedAt: vendors.updatedAt,
-        })
-        .from(vendors)
-        .where(or(
-          like(sql`LOWER(${vendors.name})`, searchTerm),
-          like(sql`LOWER(${vendors.contactEmail})`, searchTerm),
-          like(sql`LOWER(${vendors.contactPhone})`, searchTerm)
-        ))
-        .limit(10);
-
-      for (const vendor of vendorResults) {
-        results.push({
-          id: `vendor_${vendor.id}`,
-          type: 'vendor',
-          title: vendor.name,
-          subtitle: vendor.contactEmail || 'No email',
-          description: `Phone: ${vendor.contactPhone || 'N/A'} | Website: ${vendor.website || 'N/A'}`,
-          url: `/vendors/${vendor.id}`,
-          metadata: {
-            vendorId: vendor.id,
-            contactEmail: vendor.email,
-            contactPhone: vendor.phone,
-          },
-          relevance: this.calculateRelevance(query, `${vendor.name} ${vendor.email || ''} ${vendor.phone || ''}`),
-          createdAt: vendor.createdAt?.toISOString(),
-          updatedAt: vendor.updatedAt?.toISOString(),
-        });
-      }
-
-      // Sort by relevance
-      results.sort((a, b) => b.relevance - a.relevance);
-
-      return results;
-    } catch (error) {
-      logger.error("Error performing global search", { error, query });
-      throw new DatabaseError("Failed to perform global search", error as Error);
-    }
-  }
-
-  // Calculate search relevance score
-  private calculateRelevance(query: string, text: string): number {
-    const queryLower = query.toLowerCase();
-    const textLower = text.toLowerCase();
-    
-    // Exact match gets highest score
-    if (textLower.includes(queryLower)) {
-      return 10;
-    }
-    
-    // Check for partial matches
-    const queryWords = queryLower.split(' ').filter(word => word.length > 0);
-    let score = 0;
-    
-    for (const word of queryWords) {
-      if (textLower.includes(word)) {
-        score += 5;
-      }
-    }
-    
-    return score;
-  }
-
-  // Audit log operations
-  async getAuditLogs(options?: { 
-    userId?: string; 
-    entity?: string; 
-    action?: string; 
-    limit?: number; 
-    offset?: number; 
-    startDate?: Date; 
-    endDate?: Date; 
-  }): Promise<AuditLog[]> {
-    try {
-      let query = db.select().from(auditLogs);
-      
-      const conditions = [];
-      if (options?.userId) conditions.push(eq(auditLogs.userId, options.userId));
-      if (options?.entity) conditions.push(eq(auditLogs.entity, options.entity as any));
-      if (options?.action) conditions.push(eq(auditLogs.action, options.action as any));
-      if (options?.startDate) conditions.push(gte(auditLogs.timestamp, options.startDate));
-      if (options?.endDate) conditions.push(lte(auditLogs.timestamp, options.endDate));
-      
-      if (conditions.length > 0) {
-        query = query.where(and(...conditions));
-      }
-      
-      query = query.orderBy(desc(auditLogs.timestamp));
-      
-      if (options?.limit) {
-        query = query.limit(options.limit);
-      }
-      
-      if (options?.offset) {
-        query = query.offset(options.offset);
-      }
-      
-      return await query;
-    } catch (error) {
-      logger.error("Error fetching audit logs", { error });
-      throw new DatabaseError("Failed to fetch audit logs", error as Error);
-    }
-  }
-
-  async createAuditLog(log: InsertAuditLog): Promise<AuditLog> {
-    try {
-      const [newLog] = await db.insert(auditLogs).values(log).returning();
-      return newLog;
-    } catch (error) {
-      logger.error("Error creating audit log", { error });
-      throw new DatabaseError("Failed to create audit log", error as Error);
-    }
-  }
-
-  async getAuditLogsByEntity(entity: string, entityId: string): Promise<AuditLog[]> {
-    try {
-      return await db
-        .select()
-        .from(auditLogs)
-        .where(and(
-          eq(auditLogs.entity, entity as any),
-          eq(auditLogs.entityId, entityId)
-        ))
-        .orderBy(desc(auditLogs.timestamp));
-    } catch (error) {
-      logger.error("Error fetching audit logs by entity", { error });
-      throw new DatabaseError("Failed to fetch audit logs by entity", error as Error);
-    }
   }
 }
 

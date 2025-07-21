@@ -1,0 +1,206 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Plus, 
+  Search, 
+  Building2,
+  Phone,
+  Mail,
+  MapPin,
+  Package,
+  User
+} from "lucide-react";
+
+interface Vendor {
+  id: number;
+  name: string;
+  contactPerson?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  isActive: boolean;
+  deviceCount: number;
+  activeDevices: number;
+  createdAt: string;
+  lastActivity?: string;
+}
+
+export function VendorsPage() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+
+  const { data: vendors = [], isLoading } = useQuery<Vendor[]>({
+    queryKey: ["/api/vendors", { search: searchTerm, status: statusFilter }],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (searchTerm) params.append("search", searchTerm);
+      if (statusFilter) params.append("status", statusFilter);
+      
+      const response = await fetch(`/api/vendors?${params}`);
+      if (!response.ok) {
+        throw new Error("Failed to fetch vendors");
+      }
+      return response.json();
+    },
+  });
+
+  const filteredVendors = vendors.filter(vendor => {
+    const matchesSearch = !searchTerm || 
+      vendor.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (vendor.contactPerson && vendor.contactPerson.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (vendor.phone && vendor.phone.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (vendor.email && vendor.email.toLowerCase().includes(searchTerm.toLowerCase()));
+    
+    const matchesStatus = !statusFilter || 
+      (statusFilter === "active" && vendor.isActive) ||
+      (statusFilter === "inactive" && !vendor.isActive);
+    
+    return matchesSearch && matchesStatus;
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-lg">Loading vendors...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Vendors</h1>
+          <p className="text-gray-600">Manage vendor partnerships and device assignments</p>
+        </div>
+        <Button className="flex items-center space-x-2">
+          <Plus className="h-4 w-4" />
+          <span>Add Vendor</span>
+        </Button>
+      </div>
+
+      {/* Filters */}
+      <div className="flex gap-4 items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Input
+            placeholder="Search vendors..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="">All Status</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </div>
+
+      {/* Vendors Grid */}
+      {filteredVendors.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <Building2 className="h-12 w-12 text-gray-400 mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 mb-2">No vendors found</h3>
+            <p className="text-gray-600 text-center max-w-sm">
+              {searchTerm || statusFilter
+                ? "No vendors match your current filters. Try adjusting your search."
+                : "No vendors have been added yet. Add your first vendor partner to get started."
+              }
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredVendors.map((vendor) => (
+            <Card key={vendor.id} className="hover:shadow-md transition-shadow">
+              <CardHeader>
+                <div className="flex justify-between items-start">
+                  <div>
+                    <CardTitle className="text-lg">{vendor.name}</CardTitle>
+                    {vendor.contactPerson && (
+                      <CardDescription className="flex items-center space-x-1 mt-1">
+                        <User className="h-3 w-3" />
+                        <span>{vendor.contactPerson}</span>
+                      </CardDescription>
+                    )}
+                  </div>
+                  <div className="flex space-x-1">
+                    <Badge variant={vendor.isActive ? "default" : "secondary"}>
+                      {vendor.isActive ? "Active" : "Inactive"}
+                    </Badge>
+                    {vendor.activeDevices > 0 && (
+                      <Badge variant="outline">
+                        {vendor.activeDevices} Devices
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  {vendor.phone && (
+                    <div className="flex items-center space-x-2 text-sm text-gray-600">
+                      <Phone className="h-4 w-4" />
+                      <span>{vendor.phone}</span>
+                    </div>
+                  )}
+
+                  {vendor.email && (
+                    <div className="flex items-center space-x-2 text-sm text-gray-600">
+                      <Mail className="h-4 w-4" />
+                      <span>{vendor.email}</span>
+                    </div>
+                  )}
+
+                  {vendor.address && (
+                    <div className="flex items-start space-x-2 text-sm text-gray-600">
+                      <MapPin className="h-4 w-4 mt-0.5" />
+                      <span className="line-clamp-2">{vendor.address}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between text-sm border-t pt-3">
+                  <div className="flex items-center space-x-2 text-gray-600">
+                    <Package className="h-4 w-4" />
+                    <span>{vendor.deviceCount} Total Devices</span>
+                  </div>
+                </div>
+
+                <div className="text-xs text-gray-500">
+                  <div>Partner since: {new Date(vendor.createdAt).toLocaleDateString()}</div>
+                  {vendor.lastActivity && (
+                    <div>Last activity: {new Date(vendor.lastActivity).toLocaleDateString()}</div>
+                  )}
+                </div>
+
+                <div className="flex space-x-2">
+                  <Button variant="outline" size="sm" className="flex-1">
+                    View Details
+                  </Button>
+                  <Button 
+                    variant={vendor.isActive ? "secondary" : "default"}
+                    size="sm" 
+                    className="flex-1"
+                  >
+                    {vendor.isActive ? "Deactivate" : "Activate"}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
