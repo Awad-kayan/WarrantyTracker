@@ -35,13 +35,11 @@ import {
   type SystemSettings,
   type InsertSystemSettings,
   type UpdateDeviceStatus,
-  type InsertFollowUpReminder,
   type AuditLog,
   type InsertAuditLog,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, sql, like, and, or, count, asc, gte, ne, lte, isNull, isNotNull } from "drizzle-orm";
-import { getCached, setCached, cacheKeys, invalidateDeviceCache, invalidateCustomerCache, invalidateVendorCache, invalidateProductCache, invalidateQuotationCache } from "./cache";
+import { eq, desc, sql, like, and, or, count, asc, gte, ne, lte, isNull, isNotNull, ilike } from "drizzle-orm";
 import { getBusinessDaysDifference } from "./utils/businessDays";
 import { logger } from "./utils/logger";
 import { AppError, DatabaseError, NotFoundError, ConflictError } from "./utils/errorHandler";
@@ -184,59 +182,7 @@ export interface IStorage {
     updatedAt?: string;
   }[]>;
 
-  // CRM - Product operations
-  getProducts(search?: string): Promise<Product[]>;
-  getProduct(id: number): Promise<Product | undefined>;
-  createProduct(product: InsertProduct): Promise<Product>;
-  updateProduct(id: number, product: Partial<InsertProduct>): Promise<Product>;
-  deleteProduct(id: number): Promise<boolean>;
 
-  // CRM - Quotation operations
-  getQuotations(search?: string): Promise<QuotationWithRelations[]>;
-  getQuotation(id: number): Promise<QuotationWithRelations | undefined>;
-  createQuotation(quotation: InsertQuotation): Promise<Quotation>;
-  updateQuotation(id: number, quotation: Partial<InsertQuotation>): Promise<Quotation>;
-  deleteQuotation(id: number): Promise<boolean>;
-
-  // CRM - Quotation item operations
-  getQuotationItems(quotationId: number): Promise<(QuotationItem & { product: Product })[]>;
-  createQuotationItem(item: InsertQuotationItem): Promise<QuotationItem>;
-  updateQuotationItem(id: number, item: Partial<InsertQuotationItem>): Promise<QuotationItem>;
-  deleteQuotationItem(id: number): Promise<boolean>;
-
-  // Sales Pipeline - Order operations
-  getOrders(search?: string): Promise<OrderWithRelations[]>;
-  getOrder(id: number): Promise<OrderWithRelations | undefined>;
-  createOrder(order: InsertOrder): Promise<Order>;
-  updateOrder(id: number, order: Partial<InsertOrder>): Promise<Order>;
-  deleteOrder(id: number): Promise<boolean>;
-  convertQuotationToOrder(quotationId: number, userId: string): Promise<Order>;
-
-  // Sales Pipeline - Order item operations
-  getOrderItems(orderId: number): Promise<(OrderItem & { product: Product })[]>;
-  createOrderItem(item: InsertOrderItem): Promise<OrderItem>;
-  updateOrderItem(id: number, item: Partial<InsertOrderItem>): Promise<OrderItem>;
-  deleteOrderItem(id: number): Promise<boolean>;
-
-  // Sales Pipeline - Invoice operations
-  getInvoices(search?: string): Promise<InvoiceWithRelations[]>;
-  getInvoice(id: number): Promise<InvoiceWithRelations | undefined>;
-  createInvoice(invoice: InsertInvoice): Promise<Invoice>;
-  updateInvoice(id: number, invoice: Partial<InsertInvoice>): Promise<Invoice>;
-  deleteInvoice(id: number): Promise<boolean>;
-  generateInvoiceFromOrder(orderId: number, userId: string): Promise<Invoice>;
-
-  // Sales Pipeline - Invoice item operations
-  getInvoiceItems(invoiceId: number): Promise<(InvoiceItem & { product: Product })[]>;
-  createInvoiceItem(item: InsertInvoiceItem): Promise<InvoiceItem>;
-  updateInvoiceItem(id: number, item: Partial<InsertInvoiceItem>): Promise<InvoiceItem>;
-  deleteInvoiceItem(id: number): Promise<boolean>;
-
-  // CRM - Communication log operations
-  getCommunicationLogs(customerId?: number, quotationId?: number): Promise<(CommunicationLog & { user: User })[]>;
-  createCommunicationLog(log: InsertCommunicationLog): Promise<CommunicationLog>;
-  updateCommunicationLog(id: number, log: Partial<InsertCommunicationLog>): Promise<CommunicationLog>;
-  deleteCommunicationLog(id: number): Promise<boolean>;
 
   // Audit Log operations
   getAuditLogs(options?: { 
@@ -344,31 +290,19 @@ export class DatabaseStorage implements IStorage {
   // Customer operations
   async getCustomers(search?: string): Promise<Customer[]> {
     try {
-      const cacheKey = search ? `${cacheKeys.CUSTOMERS}:${search}` : cacheKeys.CUSTOMERS;
-      
-      // Check cache first
-      const cached = getCached<Customer[]>(cacheKey);
-      if (cached) {
-        logger.debug('Customers loaded from cache', { search, count: cached.length });
-        return cached;
-      }
-
-      const query = db.select().from(customers);
+      let query = db.select().from(customers);
       
       if (search) {
-        query.where(
+        query = query.where(
           or(
-            like(customers.name, `%${search}%`),
-            like(customers.email, `%${search}%`),
-            like(customers.company, `%${search}%`)
+            ilike(customers.name, `%${search}%`),
+            ilike(customers.email, `%${search}%`),
+            ilike(customers.company, `%${search}%`)
           )
         );
       }
       
       const result = await query.orderBy(desc(customers.createdAt));
-      
-      // Cache the result
-      setCached(cacheKey, result);
       logger.debug('Customers loaded from database', { search, count: result.length });
       
       return result;
@@ -387,10 +321,9 @@ export class DatabaseStorage implements IStorage {
     try {
       const [newCustomer] = await db.insert(customers).values(customer).returning();
       
-      // Invalidate cache
-      invalidateCustomerCache();
+
       
-      logger.audit('Customer created', 'system', { 
+      logger.info('Customer created:', { 
         customerId: newCustomer.id, 
         name: newCustomer.name,
         email: newCustomer.email 
@@ -2044,8 +1977,8 @@ export class DatabaseStorage implements IStorage {
         .select({
           id: vendors.id,
           name: vendors.name,
-          email: vendors.email,
-          phone: vendors.phone,
+          email: vendors.contactEmail,
+          phone: vendors.contactPhone,
           website: vendors.website,
           createdAt: vendors.createdAt,
           updatedAt: vendors.updatedAt,
@@ -2053,8 +1986,8 @@ export class DatabaseStorage implements IStorage {
         .from(vendors)
         .where(or(
           like(sql`LOWER(${vendors.name})`, searchTerm),
-          like(sql`LOWER(${vendors.email})`, searchTerm),
-          like(sql`LOWER(${vendors.phone})`, searchTerm)
+          like(sql`LOWER(${vendors.contactEmail})`, searchTerm),
+          like(sql`LOWER(${vendors.contactPhone})`, searchTerm)
         ))
         .limit(10);
 
@@ -2063,18 +1996,16 @@ export class DatabaseStorage implements IStorage {
           id: `vendor_${vendor.id}`,
           type: 'vendor',
           title: vendor.name,
-          subtitle: vendor.email,
-          description: `Phone: ${vendor.phone || 'N/A'} | Website: ${vendor.website || 'N/A'}`,
+          subtitle: vendor.contactEmail || 'No email',
+          description: `Phone: ${vendor.contactPhone || 'N/A'} | Website: ${vendor.website || 'N/A'}`,
           url: `/vendors/${vendor.id}`,
           metadata: {
             vendorId: vendor.id,
-            name: vendor.name,
-            email: vendor.email,
-            phone: vendor.phone,
-            website: vendor.website,
+            contactEmail: vendor.email,
+            contactPhone: vendor.phone,
           },
-          relevance: this.calculateRelevance(query, `${vendor.name} ${vendor.email || ''}`),
-          createdAt: vendor.createdAt.toISOString(),
+          relevance: this.calculateRelevance(query, `${vendor.name} ${vendor.email || ''} ${vendor.phone || ''}`),
+          createdAt: vendor.createdAt?.toISOString(),
           updatedAt: vendor.updatedAt?.toISOString(),
         });
       }
@@ -2112,1164 +2043,8 @@ export class DatabaseStorage implements IStorage {
     return score;
   }
 
-  // CRM - Product operations
-  async getProducts(search?: string): Promise<Product[]> {
-    try {
-      const cacheKey = cacheKeys.products(search);
-      let productsList = await getCached<Product[]>(cacheKey);
-      
-      if (!productsList) {
-        const query = db.select().from(products);
-        if (search) {
-          query.where(
-            or(
-              like(products.name, `%${search}%`),
-              like(products.sku, `%${search}%`),
-              like(products.brand, `%${search}%`)
-            )
-          );
-        }
-        productsList = await query.orderBy(asc(products.name));
-        await setCached(cacheKey, productsList, 300); // 5 minutes
-      }
-      
-      logger.debug('Products loaded', { search, count: productsList.length });
-      return productsList;
-    } catch (error) {
-      logger.error('Error loading products', { error });
-      throw new DatabaseError('Failed to load products');
-    }
-  }
-
-  async getProduct(id: number): Promise<Product | undefined> {
-    try {
-      const [product] = await db.select().from(products).where(eq(products.id, id));
-      return product;
-    } catch (error) {
-      logger.error('Error loading product', { id, error });
-      throw new DatabaseError('Failed to load product');
-    }
-  }
-
-  async createProduct(product: InsertProduct): Promise<Product> {
-    try {
-      // Convert numeric fields to strings for the database
-      const productData = {
-        ...product,
-        price: product.price?.toString() || '0',
-        costPrice: product.costPrice?.toString() || null,
-      };
-      
-      const [newProduct] = await db.insert(products).values(productData).returning();
-      invalidateProductCache();
-      logger.info('Product created', { id: newProduct.id, name: newProduct.name });
-      return newProduct;
-    } catch (error) {
-      logger.error('Error creating product', { error });
-      throw new DatabaseError('Failed to create product');
-    }
-  }
-
-  async updateProduct(id: number, product: Partial<InsertProduct>): Promise<Product> {
-    try {
-      const [updatedProduct] = await db.update(products).set(product).where(eq(products.id, id)).returning();
-      if (!updatedProduct) {
-        throw new NotFoundError('Product not found');
-      }
-      invalidateProductCache();
-      logger.info('Product updated', { id, name: updatedProduct.name });
-      return updatedProduct;
-    } catch (error) {
-      logger.error('Error updating product', { id, error });
-      throw new DatabaseError('Failed to update product');
-    }
-  }
-
-  async deleteProduct(id: number): Promise<boolean> {
-    try {
-      const result = await db.delete(products).where(eq(products.id, id));
-      invalidateProductCache();
-      logger.info('Product deleted', { id });
-      return result.rowCount > 0;
-    } catch (error) {
-      logger.error('Error deleting product', { id, error });
-      throw new DatabaseError('Failed to delete product');
-    }
-  }
-
-  // CRM - Quotation operations
-  async getQuotations(search?: string): Promise<QuotationWithRelations[]> {
-    try {
-      const cacheKey = cacheKeys.quotations(search);
-      let quotationsList = await getCached<QuotationWithRelations[]>(cacheKey);
-      
-      if (!quotationsList) {
-        const query = db.select({
-          id: quotations.id,
-          quotationNumber: quotations.quotationNumber,
-          customerId: quotations.customerId,
-          status: quotations.status,
-          totalAmount: quotations.totalAmount,
-          discountAmount: quotations.discountAmount,
-          taxRate: quotations.taxRate,
-          validityPeriod: quotations.validityPeriod,
-          paymentTerms: quotations.paymentTerms,
-          notes: quotations.notes,
-          createdById: quotations.createdById,
-          createdAt: quotations.createdAt,
-          updatedAt: quotations.updatedAt,
-          customer: customers,
-          createdBy: users,
-        })
-        .from(quotations)
-        .leftJoin(customers, eq(quotations.customerId, customers.id))
-        .leftJoin(users, eq(quotations.createdById, users.id));
-        
-        if (search) {
-          query.where(
-            or(
-              like(quotations.quotationNumber, `%${search}%`),
-              like(customers.name, `%${search}%`),
-              like(customers.email, `%${search}%`)
-            )
-          );
-        }
-        
-        const results = await query.orderBy(desc(quotations.createdAt));
-        
-        // Get items for each quotation
-        quotationsList = await Promise.all(results.map(async (quotation) => {
-          try {
-            const items = await this.getQuotationItems(quotation.id);
-            return {
-              ...quotation,
-              items,
-              communicationLogs: [],
-              followUpReminders: [],
-            };
-          } catch (error) {
-            logger.error('Error loading quotation items', { quotationId: quotation.id, error });
-            return {
-              ...quotation,
-              items: [],
-              communicationLogs: [],
-              followUpReminders: [],
-            };
-          }
-        }));
-        
-        await setCached(cacheKey, quotationsList, 300);
-      }
-      
-      logger.debug('Quotations loaded', { search, count: quotationsList.length });
-      return quotationsList;
-    } catch (error) {
-      logger.error('Error loading quotations', { error });
-      throw new DatabaseError('Failed to load quotations');
-    }
-  }
-
-  async getQuotation(id: number): Promise<QuotationWithRelations | undefined> {
-    try {
-      const [quotation] = await db.select({
-        id: quotations.id,
-        quotationNumber: quotations.quotationNumber,
-        customerId: quotations.customerId,
-        status: quotations.status,
-        totalAmount: quotations.totalAmount,
-        discountAmount: quotations.discountAmount,
-        taxRate: quotations.taxRate,
-        validityPeriod: quotations.validityPeriod,
-        paymentTerms: quotations.paymentTerms,
-        notes: quotations.notes,
-        createdById: quotations.createdById,
-        createdAt: quotations.createdAt,
-        updatedAt: quotations.updatedAt,
-        customer: customers,
-        createdBy: users,
-      })
-      .from(quotations)
-      .leftJoin(customers, eq(quotations.customerId, customers.id))
-      .leftJoin(users, eq(quotations.createdById, users.id))
-      .where(eq(quotations.id, id));
-
-      if (!quotation) {
-        return undefined;
-      }
-
-      try {
-        const items = await this.getQuotationItems(quotation.id);
-        return {
-          ...quotation,
-          items,
-          communicationLogs: [],
-          followUpReminders: [],
-        };
-      } catch (error) {
-        logger.error('Error loading quotation items', { quotationId: quotation.id, error });
-        return {
-          ...quotation,
-          items: [],
-          communicationLogs: [],
-          followUpReminders: [],
-        };
-      }
-    } catch (error) {
-      logger.error('Error loading quotation', { id, error });
-      throw new DatabaseError('Failed to load quotation');
-    }
-  }
-
-  async createQuotation(quotation: InsertQuotation): Promise<Quotation> {
-    try {
-      // Generate quotation number
-      const quotationNumber = `Q${Date.now()}`;
-      
-      // Convert numeric fields to integers for the database
-      const quotationData = {
-        quotationNumber,
-        title: quotation.title,
-        customerId: quotation.customerId,
-        clientName: quotation.clientName,
-        clientEmail: quotation.clientEmail,
-        clientPhone: quotation.clientPhone,
-        createdById: quotation.createdById,
-        status: quotation.status || 'draft',
-        validityPeriod: quotation.validityPeriod || '30_days',
-        paymentTerms: quotation.paymentTerms || 'net_30',
-        subtotal: Math.round((quotation.subtotal || 0) * 100), // Convert to cents
-        taxRate: Math.round((quotation.taxRate || 0) * 100), // Convert percentage to basis points
-        taxAmount: Math.round((quotation.taxAmount || 0) * 100), // Convert to cents
-        discountType: quotation.discountType || 'amount',
-        discountValue: Math.round((quotation.discountValue || 0) * 100), // Convert to cents
-        discountAmount: Math.round((quotation.discountAmount || 0) * 100), // Convert to cents
-        totalAmount: Math.round((quotation.totalAmount || 0) * 100), // Convert to cents
-        notes: quotation.notes || null,
-        internalNotes: quotation.internalNotes || null,
-      };
-      
-      const [newQuotation] = await db.insert(quotations).values(quotationData).returning();
-      
-      invalidateQuotationCache();
-      logger.info('Quotation created', { id: newQuotation.id, quotationNumber });
-      return newQuotation;
-    } catch (error) {
-      logger.error('Error creating quotation', { error });
-      throw new DatabaseError('Failed to create quotation');
-    }
-  }
-
-  async updateQuotation(id: number, quotation: Partial<InsertQuotation>): Promise<Quotation> {
-    try {
-      const [updatedQuotation] = await db.update(quotations).set(quotation).where(eq(quotations.id, id)).returning();
-      if (!updatedQuotation) {
-        throw new NotFoundError('Quotation not found');
-      }
-      invalidateQuotationCache();
-      logger.info('Quotation updated', { id, quotationNumber: updatedQuotation.quotationNumber });
-      return updatedQuotation;
-    } catch (error) {
-      logger.error('Error updating quotation', { id, error });
-      throw new DatabaseError('Failed to update quotation');
-    }
-  }
-
-  async deleteQuotation(id: number): Promise<boolean> {
-    try {
-      const result = await db.delete(quotations).where(eq(quotations.id, id));
-      invalidateQuotationCache();
-      logger.info('Quotation deleted', { id });
-      return result.rowCount > 0;
-    } catch (error) {
-      logger.error('Error deleting quotation', { id, error });
-      throw new DatabaseError('Failed to delete quotation');
-    }
-  }
-
-  // CRM - Quotation item operations
-  async getQuotationItems(quotationId: number): Promise<(QuotationItem & { product: Product })[]> {
-    try {
-      const items = await db.select({
-        id: quotationItems.id,
-        quotationId: quotationItems.quotationId,
-        productId: quotationItems.productId,
-        quantity: quotationItems.quantity,
-        unitPrice: quotationItems.unitPrice,
-        totalPrice: quotationItems.totalPrice,
-        createdAt: quotationItems.createdAt,
-        product: products,
-      })
-      .from(quotationItems)
-      .leftJoin(products, eq(quotationItems.productId, products.id))
-      .where(eq(quotationItems.quotationId, quotationId))
-      .orderBy(asc(quotationItems.createdAt));
-      
-      return items;
-    } catch (error) {
-      logger.error('Error loading quotation items', { quotationId, error });
-      throw new DatabaseError('Failed to load quotation items');
-    }
-  }
-
-  async createQuotationItem(item: InsertQuotationItem): Promise<QuotationItem> {
-    try {
-      // Calculate item-level discount amount
-      const unitPriceInCents = Math.round(item.unitPrice * 100);
-      const costInCents = Math.round(item.cost * 100);
-      let itemDiscountAmount = 0;
-      
-      if (item.itemDiscountType === 'percentage') {
-        itemDiscountAmount = Math.round((unitPriceInCents * item.quantity * item.itemDiscountValue) / 100);
-      } else if (item.itemDiscountType === 'amount') {
-        itemDiscountAmount = Math.round(item.itemDiscountValue * 100);
-      }
-      
-      const totalPrice = Math.round(item.quantity * unitPriceInCents) - itemDiscountAmount;
-      
-      const [newItem] = await db.insert(quotationItems).values({
-        quotationId: item.quotationId,
-        productId: item.productId,
-        modelNumber: item.modelNumber,
-        description: item.description,
-        quantity: item.quantity,
-        unitPrice: unitPriceInCents,
-        cost: costInCents,
-        itemDiscountType: item.itemDiscountType || 'none',
-        itemDiscountValue: Math.round((item.itemDiscountValue || 0) * 100),
-        itemDiscountAmount,
-        totalPrice,
-        notes: item.notes || null,
-      }).returning();
-      
-      invalidateQuotationCache();
-      logger.info('Quotation item created', { id: newItem.id, quotationId: newItem.quotationId });
-      return newItem;
-    } catch (error) {
-      logger.error('Error creating quotation item', { error });
-      throw new DatabaseError('Failed to create quotation item');
-    }
-  }
-
-  async updateQuotationItem(id: number, item: Partial<InsertQuotationItem>): Promise<QuotationItem> {
-    try {
-      const updateData: any = { ...item };
-      
-      if (item.quantity !== undefined || item.unitPrice !== undefined) {
-        const [existingItem] = await db.select().from(quotationItems).where(eq(quotationItems.id, id));
-        if (existingItem) {
-          const quantity = item.quantity !== undefined ? item.quantity : existingItem.quantity;
-          const unitPrice = item.unitPrice !== undefined ? item.unitPrice : existingItem.unitPrice;
-          updateData.totalPrice = quantity * unitPrice;
-        }
-      }
-      
-      const [updatedItem] = await db.update(quotationItems).set(updateData).where(eq(quotationItems.id, id)).returning();
-      if (!updatedItem) {
-        throw new NotFoundError('Quotation item not found');
-      }
-      
-      invalidateQuotationCache();
-      logger.info('Quotation item updated', { id });
-      return updatedItem;
-    } catch (error) {
-      logger.error('Error updating quotation item', { id, error });
-      throw new DatabaseError('Failed to update quotation item');
-    }
-  }
-
-  async deleteQuotationItem(id: number): Promise<boolean> {
-    try {
-      const result = await db.delete(quotationItems).where(eq(quotationItems.id, id));
-      invalidateQuotationCache();
-      logger.info('Quotation item deleted', { id });
-      return result.rowCount > 0;
-    } catch (error) {
-      logger.error('Error deleting quotation item', { id, error });
-      throw new DatabaseError('Failed to delete quotation item');
-    }
-  }
-
-  // CRM - Communication log operations
-  async getCommunicationLogs(customerId?: number, quotationId?: number): Promise<(CommunicationLog & { user: User })[]> {
-    try {
-      const query = db.select({
-        id: communicationLogs.id,
-        customerId: communicationLogs.customerId,
-        quotationId: communicationLogs.quotationId,
-        userId: communicationLogs.userId,
-        type: communicationLogs.type,
-        subject: communicationLogs.subject,
-        content: communicationLogs.content,
-        direction: communicationLogs.direction,
-        scheduledDate: communicationLogs.scheduledDate,
-        completedDate: communicationLogs.completedDate,
-        followUpDate: communicationLogs.followUpDate,
-        createdAt: communicationLogs.createdAt,
-        user: users,
-      })
-      .from(communicationLogs)
-      .leftJoin(users, eq(communicationLogs.userId, users.id));
-      
-      if (customerId) {
-        query.where(eq(communicationLogs.customerId, customerId));
-      }
-      
-      if (quotationId) {
-        query.where(eq(communicationLogs.quotationId, quotationId));
-      }
-      
-      const logs = await query.orderBy(desc(communicationLogs.createdAt));
-      return logs;
-    } catch (error) {
-      logger.error('Error loading communication logs', { customerId, quotationId, error });
-      throw new DatabaseError('Failed to load communication logs');
-    }
-  }
-
-  async createCommunicationLog(log: InsertCommunicationLog): Promise<CommunicationLog> {
-    try {
-      const [newLog] = await db.insert(communicationLogs).values(log).returning();
-      logger.info('Communication log created', { id: newLog.id, type: newLog.type });
-      return newLog;
-    } catch (error) {
-      logger.error('Error creating communication log', { error });
-      throw new DatabaseError('Failed to create communication log');
-    }
-  }
-
-  async updateCommunicationLog(id: number, log: Partial<InsertCommunicationLog>): Promise<CommunicationLog> {
-    try {
-      const [updatedLog] = await db.update(communicationLogs).set(log).where(eq(communicationLogs.id, id)).returning();
-      if (!updatedLog) {
-        throw new NotFoundError('Communication log not found');
-      }
-      logger.info('Communication log updated', { id });
-      return updatedLog;
-    } catch (error) {
-      logger.error('Error updating communication log', { id, error });
-      throw new DatabaseError('Failed to update communication log');
-    }
-  }
-
-  async deleteCommunicationLog(id: number): Promise<boolean> {
-    try {
-      const result = await db.delete(communicationLogs).where(eq(communicationLogs.id, id));
-      logger.info('Communication log deleted', { id });
-      return result.rowCount > 0;
-    } catch (error) {
-      logger.error('Error deleting communication log', { id, error });
-      throw new DatabaseError('Failed to delete communication log');
-    }
-  }
-
-  // CRM - Follow-up reminder operations
-  async getFollowUpReminders(customerId?: number, quotationId?: number): Promise<(FollowUpReminder & { user: User })[]> {
-    try {
-      const query = db.select({
-        id: followUpReminders.id,
-        customerId: followUpReminders.customerId,
-        quotationId: followUpReminders.quotationId,
-        userId: followUpReminders.userId,
-        title: followUpReminders.title,
-        description: followUpReminders.description,
-        reminderDate: followUpReminders.reminderDate,
-        priority: followUpReminders.priority,
-        isCompleted: followUpReminders.isCompleted,
-        completedAt: followUpReminders.completedAt,
-        createdAt: followUpReminders.createdAt,
-        updatedAt: followUpReminders.updatedAt,
-        user: users,
-      })
-      .from(followUpReminders)
-      .leftJoin(users, eq(followUpReminders.userId, users.id));
-      
-      if (customerId) {
-        query.where(eq(followUpReminders.customerId, customerId));
-      }
-      
-      if (quotationId) {
-        query.where(eq(followUpReminders.quotationId, quotationId));
-      }
-      
-      const reminders = await query.orderBy(desc(followUpReminders.reminderDate));
-      return reminders;
-    } catch (error) {
-      logger.error('Error loading follow-up reminders', { customerId, quotationId, error });
-      throw new DatabaseError('Failed to load follow-up reminders');
-    }
-  }
-
-  async createFollowUpReminder(reminder: InsertFollowUpReminder): Promise<FollowUpReminder> {
-    try {
-      const [newReminder] = await db.insert(followUpReminders).values(reminder).returning();
-      logger.info('Follow-up reminder created', { id: newReminder.id, title: newReminder.title });
-      return newReminder;
-    } catch (error) {
-      logger.error('Error creating follow-up reminder', { error });
-      throw new DatabaseError('Failed to create follow-up reminder');
-    }
-  }
-
-  async updateFollowUpReminder(id: number, reminder: Partial<InsertFollowUpReminder>): Promise<FollowUpReminder> {
-    try {
-      const [updatedReminder] = await db.update(followUpReminders).set(reminder).where(eq(followUpReminders.id, id)).returning();
-      if (!updatedReminder) {
-        throw new NotFoundError('Follow-up reminder not found');
-      }
-      logger.info('Follow-up reminder updated', { id });
-      return updatedReminder;
-    } catch (error) {
-      logger.error('Error updating follow-up reminder', { id, error });
-      throw new DatabaseError('Failed to update follow-up reminder');
-    }
-  }
-
-  async deleteFollowUpReminder(id: number): Promise<boolean> {
-    try {
-      const result = await db.delete(followUpReminders).where(eq(followUpReminders.id, id));
-      logger.info('Follow-up reminder deleted', { id });
-      return result.rowCount > 0;
-    } catch (error) {
-      logger.error('Error deleting follow-up reminder', { id, error });
-      throw new DatabaseError('Failed to delete follow-up reminder');
-    }
-  }
-
-  // Sales Pipeline - Order operations
-  async getOrders(search?: string): Promise<OrderWithRelations[]> {
-    try {
-      const cacheKey = `orders:${search || 'all'}`;
-      let ordersList = await getCached<OrderWithRelations[]>(cacheKey);
-      
-      if (!ordersList) {
-        const query = db.select({
-          id: orders.id,
-          orderNumber: orders.orderNumber,
-          quotationId: orders.quotationId,
-          customerId: orders.customerId,
-          createdById: orders.createdById,
-          status: orders.status,
-          fulfillmentStatus: orders.fulfillmentStatus,
-          shippingStatus: orders.shippingStatus,
-          paymentTerms: orders.paymentTerms,
-          subtotal: orders.subtotal,
-          taxRate: orders.taxRate,
-          taxAmount: orders.taxAmount,
-          shippingCost: orders.shippingCost,
-          discountAmount: orders.discountAmount,
-          totalAmount: orders.totalAmount,
-          notes: orders.notes,
-          internalNotes: orders.internalNotes,
-          expectedDeliveryDate: orders.expectedDeliveryDate,
-          shippedDate: orders.shippedDate,
-          deliveredDate: orders.deliveredDate,
-          cancelledDate: orders.cancelledDate,
-          cancellationReason: orders.cancellationReason,
-          shippingAddress: orders.shippingAddress,
-          billingAddress: orders.billingAddress,
-          trackingNumber: orders.trackingNumber,
-          createdAt: orders.createdAt,
-          updatedAt: orders.updatedAt,
-          customer: customers,
-          createdBy: users,
-          quotation: quotations,
-        })
-        .from(orders)
-        .leftJoin(customers, eq(orders.customerId, customers.id))
-        .leftJoin(users, eq(orders.createdById, users.id))
-        .leftJoin(quotations, eq(orders.quotationId, quotations.id));
-        
-        if (search) {
-          query.where(
-            or(
-              like(orders.orderNumber, `%${search}%`),
-              like(customers.name, `%${search}%`),
-              like(customers.email, `%${search}%`)
-            )
-          );
-        }
-        
-        const results = await query.orderBy(desc(orders.createdAt));
-        
-        // Get items for each order
-        ordersList = await Promise.all(results.map(async (order) => {
-          try {
-            const items = await this.getOrderItems(order.id);
-            return {
-              ...order,
-              items,
-              invoices: [],
-            };
-          } catch (error) {
-            logger.error('Error loading order items', { orderId: order.id, error });
-            return {
-              ...order,
-              items: [],
-              invoices: [],
-            };
-          }
-        }));
-        
-        await setCached(cacheKey, ordersList, 300);
-      }
-      
-      logger.debug('Orders loaded', { search, count: ordersList.length });
-      return ordersList;
-    } catch (error) {
-      logger.error('Error loading orders', { error });
-      throw new DatabaseError('Failed to load orders');
-    }
-  }
-
-  async getOrder(id: number): Promise<OrderWithRelations | undefined> {
-    try {
-      const [order] = await db.select({
-        id: orders.id,
-        orderNumber: orders.orderNumber,
-        quotationId: orders.quotationId,
-        customerId: orders.customerId,
-        createdById: orders.createdById,
-        status: orders.status,
-        fulfillmentStatus: orders.fulfillmentStatus,
-        shippingStatus: orders.shippingStatus,
-        paymentTerms: orders.paymentTerms,
-        subtotal: orders.subtotal,
-        taxRate: orders.taxRate,
-        taxAmount: orders.taxAmount,
-        shippingCost: orders.shippingCost,
-        discountAmount: orders.discountAmount,
-        totalAmount: orders.totalAmount,
-        notes: orders.notes,
-        internalNotes: orders.internalNotes,
-        expectedDeliveryDate: orders.expectedDeliveryDate,
-        shippedDate: orders.shippedDate,
-        deliveredDate: orders.deliveredDate,
-        cancelledDate: orders.cancelledDate,
-        cancellationReason: orders.cancellationReason,
-        shippingAddress: orders.shippingAddress,
-        billingAddress: orders.billingAddress,
-        trackingNumber: orders.trackingNumber,
-        createdAt: orders.createdAt,
-        updatedAt: orders.updatedAt,
-        customer: customers,
-        createdBy: users,
-        quotation: quotations,
-      })
-      .from(orders)
-      .leftJoin(customers, eq(orders.customerId, customers.id))
-      .leftJoin(users, eq(orders.createdById, users.id))
-      .leftJoin(quotations, eq(orders.quotationId, quotations.id))
-      .where(eq(orders.id, id));
-
-      if (!order) {
-        return undefined;
-      }
-
-      try {
-        const items = await this.getOrderItems(order.id);
-        return {
-          ...order,
-          items,
-          invoices: [],
-        };
-      } catch (error) {
-        logger.error('Error loading order items', { orderId: order.id, error });
-        return {
-          ...order,
-          items: [],
-          invoices: [],
-        };
-      }
-    } catch (error) {
-      logger.error('Error loading order', { id, error });
-      throw new DatabaseError('Failed to load order');
-    }
-  }
-
-  async createOrder(order: InsertOrder): Promise<Order> {
-    try {
-      // Generate order number
-      const orderNumber = `O${Date.now()}`;
-      
-      const [newOrder] = await db.insert(orders).values({
-        ...order,
-        orderNumber,
-      }).returning();
-      
-      logger.info('Order created', { id: newOrder.id, orderNumber });
-      return newOrder;
-    } catch (error) {
-      logger.error('Error creating order', { error });
-      throw new DatabaseError('Failed to create order');
-    }
-  }
-
-  async updateOrder(id: number, order: Partial<InsertOrder>): Promise<Order> {
-    try {
-      const [updatedOrder] = await db.update(orders).set(order).where(eq(orders.id, id)).returning();
-      if (!updatedOrder) {
-        throw new NotFoundError('Order not found');
-      }
-      logger.info('Order updated', { id, orderNumber: updatedOrder.orderNumber });
-      return updatedOrder;
-    } catch (error) {
-      logger.error('Error updating order', { id, error });
-      throw new DatabaseError('Failed to update order');
-    }
-  }
-
-  async deleteOrder(id: number): Promise<boolean> {
-    try {
-      const result = await db.delete(orders).where(eq(orders.id, id));
-      logger.info('Order deleted', { id });
-      return result.rowCount > 0;
-    } catch (error) {
-      logger.error('Error deleting order', { id, error });
-      throw new DatabaseError('Failed to delete order');
-    }
-  }
-
-  async convertQuotationToOrder(quotationId: number, userId: string): Promise<Order> {
-    try {
-      const quotation = await this.getQuotation(quotationId);
-      if (!quotation) {
-        throw new NotFoundError('Quotation not found');
-      }
-
-      const newOrder = await this.createOrder({
-        quotationId,
-        customerId: quotation.customerId,
-        createdById: userId,
-        subtotal: quotation.totalAmount - quotation.discountAmount,
-        taxRate: quotation.taxRate,
-        taxAmount: 0,
-        shippingCost: 0,
-        discountAmount: quotation.discountAmount,
-        totalAmount: quotation.totalAmount,
-        paymentTerms: quotation.paymentTerms,
-        notes: quotation.notes,
-      });
-
-      // Copy quotation items to order items
-      for (const item of quotation.items) {
-        await this.createOrderItem({
-          orderId: newOrder.id,
-          productId: item.productId,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          description: item.description,
-          notes: item.notes,
-        });
-      }
-
-      logger.info('Quotation converted to order', { quotationId, orderId: newOrder.id });
-      return newOrder;
-    } catch (error) {
-      logger.error('Error converting quotation to order', { quotationId, error });
-      throw new DatabaseError('Failed to convert quotation to order');
-    }
-  }
-
-  // Sales Pipeline - Order item operations
-  async getOrderItems(orderId: number): Promise<(OrderItem & { product: Product })[]> {
-    try {
-      const items = await db.select({
-        id: orderItems.id,
-        orderId: orderItems.orderId,
-        productId: orderItems.productId,
-        quantity: orderItems.quantity,
-        unitPrice: orderItems.unitPrice,
-        totalPrice: orderItems.totalPrice,
-        description: orderItems.description,
-        notes: orderItems.notes,
-        fulfilledQuantity: orderItems.fulfilledQuantity,
-        createdAt: orderItems.createdAt,
-        product: products,
-      })
-      .from(orderItems)
-      .leftJoin(products, eq(orderItems.productId, products.id))
-      .where(eq(orderItems.orderId, orderId))
-      .orderBy(asc(orderItems.createdAt));
-      
-      return items;
-    } catch (error) {
-      logger.error('Error loading order items', { orderId, error });
-      throw new DatabaseError('Failed to load order items');
-    }
-  }
-
-  async createOrderItem(item: InsertOrderItem): Promise<OrderItem> {
-    try {
-      const totalPrice = item.quantity * item.unitPrice;
-      
-      const [newItem] = await db.insert(orderItems).values({
-        ...item,
-        totalPrice,
-      }).returning();
-      
-      logger.info('Order item created', { id: newItem.id, orderId: newItem.orderId });
-      return newItem;
-    } catch (error) {
-      logger.error('Error creating order item', { error });
-      throw new DatabaseError('Failed to create order item');
-    }
-  }
-
-  async updateOrderItem(id: number, item: Partial<InsertOrderItem>): Promise<OrderItem> {
-    try {
-      const updateData: any = { ...item };
-      
-      if (item.quantity !== undefined || item.unitPrice !== undefined) {
-        const [existingItem] = await db.select().from(orderItems).where(eq(orderItems.id, id));
-        if (existingItem) {
-          const quantity = item.quantity !== undefined ? item.quantity : existingItem.quantity;
-          const unitPrice = item.unitPrice !== undefined ? item.unitPrice : existingItem.unitPrice;
-          updateData.totalPrice = quantity * unitPrice;
-        }
-      }
-      
-      const [updatedItem] = await db.update(orderItems).set(updateData).where(eq(orderItems.id, id)).returning();
-      if (!updatedItem) {
-        throw new NotFoundError('Order item not found');
-      }
-      
-      logger.info('Order item updated', { id });
-      return updatedItem;
-    } catch (error) {
-      logger.error('Error updating order item', { id, error });
-      throw new DatabaseError('Failed to update order item');
-    }
-  }
-
-  async deleteOrderItem(id: number): Promise<boolean> {
-    try {
-      const result = await db.delete(orderItems).where(eq(orderItems.id, id));
-      logger.info('Order item deleted', { id });
-      return result.rowCount > 0;
-    } catch (error) {
-      logger.error('Error deleting order item', { id, error });
-      throw new DatabaseError('Failed to delete order item');
-    }
-  }
-
-  // Helper method to get order invoices
-  async getOrderInvoices(orderId: number): Promise<Invoice[]> {
-    try {
-      const invoicesList = await db.select().from(invoices).where(eq(invoices.orderId, orderId));
-      return invoicesList;
-    } catch (error) {
-      logger.error('Error loading order invoices', { orderId, error });
-      throw new DatabaseError('Failed to load order invoices');
-    }
-  }
-
-  // Sales Pipeline - Invoice operations
-  async getInvoices(search?: string): Promise<InvoiceWithRelations[]> {
-    try {
-      const cacheKey = `invoices:${search || 'all'}`;
-      let invoicesList = await getCached<InvoiceWithRelations[]>(cacheKey);
-      
-      if (!invoicesList) {
-        const query = db.select({
-          id: invoices.id,
-          invoiceNumber: invoices.invoiceNumber,
-          orderId: invoices.orderId,
-          customerId: invoices.customerId,
-          createdById: invoices.createdById,
-          status: invoices.status,
-          paymentTerms: invoices.paymentTerms,
-          subtotal: invoices.subtotal,
-          taxRate: invoices.taxRate,
-          taxAmount: invoices.taxAmount,
-          discountAmount: invoices.discountAmount,
-          totalAmount: invoices.totalAmount,
-          paidAmount: invoices.paidAmount,
-          notes: invoices.notes,
-          internalNotes: invoices.internalNotes,
-          issueDate: invoices.issueDate,
-          dueDate: invoices.dueDate,
-          paidDate: invoices.paidDate,
-          reminderSentDate: invoices.reminderSentDate,
-          billingAddress: invoices.billingAddress,
-          createdAt: invoices.createdAt,
-          updatedAt: invoices.updatedAt,
-          customer: customers,
-          createdBy: users,
-          order: orders,
-        })
-        .from(invoices)
-        .leftJoin(customers, eq(invoices.customerId, customers.id))
-        .leftJoin(users, eq(invoices.createdById, users.id))
-        .leftJoin(orders, eq(invoices.orderId, orders.id));
-        
-        if (search) {
-          query.where(
-            or(
-              like(invoices.invoiceNumber, `%${search}%`),
-              like(customers.name, `%${search}%`),
-              like(customers.email, `%${search}%`)
-            )
-          );
-        }
-        
-        const results = await query.orderBy(desc(invoices.createdAt));
-        
-        // Get items for each invoice
-        invoicesList = await Promise.all(results.map(async (invoice) => {
-          const items = await this.getInvoiceItems(invoice.id);
-          
-          return {
-            ...invoice,
-            items,
-          };
-        }));
-        
-        await setCached(cacheKey, invoicesList, 300);
-      }
-      
-      logger.debug('Invoices loaded', { search, count: invoicesList.length });
-      return invoicesList;
-    } catch (error) {
-      logger.error('Error loading invoices', { error });
-      throw new DatabaseError('Failed to load invoices');
-    }
-  }
-
-  async getInvoice(id: number): Promise<InvoiceWithRelations | undefined> {
-    try {
-      const [invoice] = await db.select({
-        id: invoices.id,
-        invoiceNumber: invoices.invoiceNumber,
-        orderId: invoices.orderId,
-        customerId: invoices.customerId,
-        createdById: invoices.createdById,
-        status: invoices.status,
-        paymentTerms: invoices.paymentTerms,
-        subtotal: invoices.subtotal,
-        taxRate: invoices.taxRate,
-        taxAmount: invoices.taxAmount,
-        discountAmount: invoices.discountAmount,
-        totalAmount: invoices.totalAmount,
-        paidAmount: invoices.paidAmount,
-        notes: invoices.notes,
-        internalNotes: invoices.internalNotes,
-        issueDate: invoices.issueDate,
-        dueDate: invoices.dueDate,
-        paidDate: invoices.paidDate,
-        reminderSentDate: invoices.reminderSentDate,
-        billingAddress: invoices.billingAddress,
-        createdAt: invoices.createdAt,
-        updatedAt: invoices.updatedAt,
-        customer: customers,
-        createdBy: users,
-        order: orders,
-      })
-      .from(invoices)
-      .leftJoin(customers, eq(invoices.customerId, customers.id))
-      .leftJoin(users, eq(invoices.createdById, users.id))
-      .leftJoin(orders, eq(invoices.orderId, orders.id))
-      .where(eq(invoices.id, id));
-
-      if (!invoice) {
-        return undefined;
-      }
-
-      const items = await this.getInvoiceItems(invoice.id);
-
-      return {
-        ...invoice,
-        items,
-      };
-    } catch (error) {
-      logger.error('Error loading invoice', { id, error });
-      throw new DatabaseError('Failed to load invoice');
-    }
-  }
-
-  async createInvoice(invoice: InsertInvoice): Promise<Invoice> {
-    try {
-      // Generate invoice number
-      const invoiceNumber = `INV${Date.now()}`;
-      
-      const [newInvoice] = await db.insert(invoices).values({
-        ...invoice,
-        invoiceNumber,
-      }).returning();
-      
-      logger.info('Invoice created', { id: newInvoice.id, invoiceNumber });
-      return newInvoice;
-    } catch (error) {
-      logger.error('Error creating invoice', { error });
-      throw new DatabaseError('Failed to create invoice');
-    }
-  }
-
-  async updateInvoice(id: number, invoice: Partial<InsertInvoice>): Promise<Invoice> {
-    try {
-      const [updatedInvoice] = await db.update(invoices).set(invoice).where(eq(invoices.id, id)).returning();
-      if (!updatedInvoice) {
-        throw new NotFoundError('Invoice not found');
-      }
-      logger.info('Invoice updated', { id, invoiceNumber: updatedInvoice.invoiceNumber });
-      return updatedInvoice;
-    } catch (error) {
-      logger.error('Error updating invoice', { id, error });
-      throw new DatabaseError('Failed to update invoice');
-    }
-  }
-
-  async deleteInvoice(id: number): Promise<boolean> {
-    try {
-      const result = await db.delete(invoices).where(eq(invoices.id, id));
-      logger.info('Invoice deleted', { id });
-      return result.rowCount > 0;
-    } catch (error) {
-      logger.error('Error deleting invoice', { id, error });
-      throw new DatabaseError('Failed to delete invoice');
-    }
-  }
-
-  async generateInvoiceFromOrder(orderId: number, userId: string): Promise<Invoice> {
-    try {
-      const order = await this.getOrder(orderId);
-      if (!order) {
-        throw new NotFoundError('Order not found');
-      }
-
-      // Calculate due date based on payment terms
-      const dueDate = new Date();
-      switch (order.paymentTerms) {
-        case 'net_30':
-          dueDate.setDate(dueDate.getDate() + 30);
-          break;
-        case 'net_60':
-          dueDate.setDate(dueDate.getDate() + 60);
-          break;
-        case 'net_90':
-          dueDate.setDate(dueDate.getDate() + 90);
-          break;
-        default:
-          dueDate.setDate(dueDate.getDate() + 30);
-      }
-
-      const newInvoice = await this.createInvoice({
-        orderId,
-        customerId: order.customerId,
-        createdById: userId,
-        paymentTerms: order.paymentTerms,
-        subtotal: order.subtotal,
-        taxRate: order.taxRate,
-        taxAmount: order.taxAmount,
-        discountAmount: order.discountAmount,
-        totalAmount: order.totalAmount,
-        notes: order.notes,
-        dueDate,
-        billingAddress: order.billingAddress,
-      });
-
-      // Copy order items to invoice items
-      for (const item of order.items) {
-        await this.createInvoiceItem({
-          invoiceId: newInvoice.id,
-          productId: item.productId,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          description: item.description,
-          notes: item.notes,
-        });
-      }
-
-      logger.info('Invoice generated from order', { orderId, invoiceId: newInvoice.id });
-      return newInvoice;
-    } catch (error) {
-      logger.error('Error generating invoice from order', { orderId, error });
-      throw new DatabaseError('Failed to generate invoice from order');
-    }
-  }
-
-  // Sales Pipeline - Invoice item operations
-  async getInvoiceItems(invoiceId: number): Promise<(InvoiceItem & { product: Product })[]> {
-    try {
-      const items = await db.select({
-        id: invoiceItems.id,
-        invoiceId: invoiceItems.invoiceId,
-        productId: invoiceItems.productId,
-        quantity: invoiceItems.quantity,
-        unitPrice: invoiceItems.unitPrice,
-        totalPrice: invoiceItems.totalPrice,
-        description: invoiceItems.description,
-        notes: invoiceItems.notes,
-        createdAt: invoiceItems.createdAt,
-        product: products,
-      })
-      .from(invoiceItems)
-      .leftJoin(products, eq(invoiceItems.productId, products.id))
-      .where(eq(invoiceItems.invoiceId, invoiceId))
-      .orderBy(asc(invoiceItems.createdAt));
-      
-      return items;
-    } catch (error) {
-      logger.error('Error loading invoice items', { invoiceId, error });
-      throw new DatabaseError('Failed to load invoice items');
-    }
-  }
-
-  async createInvoiceItem(item: InsertInvoiceItem): Promise<InvoiceItem> {
-    try {
-      const totalPrice = item.quantity * item.unitPrice;
-      
-      const [newItem] = await db.insert(invoiceItems).values({
-        ...item,
-        totalPrice,
-      }).returning();
-      
-      logger.info('Invoice item created', { id: newItem.id, invoiceId: newItem.invoiceId });
-      return newItem;
-    } catch (error) {
-      logger.error('Error creating invoice item', { error });
-      throw new DatabaseError('Failed to create invoice item');
-    }
-  }
-
-  async updateInvoiceItem(id: number, item: Partial<InsertInvoiceItem>): Promise<InvoiceItem> {
-    try {
-      const updateData: any = { ...item };
-      
-      if (item.quantity !== undefined || item.unitPrice !== undefined) {
-        const [existingItem] = await db.select().from(invoiceItems).where(eq(invoiceItems.id, id));
-        if (existingItem) {
-          const quantity = item.quantity !== undefined ? item.quantity : existingItem.quantity;
-          const unitPrice = item.unitPrice !== undefined ? item.unitPrice : existingItem.unitPrice;
-          updateData.totalPrice = quantity * unitPrice;
-        }
-      }
-      
-      const [updatedItem] = await db.update(invoiceItems).set(updateData).where(eq(invoiceItems.id, id)).returning();
-      if (!updatedItem) {
-        throw new NotFoundError('Invoice item not found');
-      }
-      
-      logger.info('Invoice item updated', { id });
-      return updatedItem;
-    } catch (error) {
-      logger.error('Error updating invoice item', { id, error });
-      throw new DatabaseError('Failed to update invoice item');
-    }
-  }
-
-  async deleteInvoiceItem(id: number): Promise<boolean> {
-    try {
-      const result = await db.delete(invoiceItems).where(eq(invoiceItems.id, id));
-      logger.info('Invoice item deleted', { id });
-      return result.rowCount > 0;
-    } catch (error) {
-      logger.error('Error deleting invoice item', { id, error });
-      throw new DatabaseError('Failed to delete invoice item');
-    }
-  }
-
-  // Audit Log operations
-  async getAuditLogs(options: { 
+  // Audit log operations
+  async getAuditLogs(options?: { 
     userId?: string; 
     entity?: string; 
     action?: string; 
@@ -3277,103 +2052,61 @@ export class DatabaseStorage implements IStorage {
     offset?: number; 
     startDate?: Date; 
     endDate?: Date; 
-  } = {}): Promise<AuditLog[]> {
+  }): Promise<AuditLog[]> {
     try {
-      const { userId, entity, action, limit = 100, offset = 0, startDate, endDate } = options;
+      let query = db.select().from(auditLogs);
       
-      let query = db.select({
-        id: auditLogs.id,
-        action: auditLogs.action,
-        entity: auditLogs.entity,
-        entityId: auditLogs.entityId,
-        userId: auditLogs.userId,
-        userName: auditLogs.userName,
-        userRole: auditLogs.userRole,
-        details: auditLogs.details,
-        ipAddress: auditLogs.ipAddress,
-        userAgent: auditLogs.userAgent,
-        timestamp: auditLogs.timestamp,
-      }).from(auditLogs);
-
       const conditions = [];
+      if (options?.userId) conditions.push(eq(auditLogs.userId, options.userId));
+      if (options?.entity) conditions.push(eq(auditLogs.entity, options.entity as any));
+      if (options?.action) conditions.push(eq(auditLogs.action, options.action as any));
+      if (options?.startDate) conditions.push(gte(auditLogs.timestamp, options.startDate));
+      if (options?.endDate) conditions.push(lte(auditLogs.timestamp, options.endDate));
       
-      if (userId) {
-        conditions.push(eq(auditLogs.userId, userId));
-      }
-      
-      if (entity) {
-        conditions.push(eq(auditLogs.entity, entity as any));
-      }
-      
-      if (action) {
-        conditions.push(eq(auditLogs.action, action as any));
-      }
-      
-      if (startDate) {
-        conditions.push(gte(auditLogs.timestamp, startDate));
-      }
-      
-      if (endDate) {
-        conditions.push(lte(auditLogs.timestamp, endDate));
-      }
-
       if (conditions.length > 0) {
         query = query.where(and(...conditions));
       }
-
-      const results = await query
-        .orderBy(desc(auditLogs.timestamp))
-        .limit(limit)
-        .offset(offset);
-
-      logger.debug('Audit logs retrieved', { 
-        userId, entity, action, limit, offset, 
-        startDate, endDate, count: results.length 
-      });
       
-      return results;
+      query = query.orderBy(desc(auditLogs.timestamp));
+      
+      if (options?.limit) {
+        query = query.limit(options.limit);
+      }
+      
+      if (options?.offset) {
+        query = query.offset(options.offset);
+      }
+      
+      return await query;
     } catch (error) {
-      logger.error('Error retrieving audit logs', { error, options });
-      throw new DatabaseError('Failed to retrieve audit logs');
+      logger.error("Error fetching audit logs", { error });
+      throw new DatabaseError("Failed to fetch audit logs", error as Error);
     }
   }
 
   async createAuditLog(log: InsertAuditLog): Promise<AuditLog> {
     try {
-      const [newAuditLog] = await db.insert(auditLogs).values(log).returning();
-      
-      logger.debug('Audit log created', { 
-        id: newAuditLog.id, 
-        action: log.action, 
-        entity: log.entity, 
-        entityId: log.entityId, 
-        userId: log.userId 
-      });
-      
-      return newAuditLog;
+      const [newLog] = await db.insert(auditLogs).values(log).returning();
+      return newLog;
     } catch (error) {
-      logger.error('Error creating audit log', { error, log });
-      throw new DatabaseError('Failed to create audit log');
+      logger.error("Error creating audit log", { error });
+      throw new DatabaseError("Failed to create audit log", error as Error);
     }
   }
 
   async getAuditLogsByEntity(entity: string, entityId: string): Promise<AuditLog[]> {
     try {
-      const results = await db.select()
+      return await db
+        .select()
         .from(auditLogs)
-        .where(
-          and(
-            eq(auditLogs.entity, entity as any),
-            eq(auditLogs.entityId, entityId)
-          )
-        )
+        .where(and(
+          eq(auditLogs.entity, entity as any),
+          eq(auditLogs.entityId, entityId)
+        ))
         .orderBy(desc(auditLogs.timestamp));
-
-      logger.debug('Audit logs by entity retrieved', { entity, entityId, count: results.length });
-      return results;
     } catch (error) {
-      logger.error('Error retrieving audit logs by entity', { error, entity, entityId });
-      throw new DatabaseError('Failed to retrieve audit logs by entity');
+      logger.error("Error fetching audit logs by entity", { error });
+      throw new DatabaseError("Failed to fetch audit logs by entity", error as Error);
     }
   }
 }
