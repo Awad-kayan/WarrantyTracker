@@ -289,6 +289,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get device counts for all vendors
+  app.get("/api/devices/vendor-counts", isAuthenticated, asyncHandler(async (req, res) => {
+    const vendorCounts = await storage.getVendorDeviceCounts();
+    res.json(vendorCounts);
+  }));
+
   app.get("/api/customers/:id", isAuthenticated, async (req, res) => {
     try {
       const id = parseInt(req.params.id);

@@ -7,8 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import DeliveryModal from "@/components/modals/delivery-modal";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Search, Plus, Edit, Trash2, Truck, Calendar, User, CheckCircle } from "lucide-react";
+import { Search, Plus, Edit, Trash2, Truck, Calendar, User, CheckCircle, Eye } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
+import { useLocation } from "wouter";
 
 export default function Deliveries() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -16,6 +17,7 @@ export default function Deliveries() {
   const [editingDelivery, setEditingDelivery] = useState<any>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
 
   const { data: deliveries = [], isLoading } = useQuery({
     queryKey: ["/api/deliveries"],
@@ -53,6 +55,10 @@ export default function Deliveries() {
            customerName.toLowerCase().includes(searchLower) ||
            deliveredBy.toLowerCase().includes(searchLower);
   });
+
+  const handleViewDeliveryDetails = (deliveryId: number) => {
+    setLocation(`/deliveries/${deliveryId}`);
+  };
 
   const handleEditDelivery = (delivery: any) => {
     setEditingDelivery(delivery);
@@ -210,7 +216,16 @@ export default function Deliveries() {
                           <Button
                             variant="ghost"
                             size="sm"
+                            onClick={() => handleViewDeliveryDetails(delivery.id)}
+                            title="View delivery details"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             onClick={() => handleEditDelivery(delivery)}
+                            title="Edit delivery"
                           >
                             <Edit className="w-4 h-4" />
                           </Button>
@@ -219,6 +234,7 @@ export default function Deliveries() {
                             size="sm"
                             onClick={() => handleDeleteDelivery(delivery.id)}
                             disabled={deleteDeliveryMutation.isPending}
+                            title="Delete delivery"
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>

@@ -4,11 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Search, Edit, Trash2, Globe, Mail, Phone } from "lucide-react";
+import { Plus, Search, Edit, Trash2, Globe, Mail, Phone, Eye } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import VendorModal from "@/components/modals/vendor-modal";
 import { useAuth } from "@/hooks/use-auth";
+import { useLocation } from "wouter";
 
 export default function Vendors() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -17,9 +18,15 @@ export default function Vendors() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const [, setLocation] = useLocation();
 
   const { data: vendors = [], isLoading } = useQuery({
     queryKey: ["/api/vendors"],
+  });
+
+  // Query to get device counts for each vendor
+  const { data: deviceCounts = {} } = useQuery({
+    queryKey: ["/api/devices/vendor-counts"],
   });
 
   const deleteVendorMutation = useMutation({
@@ -59,6 +66,10 @@ export default function Vendors() {
     vendor.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     vendor.contactEmail?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const handleViewVendorDetails = (vendorId: number) => {
+    setLocation(`/vendors/${vendorId}`);
+  };
 
   const handleEditVendor = (vendor: any) => {
     setSelectedVendor(vendor);
@@ -137,7 +148,16 @@ export default function Vendors() {
                     <Button
                       variant="ghost"
                       size="sm"
+                      onClick={() => handleViewVendorDetails(vendor.id)}
+                      title="View vendor details"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => handleEditVendor(vendor)}
+                      title="Edit vendor"
                     >
                       <Edit className="w-4 h-4" />
                     </Button>
@@ -146,6 +166,7 @@ export default function Vendors() {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleDeleteVendor(vendor.id)}
+                        title="Delete vendor"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
@@ -190,6 +211,9 @@ export default function Vendors() {
                       {vendor.notes}
                     </div>
                   )}
+                  <div className="text-sm text-blue-600 font-medium">
+                    {deviceCounts[vendor.id] || 0} devices
+                  </div>
                 </div>
               </CardContent>
             </Card>

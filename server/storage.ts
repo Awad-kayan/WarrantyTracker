@@ -70,6 +70,7 @@ export interface IStorage {
   createVendor(vendor: InsertVendor): Promise<Vendor>;
   updateVendor(id: number, vendor: Partial<InsertVendor>): Promise<Vendor>;
   deleteVendor(id: number): Promise<boolean>;
+  getVendorDeviceCounts(): Promise<Record<number, number>>;
 
   // Device operations
   getDevices(search?: string, status?: string, userId?: string, userRole?: string): Promise<DeviceWithRelations[]>;
@@ -478,6 +479,29 @@ export class DatabaseStorage implements IStorage {
   async deleteVendor(id: number): Promise<boolean> {
     const result = await db.delete(vendors).where(eq(vendors.id, id));
     return (result.rowCount || 0) > 0;
+  }
+
+  async getVendorDeviceCounts(): Promise<Record<number, number>> {
+    try {
+      const result = await db.select({
+        vendorId: devices.vendorId,
+        count: sql<number>`count(*)`.as('count')
+      })
+      .from(devices)
+      .where(isNotNull(devices.vendorId))
+      .groupBy(devices.vendorId);
+
+      const counts: Record<number, number> = {};
+      result.forEach(row => {
+        if (row.vendorId) {
+          counts[row.vendorId] = row.count;
+        }
+      });
+      return counts;
+    } catch (error) {
+      console.error("Error fetching vendor device counts:", error);
+      return {};
+    }
   }
 
   // Device operations

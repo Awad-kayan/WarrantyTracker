@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Plus, Edit, Trash2, Phone, Mail, Building } from "lucide-react";
+import { Search, Plus, Edit, Trash2, Phone, Mail, Building, Eye } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
@@ -66,6 +66,20 @@ export default function Customers() {
       });
     },
   });
+
+  // Handle view customer details
+  const handleViewDetails = (customerId: number) => {
+    console.log('View details clicked, ID:', customerId);
+    if (!customerId) {
+      toast({
+        title: "Error",
+        description: "Customer ID is missing",
+        variant: "destructive",
+      });
+      return;
+    }
+    setLocation(`/customers/${customerId}`);
+  };
 
   // Handle edit customer
   const handleEdit = (customerId: number) => {
@@ -156,6 +170,14 @@ export default function Customers() {
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-lg">{customer.name}</CardTitle>
                   <div className="flex space-x-1">
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => handleViewDetails(customer.id)}
+                      title="View customer details"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </Button>
                     <Button 
                       variant="ghost" 
                       size="sm"

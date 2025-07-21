@@ -24,6 +24,7 @@ import Tickets from "@/pages/tickets";
 import TicketsNew from "@/pages/tickets-new";
 import Deliveries from "@/pages/deliveries";
 import DeliveriesNew from "@/pages/deliveries-new";
+import DeliveryDetails from "@/pages/delivery-details";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
 import SettingsNew from "@/pages/settings-new";
@@ -31,6 +32,7 @@ import Users from "@/pages/users";
 import UserManagement from "@/pages/user-management";
 import DataCleanup from "@/pages/data-cleanup";
 import Vendors from "@/pages/vendors";
+import VendorDetails from "@/pages/vendor-details";
 import Notifications from "@/pages/notifications";
 import EmailNotifications from "@/pages/email-notifications";
 import ApiKeys from "@/pages/api-keys";
@@ -88,12 +90,14 @@ function Router() {
         <Route path="/customers/edit/:id" component={CustomerEdit} />
         <Route path="/tickets" component={TicketsNew} />
         <Route path="/deliveries" component={DeliveriesNew} />
+        <Route path="/deliveries/:id" component={DeliveryDetails} />
         <Route path="/reports" component={Reports} />
         <Route path="/settings" component={SettingsNew} />
         <Route path="/users" component={Users} />
         <Route path="/user-management" component={UserManagement} />
         <Route path="/data-cleanup" component={DataCleanup} />
         <Route path="/vendors" component={Vendors} />
+        <Route path="/vendors/:id" component={VendorDetails} />
         <Route path="/notifications" component={Notifications} />
         <Route path="/email-notifications" component={EmailNotifications} />
         <Route path="/api-keys" component={ApiKeys} />
