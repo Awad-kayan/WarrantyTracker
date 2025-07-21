@@ -52,9 +52,18 @@ export default function Customers() {
         return;
       }
       
+      if (errorMessage.includes("Cannot delete customer because they have devices")) {
+        toast({
+          title: "Cannot Delete Customer",
+          description: "This customer has devices associated with them. Please remove or reassign the devices first, then try deleting the customer again.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
+          title: "Unauthorized", 
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
@@ -101,7 +110,7 @@ export default function Customers() {
   };
 
   // Handle delete customer
-  const handleDelete = (customerId: number, customerName: string) => {
+  const handleDelete = async (customerId: number, customerName: string) => {
     console.log('Delete customer clicked, ID:', customerId, 'Name:', customerName);
     if (!customerId) {
       toast({
@@ -111,6 +120,26 @@ export default function Customers() {
       });
       return;
     }
+    
+    // Check if customer has devices first
+    try {
+      const devices = await apiRequest("GET", "/api/devices");
+      const customerDevices = devices.filter((device: any) => device.customerId === customerId);
+      
+      if (customerDevices.length > 0) {
+        const deviceList = customerDevices.map((device: any) => `${device.model} (${device.serialNumber})`).join(', ');
+        
+        toast({
+          title: "Cannot Delete Customer",
+          description: `This customer has ${customerDevices.length} device(s) associated: ${deviceList}. Please remove or reassign these devices first.`,
+          variant: "destructive",
+        });
+        return;
+      }
+    } catch (error) {
+      console.log('Error checking devices:', error);
+    }
+    
     if (window.confirm(`Are you sure you want to delete customer "${customerName}"? This action cannot be undone.`)) {
       deleteCustomerMutation.mutate(customerId);
     }
