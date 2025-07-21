@@ -414,42 +414,6 @@ function UserManagement() {
     </div>
   );
 }
-                  <Switch
-                    id="delivery-alerts"
-                    checked={notifications.deliveryAlerts}
-                    onCheckedChange={(checked) => 
-                      setNotifications(prev => ({ ...prev, deliveryAlerts: checked }))
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="ticket-reminders">Ticket Reminders</Label>
-                    <p className="text-sm text-gray-500">Remind about pending tickets</p>
-                  </div>
-                  <Switch
-                    id="ticket-reminders"
-                    checked={notifications.ticketReminders}
-                    onCheckedChange={(checked) => 
-                      setNotifications(prev => ({ ...prev, ticketReminders: checked }))
-                    }
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end">
-                <Button onClick={handleSaveNotifications} className="bg-primary hover:bg-primary-hover">
-                  <Save className="w-4 h-4 mr-2" />
-                  Save Preferences
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* User Management */}
-        <TabsContent value="users" className="space-y-6">
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
