@@ -85,6 +85,7 @@ function Router() {
         <Route path="/devices/replacement-issued" component={ReplacementDevices} />
         <Route path="/devices/:id" component={DeviceDetailsNew} />
         <Route path="/devices/:id/edit" component={DeviceEdit} />
+        <Route path="/customers/new" component={CustomersNew} />
         <Route path="/customers" component={CustomersNew} />
         <Route path="/customers/:id" component={CustomerDetails} />
         <Route path="/customers/edit/:id" component={CustomerEdit} />

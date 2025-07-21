@@ -54,6 +54,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
+import { useEffect } from "react";
 
 const customerSchema = z.object({
   name: z.string().min(1, "Customer name is required"),
@@ -76,7 +77,18 @@ export default function CustomersNew() {
   const [editingCustomer, setEditingCustomer] = useState<any>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
+  
+  // Auto open modal when navigating directly to /customers/new
+  useEffect(() => {
+    if (location === '/customers/new') {
+      setIsModalOpen(true);
+      setEditingCustomer(null);
+      form.reset();
+      // Navigate back to /customers after opening modal
+      navigate('/customers');
+    }
+  }, [location, form, navigate]);
 
   const { data: customers = [], isLoading } = useQuery({
     queryKey: ["/api/customers"],
@@ -99,10 +111,14 @@ export default function CustomersNew() {
 
   const createCustomerMutation = useMutation({
     mutationFn: async (customerData: CustomerFormData) => {
+      console.log('Creating customer with data:', customerData);
       const response = await apiRequest("POST", "/api/customers", customerData);
-      return await response.json();
+      const result = await response.json();
+      console.log('Customer creation response:', result);
+      return result;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('Customer created successfully:', data);
       queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
       setIsModalOpen(false);
       form.reset();
@@ -112,6 +128,7 @@ export default function CustomersNew() {
       });
     },
     onError: (error: any) => {
+      console.error('Customer creation error:', error);
       toast({
         title: "Error",
         description: error.message || "Failed to create customer",
@@ -165,10 +182,21 @@ export default function CustomersNew() {
   });
 
   const onSubmit = async (data: CustomerFormData) => {
-    if (editingCustomer) {
-      await updateCustomerMutation.mutateAsync({ id: editingCustomer.id, data });
-    } else {
-      await createCustomerMutation.mutateAsync(data);
+    try {
+      console.log('Submitting customer data:', data);
+      
+      if (editingCustomer) {
+        await updateCustomerMutation.mutateAsync({ id: editingCustomer.id, data });
+      } else {
+        await createCustomerMutation.mutateAsync(data);
+      }
+    } catch (error) {
+      console.error('Submit error:', error);
+      toast({
+        title: "Error",
+        description: "Failed to save customer. Please try again.",
+        variant: "destructive",
+      });
     }
   };
 
