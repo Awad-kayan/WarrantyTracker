@@ -26,7 +26,7 @@ export default function Customers() {
   const deleteCustomerMutation = useMutation({
     mutationFn: async (customerId: number) => {
       console.log('Deleting customer with ID:', customerId);
-      await apiRequest("DELETE", `/api/customers/${customerId}`);
+      return await apiRequest("DELETE", `/api/customers/${customerId}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
@@ -123,7 +123,8 @@ export default function Customers() {
     
     // Check if customer has devices first
     try {
-      const devices = await apiRequest("GET", "/api/devices");
+      const response = await apiRequest("GET", "/api/devices");
+      const devices = await response.json();
       const customerDevices = devices.filter((device: any) => device.customerId === customerId);
       
       if (customerDevices.length > 0) {
