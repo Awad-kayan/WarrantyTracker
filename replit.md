@@ -386,6 +386,9 @@ Interface language: English (complete system conversion from Arabic to English c
 - **Enhanced Vendor Management**: Added searchable vendor dropdown and inline vendor creation for Support users
 - **Simplified Device Statuses**: Removed internal repair stages, focusing on vendor communication and device replacement/repair tracking
 - **Business Process Alignment**: Updated system to reflect actual operations: receive device → check warranty → forward to vendor → receive replacement/repair → deliver to customer
+- **Database Schema Migration Completed (January 2025)**: Successfully migrated device status enum from internal repair workflow to vendor-driven workflow
+- **Frontend Status Updates (January 2025)**: Updated all status badges, dropdowns, and filtering components to reflect new simplified vendor workflow
+- **Status Workflow**: warranty_check → sent_to_vendor → with_vendor → received_from_vendor → ready_for_delivery → delivered_to_customer
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server

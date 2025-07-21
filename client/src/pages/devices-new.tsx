@@ -36,7 +36,7 @@ export default function DevicesNew() {
     queryKey: ["/api/devices"],
   });
 
-  const { data: customers = [] } = useQuery({
+  const { data: customers = [] } = useQuery<any[]>({
     queryKey: ["/api/customers"],
   });
 
@@ -68,12 +68,12 @@ export default function DevicesNew() {
     if (statusParam) {
       // Convert from display format back to database format
       const statusMap: { [key: string]: string } = {
-        'Under Review': 'under_review',
-        'Repair In Progress': 'repair_in_progress',
-        'Repaired Ready': 'repaired_ready',
-        'Sent To Agent': 'sent_to_agent',
-        'Awaiting Replacement': 'awaiting_replacement',
-        'Replaced Ready': 'replaced_ready',
+        'Warranty Check': 'warranty_check',
+        'Warranty Expired': 'warranty_expired',
+        'Sent to Vendor': 'sent_to_vendor',
+        'With Vendor': 'with_vendor',
+        'Received from Vendor': 'received_from_vendor',
+        'Ready for Delivery': 'ready_for_delivery',
         'Delivered To Customer': 'delivered_to_customer'
       };
       
@@ -129,12 +129,12 @@ export default function DevicesNew() {
       
       if (statusParam) {
         const statusMap: { [key: string]: string } = {
-          'Under Review': 'under_review',
-          'Repair In Progress': 'repair_in_progress',
-          'Repaired Ready': 'repaired_ready',
-          'Sent To Agent': 'sent_to_agent',
-          'Awaiting Replacement': 'awaiting_replacement',
-          'Replaced Ready': 'replaced_ready',
+          'Warranty Check': 'warranty_check',
+          'Warranty Expired': 'warranty_expired',
+          'Sent to Vendor': 'sent_to_vendor',
+          'With Vendor': 'with_vendor',
+          'Received from Vendor': 'received_from_vendor',
+          'Ready for Delivery': 'ready_for_delivery',
           'Delivered To Customer': 'delivered_to_customer'
         };
         
