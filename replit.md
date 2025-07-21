@@ -2,7 +2,13 @@
 
 ## Overview
 
-This is a full-stack device warranty management system built with React, Express.js, and PostgreSQL. The application provides a comprehensive solution for tracking device warranties, managing customer information, handling repairs, and coordinating deliveries. It features a modern UI built with shadcn/ui components and uses Drizzle ORM for database operations.
+This is a simplified full-stack device warranty management system built with React, Express.js, and PostgreSQL. The application focuses on a streamlined vendor-based warranty workflow with 4 essential status stages. It features a modern UI built with shadcn/ui components and uses Drizzle ORM for database operations.
+
+**Current Focus**: Simplified vendor-based warranty workflow with 4 status stages:
+1. Received from Customer
+2. Sent to Vendor  
+3. Received from Vendor
+4. Delivered to Customer
 
 ## User Preferences
 
@@ -21,6 +27,16 @@ Interface language: English (complete system conversion from Arabic to English c
 - **Forms**: React Hook Form with Zod validation
 
 ### Recent Changes (January 2025)
+
+**System Simplification (January 21, 2025)**:
+- Complete system reset to focus on vendor-based warranty workflow
+- Simplified device status to 4 essential stages: received_from_customer, sent_to_vendor, received_from_vendor, delivered_to_customer
+- Removed complex repair workflows and internal service center features
+- Updated database schema with simplified enums and streamlined process
+- Rebuilt frontend components to match simplified workflow
+- Updated dashboard to show 4-stage process overview
+- Removed unnecessary status checking and validation logic
+- Created clean, focused user interface for vendor management workflow
 - **User Management System**: Complete CRUD operations for users with role-based access control
 - **Enhanced Status Logging**: Status changes now automatically record which user made the change
 - **Audit Trail**: Full audit trail for all device status changes with user attribution

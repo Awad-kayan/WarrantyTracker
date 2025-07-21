@@ -61,22 +61,16 @@ interface StatusLog {
 }
 
 const statusColors: Record<string, string> = {
-  warranty_check: "bg-yellow-100 text-yellow-800",
-  warranty_expired: "bg-red-100 text-red-800",
-  sent_to_vendor: "bg-blue-100 text-blue-800",
-  with_vendor: "bg-purple-100 text-purple-800",
-  received_from_vendor: "bg-indigo-100 text-indigo-800",
-  ready_for_delivery: "bg-cyan-100 text-cyan-800",
+  received_from_customer: "bg-blue-100 text-blue-800",
+  sent_to_vendor: "bg-yellow-100 text-yellow-800",
+  received_from_vendor: "bg-purple-100 text-purple-800",
   delivered_to_customer: "bg-green-100 text-green-800",
 };
 
 const statusLabels: Record<string, string> = {
-  warranty_check: "Warranty Check",
-  warranty_expired: "Warranty Expired",
+  received_from_customer: "Received from Customer",
   sent_to_vendor: "Sent to Vendor",
-  with_vendor: "With Vendor",
   received_from_vendor: "Received from Vendor",
-  ready_for_delivery: "Ready for Delivery",
   delivered_to_customer: "Delivered to Customer",
 };
 
@@ -153,11 +147,9 @@ export function DeviceDetailsPage() {
 
   const canAdvanceStatus = (currentStatus: string) => {
     const statusFlow = [
-      'warranty_check',
+      'received_from_customer',
       'sent_to_vendor',
-      'with_vendor',
       'received_from_vendor',
-      'ready_for_delivery',
       'delivered_to_customer'
     ];
     
@@ -167,11 +159,9 @@ export function DeviceDetailsPage() {
 
   const getNextStatus = (currentStatus: string) => {
     const statusFlow = [
-      'warranty_check',
+      'received_from_customer',
       'sent_to_vendor',
-      'with_vendor',
       'received_from_vendor',
-      'ready_for_delivery',
       'delivered_to_customer'
     ];
     
@@ -368,16 +358,7 @@ export function DeviceDetailsPage() {
                 </Button>
               )}
 
-              {device.status === 'warranty_check' && device.warrantyStatus === 'under_warranty' && (
-                <Button 
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => updateStatusMutation.mutate({ status: 'warranty_expired' })}
-                  disabled={updateStatusMutation.isPending}
-                >
-                  Mark Warranty Expired
-                </Button>
-              )}
+
             </CardContent>
           </Card>
 

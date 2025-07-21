@@ -17,12 +17,9 @@ import { z } from "zod";
 // Simplified Enums for core functionality
 export const userRoleEnum = pgEnum("user_role", ["admin", "technician"]);
 export const deviceStatusEnum = pgEnum("device_status", [
-  "warranty_check",
-  "warranty_expired", 
+  "received_from_customer",
   "sent_to_vendor",
-  "with_vendor",
   "received_from_vendor",
-  "ready_for_delivery",
   "delivered_to_customer"
 ]);
 export const warrantyStatusEnum = pgEnum("warranty_status", [
@@ -86,7 +83,7 @@ export const devices = pgTable("devices", {
   customerId: integer("customer_id").notNull().references(() => customers.id),
   vendorId: integer("vendor_id").references(() => vendors.id),
   issueDescription: text("issue_description").notNull(),
-  status: deviceStatusEnum("status").default("warranty_check").notNull(),
+  status: deviceStatusEnum("status").default("received_from_customer").notNull(),
   warrantyStatus: warrantyStatusEnum("warranty_status").default("under_warranty").notNull(),
   purchaseDate: timestamp("purchase_date"),
   warrantyExpiryDate: timestamp("warranty_expiry_date"),
