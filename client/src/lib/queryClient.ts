@@ -2,7 +2,12 @@ import { QueryClient, QueryFunction } from "@tanstack/react-query";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
-    const text = (await res.text()) || res.statusText;
+    let text: string;
+    try {
+      text = await res.text();
+    } catch (error) {
+      text = res.statusText || 'Unknown error';
+    }
     
     // Handle specific error cases with user-friendly messages
     if (res.status === 403 && text.includes("Admin role required")) {
@@ -13,7 +18,13 @@ async function throwIfResNotOk(res: Response) {
       throw new Error("Authentication required. Please log in again.");
     }
     
-    throw new Error(`${res.status}: ${text}`);
+    // Try to parse JSON error message
+    try {
+      const errorData = JSON.parse(text);
+      throw new Error(errorData.message || `Error ${res.status}: ${text}`);
+    } catch {
+      throw new Error(`Error ${res.status}: ${text}`);
+    }
   }
 }
 
