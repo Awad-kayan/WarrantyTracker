@@ -164,7 +164,10 @@ export default function Customers() {
           <h1 className="text-2xl font-semibold text-gray-900">Customers</h1>
           <p className="text-gray-500">Customer information and contact details</p>
         </div>
-        <Button className="bg-primary hover:bg-primary-hover">
+        <Button 
+          className="bg-primary hover:bg-primary-hover"
+          onClick={() => setLocation("/customers/new")}
+        >
           <Plus className="w-4 h-4 mr-2" />
           Add Customer
         </Button>

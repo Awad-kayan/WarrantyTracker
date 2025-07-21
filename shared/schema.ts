@@ -826,7 +826,9 @@ export const insertCustomerSchema = createInsertSchema(customers).omit({
 }).extend({
   name: z.string().min(1, "Name is required"),
   email: z.string().email("Invalid email format"),
-  phone: z.string().min(1, "Phone is required"),
+  phone: z.string().optional(),
+  company: z.string().optional(),
+  address: z.string().optional(),
 });
 
 export const insertVendorSchema = createInsertSchema(vendors).omit({
