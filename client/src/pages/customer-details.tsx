@@ -24,8 +24,18 @@ const formatCurrency = (amount: number): string => {
   }).format(amount / 100);
 };
 
-const formatDate = (date: string): string => {
-  return format(new Date(date), "PPP");
+const formatDate = (date: string | null | undefined): string => {
+  if (!date) return 'N/A';
+  
+  try {
+    const parsedDate = new Date(date);
+    if (isNaN(parsedDate.getTime())) {
+      return 'Invalid Date';
+    }
+    return format(parsedDate, "PPP");
+  } catch (error) {
+    return 'Invalid Date';
+  }
 };
 
 interface CustomerMetrics {

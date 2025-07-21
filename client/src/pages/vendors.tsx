@@ -211,8 +211,13 @@ export default function Vendors() {
                       {vendor.notes}
                     </div>
                   )}
-                  <div className="text-sm text-blue-600 font-medium">
-                    {deviceCounts[vendor.id] || 0} devices
+                  <div className="text-sm space-y-1">
+                    <div className="text-blue-600 font-medium">
+                      {deviceCounts[vendor.id]?.total || 0} total devices
+                    </div>
+                    <div className="text-green-600 font-medium">
+                      {deviceCounts[vendor.id]?.returned || 0} returned devices
+                    </div>
                   </div>
                 </div>
               </CardContent>

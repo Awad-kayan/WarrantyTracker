@@ -7,8 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import DeliveryModal from "@/components/modals/delivery-modal";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Search, Plus, Edit, Trash2, Truck, Calendar, User, CheckCircle } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { Search, Plus, Edit, Trash2, Truck, Calendar, User, CheckCircle, Eye } from "lucide-react";
+import { formatDistanceToNow, format } from "date-fns";
+import { useLocation } from "wouter";
 
 // Helper functions for safe data handling
 const safeArray = (arr: any): any[] => Array.isArray(arr) ? arr : [];
@@ -21,6 +22,7 @@ export default function DeliveriesNew() {
   const [editingDelivery, setEditingDelivery] = useState<any>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
 
   const { data: deliveries = [], isLoading, error } = useQuery({
     queryKey: ["/api/deliveries"],
@@ -58,6 +60,10 @@ export default function DeliveriesNew() {
            customerName.toLowerCase().includes(searchLower) ||
            deliveredBy.toLowerCase().includes(searchLower);
   });
+
+  const handleViewDeliveryDetails = (deliveryId: number) => {
+    setLocation(`/deliveries/${deliveryId}`);
+  };
 
   const handleEditDelivery = (delivery: any) => {
     setEditingDelivery(delivery);
@@ -150,7 +156,7 @@ export default function DeliveriesNew() {
                 const isStatusDelivery = delivery.id === 0; // Status-based delivery
                 
                 return (
-                  <div key={deliveryData.id} className="flex items-center justify-between p-4 border rounded-lg">
+                  <div key={`delivery-${deliveryData.id}-${delivery.deviceId || 'status'}`} className="flex items-center justify-between p-4 border rounded-lg">
                     <div className="flex items-center space-x-4">
                       <div className="flex-shrink-0">
                         <div className={`w-10 h-10 ${isStatusDelivery ? 'bg-orange-100' : 'bg-green-100'} rounded-full flex items-center justify-center`}>
@@ -191,6 +197,15 @@ export default function DeliveriesNew() {
                       )}
                       {!isStatusDelivery && (
                         <>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => handleViewDeliveryDetails(deliveryData.id)}
+                            title="View delivery details"
+                          >
+                            <Eye className="w-4 h-4 mr-1" />
+                            View Details
+                          </Button>
                           <Button 
                             variant="outline" 
                             size="sm" 

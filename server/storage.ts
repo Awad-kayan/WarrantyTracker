@@ -40,7 +40,7 @@ import {
   type InsertAuditLog,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, sql, like, and, or, count, asc, gte, ne, lte, isNull } from "drizzle-orm";
+import { eq, desc, sql, like, and, or, count, asc, gte, ne, lte, isNull, isNotNull } from "drizzle-orm";
 import { getCached, setCached, cacheKeys, invalidateDeviceCache, invalidateCustomerCache, invalidateVendorCache, invalidateProductCache, invalidateQuotationCache } from "./cache";
 import { getBusinessDaysDifference } from "./utils/businessDays";
 import { logger } from "./utils/logger";
@@ -70,7 +70,7 @@ export interface IStorage {
   createVendor(vendor: InsertVendor): Promise<Vendor>;
   updateVendor(id: number, vendor: Partial<InsertVendor>): Promise<Vendor>;
   deleteVendor(id: number): Promise<boolean>;
-  getVendorDeviceCounts(): Promise<Record<number, number>>;
+  getVendorDeviceCounts(): Promise<Record<number, { total: number; returned: number }>>;
 
   // Device operations
   getDevices(search?: string, status?: string, userId?: string, userRole?: string): Promise<DeviceWithRelations[]>;
@@ -481,9 +481,10 @@ export class DatabaseStorage implements IStorage {
     return (result.rowCount || 0) > 0;
   }
 
-  async getVendorDeviceCounts(): Promise<Record<number, number>> {
+  async getVendorDeviceCounts(): Promise<Record<number, { total: number; returned: number }>> {
     try {
-      const result = await db.select({
+      // Get total device counts
+      const totalResult = await db.select({
         vendorId: devices.vendorId,
         count: sql<number>`count(*)`.as('count')
       })
@@ -491,12 +492,34 @@ export class DatabaseStorage implements IStorage {
       .where(isNotNull(devices.vendorId))
       .groupBy(devices.vendorId);
 
-      const counts: Record<number, number> = {};
-      result.forEach(row => {
+      // Get returned device counts (delivered to customer)
+      const returnedResult = await db.select({
+        vendorId: devices.vendorId,
+        count: sql<number>`count(*)`.as('count')
+      })
+      .from(devices)
+      .where(and(
+        isNotNull(devices.vendorId),
+        eq(devices.status, 'delivered_to_customer')
+      ))
+      .groupBy(devices.vendorId);
+
+      const counts: Record<number, { total: number; returned: number }> = {};
+      
+      // Initialize total counts
+      totalResult.forEach(row => {
         if (row.vendorId) {
-          counts[row.vendorId] = row.count;
+          counts[row.vendorId] = { total: row.count, returned: 0 };
         }
       });
+
+      // Add returned counts
+      returnedResult.forEach(row => {
+        if (row.vendorId && counts[row.vendorId]) {
+          counts[row.vendorId].returned = row.count;
+        }
+      });
+
       return counts;
     } catch (error) {
       console.error("Error fetching vendor device counts:", error);

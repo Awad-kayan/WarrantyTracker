@@ -111,10 +111,10 @@ export default function Customers() {
     }
   };
 
-  const filteredCustomers = customers.filter((customer: any) => {
+  const filteredCustomers = (customers as any[]).filter((customer: any) => {
     return !searchTerm || 
-      customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      customer.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      customer.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      customer.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       customer.company?.toLowerCase().includes(searchTerm.toLowerCase());
   });
 
