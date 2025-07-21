@@ -311,8 +311,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/customers", isAuthenticated, async (req, res) => {
     try {
+      console.log("POST /api/customers called with data:", req.body);
+      console.log("User authenticated:", req.user);
+      
       const customerData = insertCustomerSchema.parse(req.body);
+      console.log("Validation passed, creating customer:", customerData);
+      
       const customer = await storage.createCustomer(customerData);
+      console.log("Customer created successfully:", customer);
       
       // Log audit event for customer creation
       await logAuditEvent(

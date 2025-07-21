@@ -112,10 +112,24 @@ export default function CustomersNew() {
   const createCustomerMutation = useMutation({
     mutationFn: async (customerData: CustomerFormData) => {
       console.log('Creating customer with data:', customerData);
-      const response = await apiRequest("POST", "/api/customers", customerData);
-      const result = await response.json();
-      console.log('Customer creation response:', result);
-      return result;
+      try {
+        const response = await apiRequest("POST", "/api/customers", customerData);
+        console.log('Response status:', response.status);
+        console.log('Response headers:', response.headers);
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('API error response:', errorText);
+          throw new Error(`API Error: ${response.status} - ${errorText}`);
+        }
+        
+        const result = await response.json();
+        console.log('Customer creation response:', result);
+        return result;
+      } catch (error) {
+        console.error('Customer creation mutationFn error:', error);
+        throw error;
+      }
     },
     onSuccess: (data) => {
       console.log('Customer created successfully:', data);
