@@ -101,12 +101,7 @@ export default function SimpleDeviceModal({ open, onOpenChange, preSelectedCusto
   const { data: customers = [], isLoading: customersLoading, error: customersError } = useQuery<any[]>({
     queryKey: ["/api/customers"],
     queryFn: async () => {
-      const response = await fetch("/api/customers", {
-        credentials: "include",
-      });
-      if (!response.ok) {
-        throw new Error(`Failed to fetch customers: ${response.statusText}`);
-      }
+      const response = await apiRequest("GET", "/api/customers");
       return response.json();
     },
     enabled: !!user && open,
@@ -118,12 +113,7 @@ export default function SimpleDeviceModal({ open, onOpenChange, preSelectedCusto
   const { data: vendors = [], isLoading: vendorsLoading, error: vendorsError } = useQuery<any[]>({
     queryKey: ["/api/vendors"],
     queryFn: async () => {
-      const response = await fetch("/api/vendors", {
-        credentials: "include",
-      });
-      if (!response.ok) {
-        throw new Error(`Failed to fetch vendors: ${response.statusText}`);
-      }
+      const response = await apiRequest("GET", "/api/vendors");
       return response.json();
     },
     enabled: !!user && open,
@@ -135,12 +125,7 @@ export default function SimpleDeviceModal({ open, onOpenChange, preSelectedCusto
   const { data: brands = [], isLoading: brandsLoading, error: brandsError } = useQuery<any[]>({
     queryKey: ["/api/brands"],
     queryFn: async () => {
-      const response = await fetch("/api/brands", {
-        credentials: "include",
-      });
-      if (!response.ok) {
-        throw new Error(`Failed to fetch brands: ${response.statusText}`);
-      }
+      const response = await apiRequest("GET", "/api/brands");
       return response.json();
     },
     enabled: !!user && open,

@@ -43,6 +43,7 @@ const deviceSchema = z.object({
   customerId: z.number().min(1, "Customer selection is required"),
   vendorId: z.number().min(1, "Vendor selection is required"),
   model: z.string().min(1, "Device model is required"),
+  brand: z.string().min(1, "Brand is required"),
   serialNumber: z.string().min(1, "Serial number is required"),
   issueDescription: z.string().min(1, "Issue description is required"),
   warrantyStatus: z.enum(["under_warranty", "warranty_expired", "extended_warranty"]),
@@ -114,6 +115,7 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
       customerId: 0,
       vendorId: 0,
       model: "",
+      brand: "",
       serialNumber: "",
       issueDescription: "",
       warrantyStatus: "under_warranty",
@@ -146,13 +148,19 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
 
   const { data: customers = [], isLoading: customersLoading, error: customersError } = useQuery<any[]>({
     queryKey: ["/api/customers"],
-    enabled: !!user,
+    queryFn: async () => {
+      const response = await apiRequest("GET", "/api/customers");
+      return response.json();
+    },
+    enabled: !!user && open,
     retry: false,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   // Memoized customer search functionality
   const searchableCustomers = useMemo(() => {
+    if (!customers || !Array.isArray(customers)) return [];
+    
     const mapped = customers.map((customer: any) => ({
       value: customer.id,
       label: `${customer.name} - ${customer.email}`,
@@ -173,13 +181,19 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
 
   const { data: vendors = [], isLoading: vendorsLoading, error: vendorsError } = useQuery<any[]>({
     queryKey: ["/api/vendors"],
-    enabled: !!user,
+    queryFn: async () => {
+      const response = await apiRequest("GET", "/api/vendors");
+      return response.json();
+    },
+    enabled: !!user && open,
     retry: false,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   // Memoized vendor search functionality
   const searchableVendors = useMemo(() => {
+    if (!vendors || !Array.isArray(vendors)) return [];
+    
     const mapped = vendors.map((vendor: any) => ({
       value: vendor.id,
       label: vendor.name,
@@ -197,6 +211,18 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
       vendor.email.toLowerCase().includes(vendorSearchTerm.toLowerCase())
     );
   }, [vendors, vendorSearchTerm]);
+
+  // Fetch brands
+  const { data: brands = [], isLoading: brandsLoading, error: brandsError } = useQuery<any[]>({
+    queryKey: ["/api/brands"],
+    queryFn: async () => {
+      const response = await apiRequest("GET", "/api/brands");
+      return response.json();
+    },
+    enabled: !!user && open,
+    retry: false,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
 
   const createCustomerMutation = useMutation({
     mutationFn: async (customerData: any) => {
