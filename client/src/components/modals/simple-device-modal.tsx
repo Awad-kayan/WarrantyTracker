@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -89,6 +89,13 @@ export default function SimpleDeviceModal({ open, onOpenChange, preSelectedCusto
       receivedDate: new Date().toISOString().split('T')[0],
     },
   });
+
+  // Update form when preSelectedCustomerId changes
+  useEffect(() => {
+    if (preSelectedCustomerId) {
+      form.setValue("customerId", preSelectedCustomerId);
+    }
+  }, [preSelectedCustomerId, form]);
 
   // Fetch customers with explicit queryFn
   const { data: customers = [], isLoading: customersLoading, error: customersError } = useQuery<any[]>({
