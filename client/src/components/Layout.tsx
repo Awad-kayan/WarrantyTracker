@@ -8,6 +8,7 @@ import {
   Building2, 
   Bell,
   BarChart3,
+  Settings,
   LogOut 
 } from "lucide-react";
 
@@ -145,6 +146,18 @@ export function Layout({ children }: LayoutProps) {
             >
               <BarChart3 className="h-5 w-5" />
               <span>Reports</span>
+            </Link>
+
+            <Link
+              to="/system"
+              className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                isActive("/system")
+                  ? "bg-blue-50 text-blue-700 border-r-2 border-blue-700"
+                  : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+              }`}
+            >
+              <Settings className="h-5 w-5" />
+              <span>System Tools</span>
             </Link>
           </nav>
         </aside>

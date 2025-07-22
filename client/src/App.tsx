@@ -11,6 +11,7 @@ import BrandsPage from "@/pages/BrandsPage";
 import { DeviceDetailsPage } from "@/pages/DeviceDetailsPage";
 import NotificationsSimple from "@/pages/NotificationsSimple";
 import ReportsSimple from "@/pages/ReportsSimple";
+import SystemTools from "@/pages/SystemTools";
 import { Layout } from "@/components/Layout";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -51,6 +52,7 @@ function AppContent() {
         <Route path="/brands" element={<BrandsPage />} />
         <Route path="/notifications" element={<NotificationsSimple />} />
         <Route path="/reports" element={<ReportsSimple />} />
+        <Route path="/system" element={<SystemTools />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Layout>
