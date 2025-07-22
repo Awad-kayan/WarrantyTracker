@@ -38,9 +38,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
+    console.log('🔥 AuthContext: authData changed:', authData);
     if (authData?.user) {
+      console.log('🔥 AuthContext: Setting user:', authData.user);
       setUser(authData.user);
     } else {
+      console.log('🔥 AuthContext: No user, setting null');
       setUser(null);
     }
   }, [authData]);
@@ -64,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return response.json();
     },
     onSuccess: (data) => {
+      console.log('🔥 Login success, user:', data.user);
       setUser(data.user);
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
     },
