@@ -36,7 +36,7 @@ const DEFAULT_SETTINGS: BrandingForm = {
   showLogoInHeader: true,
   darkMode: false,
   domainName: "",
-  websiteTitle: "Warranty Management System",
+  websiteTitle: "Nsea Warranty System",
   baseUrl: "",
 };
 

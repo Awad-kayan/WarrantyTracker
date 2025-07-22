@@ -38,7 +38,7 @@ export function Layout({ children }: LayoutProps) {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <h1 className="text-xl font-semibold text-gray-900">
-                Device Warranty System
+                Nsea Warranty System
               </h1>
             </div>
             

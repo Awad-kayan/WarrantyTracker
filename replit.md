@@ -1,8 +1,8 @@
-# Device Warranty Management System
+# Nsea Warranty System
 
 ## Overview
 
-This is a simplified full-stack device warranty management system built with React, Express.js, and PostgreSQL. The application focuses on a streamlined vendor-based warranty workflow with 4 essential status stages. It features a modern UI built with shadcn/ui components and uses Drizzle ORM for database operations.
+This is the Nsea Warranty System - a simplified full-stack warranty management system built with React, Express.js, and PostgreSQL. The application focuses on a streamlined vendor-based warranty workflow with 4 essential status stages. It features a modern UI built with shadcn/ui components and uses Drizzle ORM for database operations.
 
 **Current Focus**: Simplified vendor-based warranty workflow with 4 status stages:
 1. Received from Customer
@@ -447,6 +447,7 @@ Interface language: English (complete system conversion from Arabic to English c
 - **3D Visual Effects**: Added floating geometric shapes, backdrop blur effects, and professional shadow styling for modern enterprise appearance
 - **Enhanced Interactive Elements**: All buttons and UI components feature gradient styling, hover animations, and glass-morphism design language
 - **Arabic User Interface Optimization**: All aesthetic improvements specifically designed and tested for Arabic-speaking users with confirmed excellent results
+- **System Name Update (January 2025)**: Changed system name from "Device Warranty Management System" to "Nsea Warranty System" across all components including Layout, LoginPage, header, branding page, PDF exports, and documentation
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server

@@ -37,7 +37,7 @@ export function UserGuideModal({ isOpen, onClose, language = 'en' }: UserGuideMo
   const content = {
     ar: {
       title: 'دليل المستخدم المصور',
-      subtitle: 'نظام إدارة الضمان',
+      subtitle: 'Nsea Warranty System',
       tabs: {
         overview: 'نظرة عامة',
         login: 'تسجيل الدخول',

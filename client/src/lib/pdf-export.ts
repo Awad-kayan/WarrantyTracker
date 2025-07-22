@@ -49,7 +49,7 @@ export function exportDevicesPDF(devices: Device[], options: ExportOptions = {})
   
   // Header
   doc.setFontSize(20);
-  doc.text('Device Warranty Management Report', 20, 20);
+  doc.text('Nsea Warranty System Report', 20, 20);
   
   // Report details
   doc.setFontSize(12);
@@ -164,7 +164,7 @@ export function exportDevicesPDF(devices: Device[], options: ExportOptions = {})
       );
       
       doc.text(
-        'Device Warranty Management System',
+        'Nsea Warranty System',
         20,
         doc.internal.pageSize.height - 10
       );

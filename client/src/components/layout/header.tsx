@@ -125,7 +125,7 @@ export default function Header() {
 
   // Update document title based on system settings
   useEffect(() => {
-    const websiteTitle = systemSettings?.websiteTitle || "Warranty Management System";
+    const websiteTitle = systemSettings?.websiteTitle || "Nsea Warranty System";
     const pageTitle = title;
     document.title = `${pageTitle} - ${websiteTitle}`;
   }, [title, systemSettings?.websiteTitle]);

@@ -133,7 +133,7 @@ router.post("/test-email", async (req, res) => {
     
     // Send test email using the existing email service
     const success = await emailNotificationService.sendNotification('system_alert', {
-      message: 'This is a test email from the Networks Sea Device Warranty System.',
+      message: 'This is a test email from the Nsea Warranty System.',
       timestamp: new Date().toISOString(),
       subject: 'Test Email Notification',
     }, [testEmail]);
