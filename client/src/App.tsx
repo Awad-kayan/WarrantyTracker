@@ -10,6 +10,7 @@ import { VendorsPage } from "@/pages/VendorsPage";
 import BrandsPage from "@/pages/BrandsPage";
 import UsersPage from "@/pages/UsersPage";
 import { DeviceDetailsPage } from "@/pages/DeviceDetailsPage";
+import { DeviceEditPage } from "@/pages/DeviceEditPage";
 import NotificationsSimple from "@/pages/NotificationsSimple";
 import ReportsSimple from "@/pages/ReportsSimple";
 import SystemTools from "@/pages/SystemTools";
@@ -47,8 +48,8 @@ function AppContent() {
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<EnhancedDashboard />} />
         <Route path="/devices" element={<Devices />} />
-        <Route path="/devices/*" element={<Devices />} />
         <Route path="/devices/:id" element={<DeviceDetailsPage />} />
+        <Route path="/devices/:id/edit" element={<DeviceEditPage />} />
         <Route path="/customers" element={<CustomersPage />} />
         <Route path="/vendors" element={<VendorsPage />} />
         <Route path="/brands" element={<BrandsPage />} />
