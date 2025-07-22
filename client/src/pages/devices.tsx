@@ -11,7 +11,7 @@ import { exportDevicesCSV } from "@/lib/exports";
 import { exportDevicesPDF } from "@/lib/pdf-export";
 import { Search, Plus, Download, Eye, Edit, Trash2, FileDown, Settings, CalendarIcon, AlertTriangle } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
-import { Link } from "wouter";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -40,8 +40,13 @@ const pdfExportSchema = z.object({
 type PDFExportFormData = z.infer<typeof pdfExportSchema>;
 
 export default function Devices() {
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
+  
   console.log("🔥 Devices component rendered! URL:", window.location.href);
   console.log("🔥 Search params:", window.location.search);
+  console.log("🔥 React Router location:", location);
+  console.log("🔥 React Router searchParams:", Object.fromEntries(searchParams));
   
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -66,11 +71,10 @@ export default function Devices() {
   // Handle URL parameters for status filtering and customer filtering
   useEffect(() => {
     console.log("🚀 === Devices Page useEffect Started ===");
-    console.log("🚀 Reading URL parameters from:", window.location.search);
-    const urlParams = new URLSearchParams(window.location.search);
-    const statusParam = urlParams.get('status');
-    const filterParam = urlParams.get('filter');
-    const customerParam = urlParams.get('customer');
+    console.log("🚀 Reading URL parameters from searchParams:", Object.fromEntries(searchParams));
+    const statusParam = searchParams.get('status');
+    const filterParam = searchParams.get('filter');
+    const customerParam = searchParams.get('customer');
     console.log("🚀 Extracted params:", { statusParam, filterParam, customerParam });
     
     if (statusParam) {
@@ -108,7 +112,7 @@ export default function Devices() {
     }
     
     console.log("🚀 === URL Parameters Processing Complete ===");
-  }, []);
+  }, [searchParams]);
 
   const { data: devices = [], isLoading } = useQuery({
     queryKey: ["/api/devices"],
@@ -563,12 +567,12 @@ export default function Devices() {
                       </td>
                       <td className="py-4 px-4">
                         <div className="flex items-center space-x-2">
-                          <Link href={`/devices/${device.id}`}>
+                          <Link to={`/devices/${device.id}`}>
                             <Button variant="ghost" size="sm">
                               <Eye className="w-4 h-4" />
                             </Button>
                           </Link>
-                          <Link href={`/devices/${device.id}/edit`}>
+                          <Link to={`/devices/${device.id}/edit`}>
                             <Button variant="ghost" size="sm">
                               <Edit className="w-4 h-4" />
                             </Button>

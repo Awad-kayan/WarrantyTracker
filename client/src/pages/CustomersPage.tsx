@@ -186,8 +186,8 @@ export function CustomersPage() {
                     onClick={(e) => {
                       e.preventDefault();
                       console.log("View Details clicked for customer:", customer.id);
-                      // Use window.location to force page reload with parameters
-                      window.location.href = `/devices?customer=${customer.id}`;
+                      console.log("Using React Router navigate to devices with customer filter");
+                      navigate(`/devices?customer=${customer.id}`);
                     }}
                   >
                     <Eye className="h-4 w-4 mr-1" />
