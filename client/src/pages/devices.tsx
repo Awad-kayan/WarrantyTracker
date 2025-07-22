@@ -260,15 +260,9 @@ export default function Devices() {
   });
 
   const handleDeleteDevice = (deviceId: number, deviceStatus: string, deviceModel: string) => {
-    if (deviceStatus === 'delivered_to_customer') {
-      toast({
-        title: "Cannot delete device",
-        description: "Delivered devices cannot be deleted.",
-        variant: "destructive",
-      });
-      return;
-    }
+    console.log('🔥 Delete device clicked:', { deviceId, deviceStatus, deviceModel, userRole: user?.role });
     
+    // Allow deletion of all devices (admin can delete delivered devices)
     setDeviceToDelete({ id: deviceId, status: deviceStatus, model: deviceModel });
     setDeleteDialogOpen(true);
   };
@@ -632,14 +626,14 @@ export default function Devices() {
                             variant="outline" 
                             size="sm"
                             onClick={() => handleDeleteDevice(device.id, device.status, device.model)}
-                            className="text-red-600 hover:text-red-700 bg-red-50"
+                            className="text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100"
                             disabled={deleteDeviceMutation.isPending}
                             style={{ 
                               backgroundColor: '#fef2f2', 
                               borderColor: '#dc2626', 
                               color: '#dc2626' 
                             }}
-                            title={`Debug: User ${user?.email} | Role: ${user?.role}`}
+                            title={`Admin can delete any device - Status: ${device.status}`}
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -673,6 +667,12 @@ export default function Devices() {
                   <p className="font-medium text-gray-900">{deviceToDelete.model}</p>
                   <p className="text-sm text-gray-600">Status: {deviceToDelete.status ? deviceToDelete.status.replace(/_/g, ' ') : 'Unknown'}</p>
                   <p className="text-sm text-gray-600">ID: #{deviceToDelete.id}</p>
+                  {deviceToDelete.status === 'delivered_to_customer' && (
+                    <div className="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded">
+                      <p className="text-sm text-yellow-800 font-medium">⚠️ Warning: This device has been delivered to the customer.</p>
+                      <p className="text-xs text-yellow-700">Only proceed if you're sure this deletion is necessary.</p>
+                    </div>
+                  )}
                 </div>
               )}
             </AlertDialogDescription>
