@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import DeviceModal from "@/components/modals/device-modal";
+import SimpleDeviceModal from "@/components/modals/simple-device-modal";
 import { 
   Plus, 
   Search, 
@@ -192,7 +192,7 @@ export function DevicesPage() {
       )}
       
       {/* Device Modal */}
-      <DeviceModal 
+      <SimpleDeviceModal 
         open={isDeviceModalOpen} 
         onOpenChange={setIsDeviceModalOpen} 
       />

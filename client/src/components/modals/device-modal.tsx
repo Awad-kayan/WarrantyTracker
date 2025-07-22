@@ -148,6 +148,7 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
     queryKey: ["/api/customers"],
     enabled: !!user,
     retry: false,
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   // Memoized customer search functionality
@@ -174,6 +175,7 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
     queryKey: ["/api/vendors"],
     enabled: !!user,
     retry: false,
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   // Memoized vendor search functionality
