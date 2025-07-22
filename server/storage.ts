@@ -203,21 +203,21 @@ export class DatabaseStorage implements IStorage {
     try {
       // First check if customer has devices
       const customerDevices = await db
-        .select({ count: sql`count(*)` })
+        .select()
         .from(devices)
         .where(eq(devices.customerId, id));
       
-      const deviceCount = Number(customerDevices[0]?.count || 0);
-      if (deviceCount > 0) {
-        throw new Error(`Cannot delete customer because they have ${deviceCount} devices associated with them. Please remove or reassign the devices first.`);
+      // If customer has devices, set them to have no customer (null)
+      if (customerDevices.length > 0) {
+        await db
+          .update(devices)
+          .set({ customerId: null })
+          .where(eq(devices.customerId, id));
       }
 
       const result = await db.delete(customers).where(eq(customers.id, id));
       return result.rowCount > 0;
     } catch (error: any) {
-      if (error.message.includes("Cannot delete customer")) {
-        throw error; // Re-throw our custom error
-      }
       console.error("Error deleting customer:", error);
       throw new Error("Failed to delete customer");
     }
@@ -264,21 +264,21 @@ export class DatabaseStorage implements IStorage {
     try {
       // First check if vendor has devices
       const vendorDevices = await db
-        .select({ count: sql`count(*)` })
+        .select()
         .from(devices)
         .where(eq(devices.vendorId, id));
       
-      const deviceCount = Number(vendorDevices[0]?.count || 0);
-      if (deviceCount > 0) {
-        throw new Error(`Cannot delete vendor because they have ${deviceCount} devices associated with them. Please remove or reassign the devices first.`);
+      // If vendor has devices, set them to have no vendor (null)
+      if (vendorDevices.length > 0) {
+        await db
+          .update(devices)
+          .set({ vendorId: null })
+          .where(eq(devices.vendorId, id));
       }
 
       const result = await db.delete(vendors).where(eq(vendors.id, id));
       return result.rowCount > 0;
     } catch (error: any) {
-      if (error.message.includes("Cannot delete vendor")) {
-        throw error; // Re-throw our custom error
-      }
       console.error("Error deleting vendor:", error);
       throw new Error("Failed to delete vendor");
     }

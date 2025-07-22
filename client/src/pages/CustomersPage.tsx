@@ -92,9 +92,10 @@ export function CustomersPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/devices"] });
       toast({
         title: "Customer deleted",
-        description: "The customer has been successfully deleted.",
+        description: "The customer has been successfully deleted. Any associated devices have been unlinked.",
       });
     },
     onError: (error: any) => {
@@ -107,14 +108,7 @@ export function CustomersPage() {
         });
         return;
       }
-      if (errorMessage.includes("Cannot delete customer because they have devices")) {
-        toast({
-          title: "Cannot Delete Customer",
-          description: "This customer has devices associated with them. Please remove or reassign the devices first, then try deleting the customer again.",
-          variant: "destructive",
-        });
-        return;
-      }
+
       toast({
         title: "Error",
         description: errorMessage,
