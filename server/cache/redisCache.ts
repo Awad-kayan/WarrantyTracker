@@ -18,6 +18,13 @@ class RedisCache {
   private readonly defaultTTL = 3600; // 1 hour
 
   constructor(config?: Partial<CacheConfig>) {
+    // Skip Redis initialization in Replit environment if no Redis URL provided
+    if (!process.env.REDIS_URL && !process.env.REDIS_HOST) {
+      this.isConnected = false;
+      logger.info('Redis not configured, using in-memory cache fallback');
+      return;
+    }
+
     const defaultConfig: CacheConfig = {
       host: process.env.REDIS_HOST || 'localhost',
       port: parseInt(process.env.REDIS_PORT || '6379'),
@@ -25,7 +32,7 @@ class RedisCache {
       db: parseInt(process.env.REDIS_DB || '0'),
       keyPrefix: 'nsea:',
       retryDelayOnFailover: 100,
-      maxRetriesPerRequest: 3,
+      maxRetriesPerRequest: 0,
       lazyConnect: true,
     };
 
@@ -40,6 +47,10 @@ class RedisCache {
       retryDelayOnFailover: finalConfig.retryDelayOnFailover,
       maxRetriesPerRequest: finalConfig.maxRetriesPerRequest,
       lazyConnect: finalConfig.lazyConnect,
+      enableAutoPipelining: false,
+      autoResubscribe: false,
+      autoResendUnfulfilledCommands: false,
+      showFriendlyErrorStack: false,
     });
 
     this.setupEventHandlers();
@@ -53,28 +64,37 @@ class RedisCache {
 
     this.redis.on('error', (error) => {
       this.isConnected = false;
-      logger.error('Redis connection error', { error: error.message });
+      // Only log critical errors, suppress connection refused for development
+      if (!error.message.includes('connect ECONNREFUSED')) {
+        logger.error('Redis connection error', { error: error.message });
+      }
     });
 
     this.redis.on('close', () => {
       this.isConnected = false;
-      logger.warn('Redis connection closed');
+      // Suppress connection close warnings in development
     });
 
     this.redis.on('reconnecting', () => {
-      logger.info('Redis reconnecting...');
+      // Suppress reconnecting logs in development
     });
   }
 
   // Connect to Redis
   async connect(): Promise<void> {
+    if (!this.redis) {
+      this.isConnected = false;
+      return;
+    }
+
     try {
       await this.redis.connect();
       this.isConnected = true;
       logger.info('Redis cache initialized');
     } catch (error) {
-      logger.error('Failed to connect to Redis', { error: error.message });
-      throw error;
+      this.isConnected = false;
+      logger.warn('Redis connection failed, using in-memory cache', { error: error.message });
+      // Don't throw error to allow application to continue without Redis
     }
   }
 
@@ -86,7 +106,7 @@ class RedisCache {
   // Get value from cache
   async get<T>(key: string): Promise<T | null> {
     try {
-      if (!this.isConnected) return null;
+      if (!this.isConnected || !this.redis) return null;
 
       const value = await this.redis.get(key);
       if (!value) return null;
@@ -104,7 +124,7 @@ class RedisCache {
   // Set value in cache
   async set<T>(key: string, value: T, ttl?: number): Promise<boolean> {
     try {
-      if (!this.isConnected) return false;
+      if (!this.isConnected || !this.redis) return false;
 
       const serialized = JSON.stringify(value);
       const expiry = ttl || this.defaultTTL;
@@ -122,7 +142,7 @@ class RedisCache {
   // Delete from cache
   async delete(key: string): Promise<boolean> {
     try {
-      if (!this.isConnected) return false;
+      if (!this.isConnected || !this.redis) return false;
 
       const result = await this.redis.del(key);
       

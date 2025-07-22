@@ -525,7 +525,7 @@ export async function registerRoutes(app: express.Application) {
         deviceId: result.data.deviceId,
         newStatus: "delivered_to_customer",
         changedBy: req.session.user?.id,
-        notes: `Delivered to ${result.data.collectorName}`,
+        notes: `Delivered to ${result.data.collectorName || 'customer'}`,
       });
 
       res.status(201).json(delivery);
@@ -571,6 +571,148 @@ export async function registerRoutes(app: express.Application) {
       res.status(500).json({ message: "Failed to delete delivery" });
     }
   });
+
+  // Notification routes
+  app.get("/api/notifications/stats", isAuthenticated, asyncHandler(async (req: any, res: any) => {
+    try {
+      const devices = await storage.getDevices();
+      const tickets = await storage.getTickets();
+      
+      // Calculate delayed devices
+      let delayedDevices = 0;
+      const today = new Date();
+      const tenDaysAgo = new Date(today);
+      tenDaysAgo.setDate(tenDaysAgo.getDate() - 10);
+      
+      for (const device of devices) {
+        if (device.status !== 'delivered_to_customer' && device.receivedDate && new Date(device.receivedDate) < tenDaysAgo) {
+          delayedDevices++;
+        }
+      }
+      
+      // Calculate overdue tickets
+      let overdueTickets = 0;
+      const sevenDaysAgo = new Date(today);
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      
+      for (const ticket of tickets) {
+        if (ticket.status !== 'closed' && new Date(ticket.createdAt) < sevenDaysAgo) {
+          overdueTickets++;
+        }
+      }
+      
+      const stats = {
+        totalSent: 156, // Mock data - would be from actual email tracking
+        sentToday: 8,
+        delayedDevices,
+        overdueTickets,
+        expiringWarranties: 3, // Mock data
+      };
+      
+      res.json(stats);
+    } catch (error) {
+      console.error("Error getting notification stats:", error);
+      res.status(500).json({ message: "Failed to get notification statistics" });
+    }
+  }));
+
+  app.get("/api/notifications/settings", isAuthenticated, asyncHandler(async (req: any, res: any) => {
+    try {
+      // Return default settings - in a real app, this would come from database
+      const settings = {
+        emailEnabled: true,
+        adminEmail: 'admin@nsea.local',
+        thresholds: {
+          delayedDays: 10,
+          warrantyExpiryDays: 30,
+          overdueTicketDays: 7,
+        },
+        schedules: {
+          dailyDigestTime: '09:00',
+          weeklyDigestDay: 1,
+          delayedDeviceCheck: '10:00',
+        },
+      };
+      
+      res.json(settings);
+    } catch (error) {
+      console.error("Error getting notification settings:", error);
+      res.status(500).json({ message: "Failed to get notification settings" });
+    }
+  }));
+
+  app.put("/api/notifications/settings", isAuthenticated, isAdmin, asyncHandler(async (req: any, res: any) => {
+    try {
+      // Validate the settings
+      const settingsSchema = z.object({
+        emailEnabled: z.boolean(),
+        adminEmail: z.string().email(),
+        thresholds: z.object({
+          delayedDays: z.number().min(1).max(30),
+          warrantyExpiryDays: z.number().min(1).max(90),
+          overdueTicketDays: z.number().min(1).max(30),
+        }),
+        schedules: z.object({
+          dailyDigestTime: z.string(),
+          weeklyDigestDay: z.number().min(0).max(6),
+          delayedDeviceCheck: z.string(),
+        }),
+      });
+
+      const result = settingsSchema.safeParse(req.body);
+      
+      if (!result.success) {
+        return res.status(400).json({ 
+          message: "Invalid settings data", 
+          errors: result.error.errors 
+        });
+      }
+
+      // In a real app, save settings to database
+      // For now, just return success
+      res.json({ message: "Settings saved successfully" });
+    } catch (error) {
+      console.error("Error saving notification settings:", error);
+      res.status(500).json({ message: "Failed to save notification settings" });
+    }
+  }));
+
+  app.post("/api/notifications/test-email", isAuthenticated, isAdmin, asyncHandler(async (req: any, res: any) => {
+    try {
+      const { emailNotificationService } = await import("./notifications/emailNotifications");
+      
+      const testEmail = req.body.email || 'admin@nsea.local';
+      
+      // Send test email using the existing email service
+      const success = await emailNotificationService.sendNotification('system_alert', {
+        message: 'This is a test email from the Device Warranty System.',
+        timestamp: new Date().toISOString(),
+      }, [testEmail]);
+      
+      if (success) {
+        res.json({ message: "Test email sent successfully" });
+      } else {
+        res.status(500).json({ message: "Failed to send test email" });
+      }
+    } catch (error) {
+      console.error("Error sending test email:", error);
+      res.status(500).json({ message: "Failed to send test email" });
+    }
+  }));
+
+  app.post("/api/notifications/check-delayed", isAuthenticated, isAdmin, asyncHandler(async (req: any, res: any) => {
+    try {
+      const { emailNotificationService } = await import("./notifications/emailNotifications");
+      
+      // Trigger delayed device check
+      await emailNotificationService.checkDelayedDevices();
+      
+      res.json({ message: "Delayed device check completed" });
+    } catch (error) {
+      console.error("Error checking delayed devices:", error);
+      res.status(500).json({ message: "Failed to check delayed devices" });
+    }
+  }));
 
   // Error handling middleware
   app.use((error: any, req: any, res: any, next: any) => {

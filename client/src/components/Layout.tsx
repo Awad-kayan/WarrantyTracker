@@ -6,6 +6,7 @@ import {
   Package, 
   Users, 
   Building2, 
+  Bell,
   LogOut 
 } from "lucide-react";
 
@@ -119,6 +120,18 @@ export function Layout({ children }: LayoutProps) {
             >
               <Package className="h-5 w-5" />
               <span>Brands</span>
+            </Link>
+
+            <Link
+              to="/notifications"
+              className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                isActive("/notifications")
+                  ? "bg-blue-50 text-blue-700 border-r-2 border-blue-700"
+                  : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+              }`}
+            >
+              <Bell className="h-5 w-5" />
+              <span>Notifications</span>
             </Link>
           </nav>
         </aside>
