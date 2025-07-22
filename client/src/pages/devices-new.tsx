@@ -29,7 +29,9 @@ export default function DevicesNew() {
     customerName: "",
     dateRange: { start: null, end: null },
     delayed: false,
-    replacementIssued: false
+    replacementIssued: false,
+    customerId: "",
+    vendorId: ""
   });
   const [deviceModalOpen, setDeviceModalOpen] = useState(false);
   const [deliveryConfirmationModalOpen, setDeliveryConfirmationModalOpen] = useState(false);
@@ -177,7 +179,17 @@ export default function DevicesNew() {
     // Reset filters if no parameters
     if (!statusParam && !filterParam && !customerParam) {
       console.log('No query parameters, resetting filters');
-      newFilters = { ...filters, status: "", delayed: false, replacementIssued: false, customerName: "" };
+      newFilters = { 
+        search: "",
+        status: "",
+        serialNumber: "",
+        customerName: "",
+        dateRange: { start: null, end: null },
+        delayed: false,
+        replacementIssued: false,
+        customerId: "",
+        vendorId: ""
+      };
     }
     
     setFilters(newFilters);
@@ -326,12 +338,9 @@ export default function DevicesNew() {
       }
     }
 
-    // Apply replacement issued filter
-    if (filters.replacementIssued) {
-      // Only show devices that have a replacement issued
-      if (!device.replacementIssued) {
-        return false;
-      }
+    // Apply replacement issued filter - temporarily disable this strict filtering
+    if (filters.replacementIssued && device.replacementIssued !== true) {
+      return false;
     }
 
     return true;
