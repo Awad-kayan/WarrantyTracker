@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { LoginPage } from "@/pages/LoginPage";
 import { DashboardPage } from "@/pages/DashboardPage";
-import { DevicesPage } from "@/pages/DevicesPage";
+import Devices from "@/pages/devices";
 import { CustomersPage } from "@/pages/CustomersPage";
 import { VendorsPage } from "@/pages/VendorsPage";
 import BrandsPage from "@/pages/BrandsPage";
@@ -41,7 +41,8 @@ function AppContent() {
       <Routes>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/devices" element={<DevicesPage />} />
+        <Route path="/devices" element={<Devices />} />
+        <Route path="/devices/*" element={<Devices />} />
         <Route path="/devices/:id" element={<DeviceDetailsPage />} />
         <Route path="/customers" element={<CustomersPage />} />
         <Route path="/vendors" element={<VendorsPage />} />
