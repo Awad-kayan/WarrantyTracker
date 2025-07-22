@@ -9,7 +9,8 @@ router.get("/stats", async (req, res) => {
   try {
     const { storage } = await import("../storage");
     const devices = await storage.getDevices();
-    const tickets = await storage.getAgentTickets();
+    // Mock tickets data since agent tickets system not implemented yet
+    const tickets: any[] = [];
     
     // Calculate delayed devices (10+ business days)
     let delayedDevices = 0;

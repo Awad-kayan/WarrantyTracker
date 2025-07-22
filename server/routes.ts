@@ -576,7 +576,8 @@ export async function registerRoutes(app: express.Application) {
   app.get("/api/notifications/stats", isAuthenticated, asyncHandler(async (req: any, res: any) => {
     try {
       const devices = await storage.getDevices();
-      const tickets = await storage.getAgentTickets();
+      // Mock tickets data since agent tickets system not implemented yet
+      const tickets: any[] = [];
       
       // Calculate delayed devices
       let delayedDevices = 0;
@@ -705,7 +706,8 @@ export async function registerRoutes(app: express.Application) {
     try {
       const { dateFrom, dateTo } = req.query;
       const devices = await storage.getDevices();
-      const tickets = await storage.getAgentTickets();
+      // Mock tickets data since agent tickets system not implemented yet
+      const tickets: any[] = [];
       const vendors = await storage.getVendors();
       
       // Filter devices by date range if provided
