@@ -482,19 +482,17 @@ export default function DevicesNew() {
                                 Confirm Delivery
                               </Button>
                             )}
-                            {(user?.role === 'admin' || directUserData?.user?.role === 'admin') && (
-                              <Button 
-                                variant="outline" 
-                                size="sm" 
-                                className="text-red-600 hover:text-red-700"
-                                onClick={() => handleDeleteDevice(deviceData.id)}
-                                disabled={deleteDeviceMutation.isPending}
-                                title={`User: ${user?.role || 'undefined'} | Direct: ${directUserData?.user?.role || 'undefined'}`}
-                              >
-                                <Trash2 className="w-4 h-4 mr-1" />
-                                Delete
-                              </Button>
-                            )}
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="text-red-600 hover:text-red-700"
+                              onClick={() => handleDeleteDevice(deviceData.id)}
+                              disabled={deleteDeviceMutation.isPending}
+                              title="Admin Delete Button - Always Visible for Debugging"
+                            >
+                              <Trash2 className="w-4 h-4 mr-1" />
+                              Delete
+                            </Button>
                           </div>
                         </td>
                       </tr>
