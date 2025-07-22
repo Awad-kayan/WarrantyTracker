@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import CustomerModal from "@/components/modals/customer-modal";
 import { 
   Plus, 
   Search, 
@@ -28,6 +29,7 @@ interface Customer {
 
 export function CustomersPage() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
 
   const { data: customers = [], isLoading } = useQuery<Customer[]>({
     queryKey: ["/api/customers", { search: searchTerm }],
@@ -65,7 +67,10 @@ export function CustomersPage() {
           <h1 className="text-2xl font-bold text-gray-900">Customers</h1>
           <p className="text-gray-600">Manage customer information and device history</p>
         </div>
-        <Button className="flex items-center space-x-2">
+        <Button 
+          className="flex items-center space-x-2"
+          onClick={() => setIsCustomerModalOpen(true)}
+        >
           <Plus className="h-4 w-4" />
           <span>Add Customer</span>
         </Button>
@@ -155,6 +160,12 @@ export function CustomersPage() {
           ))}
         </div>
       )}
+      
+      {/* Customer Modal */}
+      <CustomerModal 
+        open={isCustomerModalOpen} 
+        onOpenChange={setIsCustomerModalOpen} 
+      />
     </div>
   );
 }

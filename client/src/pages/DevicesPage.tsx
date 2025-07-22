@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import DeviceModal from "@/components/modals/device-modal";
 import { 
   Plus, 
   Search, 
@@ -49,6 +50,7 @@ const statusLabels: Record<string, string> = {
 export function DevicesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [isDeviceModalOpen, setIsDeviceModalOpen] = useState(false);
 
   const { data: devices = [], isLoading } = useQuery<Device[]>({
     queryKey: ["/api/devices", { search: searchTerm, status: statusFilter }],
@@ -88,7 +90,10 @@ export function DevicesPage() {
           <h1 className="text-2xl font-bold text-gray-900">Devices</h1>
           <p className="text-gray-600">Manage device warranties and status</p>
         </div>
-        <Button className="flex items-center space-x-2">
+        <Button 
+          className="flex items-center space-x-2"
+          onClick={() => setIsDeviceModalOpen(true)}
+        >
           <Plus className="h-4 w-4" />
           <span>Add Device</span>
         </Button>
@@ -185,6 +190,12 @@ export function DevicesPage() {
           ))}
         </div>
       )}
+      
+      {/* Device Modal */}
+      <DeviceModal 
+        open={isDeviceModalOpen} 
+        onOpenChange={setIsDeviceModalOpen} 
+      />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import VendorModal from "@/components/modals/vendor-modal";
 import { 
   Plus, 
   Search, 
@@ -32,6 +33,7 @@ interface Vendor {
 export function VendorsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [isVendorModalOpen, setIsVendorModalOpen] = useState(false);
 
   const { data: vendors = [], isLoading } = useQuery<Vendor[]>({
     queryKey: ["/api/vendors", { search: searchTerm, status: statusFilter }],
@@ -77,7 +79,10 @@ export function VendorsPage() {
           <h1 className="text-2xl font-bold text-gray-900">Vendors</h1>
           <p className="text-gray-600">Manage vendor partnerships and device assignments</p>
         </div>
-        <Button className="flex items-center space-x-2">
+        <Button 
+          className="flex items-center space-x-2"
+          onClick={() => setIsVendorModalOpen(true)}
+        >
           <Plus className="h-4 w-4" />
           <span>Add Vendor</span>
         </Button>
@@ -201,6 +206,12 @@ export function VendorsPage() {
           ))}
         </div>
       )}
+      
+      {/* Vendor Modal */}
+      <VendorModal 
+        open={isVendorModalOpen} 
+        onOpenChange={setIsVendorModalOpen} 
+      />
     </div>
   );
 }
