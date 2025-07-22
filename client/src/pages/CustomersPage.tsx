@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import CustomerModal from "@/components/modals/customer-modal";
+import SimpleDeviceModal from "@/components/modals/simple-device-modal";
+import { useLocation } from "wouter";
 import { 
   Plus, 
   Search, 
@@ -32,6 +34,9 @@ interface Customer {
 export function CustomersPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
+  const [isDeviceModalOpen, setIsDeviceModalOpen] = useState(false);
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
+  const [, setLocation] = useLocation();
 
   const { data: customers = [], isLoading } = useQuery<Customer[]>({
     queryKey: ["/api/customers", { search: searchTerm }],
@@ -174,7 +179,14 @@ export function CustomersPage() {
                 </div>
 
                 <div className="flex space-x-2">
-                  <Button variant="outline" size="sm" className="flex-1">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="flex-1"
+                    onClick={() => {
+                      setLocation(`/devices?customer=${customer.id}`);
+                    }}
+                  >
                     <Eye className="h-4 w-4 mr-1" />
                     View Details
                   </Button>
@@ -183,7 +195,8 @@ export function CustomersPage() {
                     size="sm" 
                     className="flex-1"
                     onClick={() => {
-                      console.log(`Add device for customer: ${customer.name}`);
+                      setSelectedCustomerId(customer.id.toString());
+                      setIsDeviceModalOpen(true);
                     }}
                   >
                     <Plus className="h-4 w-4 mr-1" />
@@ -199,6 +212,12 @@ export function CustomersPage() {
       <CustomerModal 
         open={isCustomerModalOpen} 
         onOpenChange={setIsCustomerModalOpen} 
+      />
+      
+      <SimpleDeviceModal 
+        open={isDeviceModalOpen} 
+        onOpenChange={setIsDeviceModalOpen}
+        preSelectedCustomerId={selectedCustomerId}
       />
     </div>
   );

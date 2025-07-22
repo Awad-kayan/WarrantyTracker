@@ -49,7 +49,8 @@ export default function Devices() {
     serialNumber: "",
     customerName: "",
     dateRange: { start: null, end: null },
-    replacementIssued: false
+    replacementIssued: false,
+    customerId: ""
   });
   const [isDeviceModalOpen, setIsDeviceModalOpen] = useState(false);
   const [isPdfExportModalOpen, setIsPdfExportModalOpen] = useState(false);
@@ -60,11 +61,12 @@ export default function Devices() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Handle URL parameters for status filtering
+  // Handle URL parameters for status filtering and customer filtering
   useEffect(() => {
     const urlParams = new URLSearchParams(location.split('?')[1] || '');
     const statusParam = urlParams.get('status');
     const filterParam = urlParams.get('filter');
+    const customerParam = urlParams.get('customer');
     
     if (statusParam) {
       // Convert from display format back to database format
@@ -86,6 +88,11 @@ export default function Devices() {
     // Handle replacement-issued filter
     if (filterParam === 'replacement-issued') {
       setFilters(prev => ({ ...prev, replacementIssued: true }));
+    }
+    
+    // Handle customer filter
+    if (customerParam) {
+      setFilters(prev => ({ ...prev, customerId: customerParam }));
     }
   }, [location]);
 
@@ -116,6 +123,10 @@ export default function Devices() {
     const matchesCustomer = !filters.customerName || 
       (device.customer?.name || '').toLowerCase().includes(filters.customerName.toLowerCase());
     
+    // Customer ID filter (for direct customer selection)
+    const matchesCustomerId = !filters.customerId || 
+      device.customerId?.toString() === filters.customerId;
+    
     // Date range filter
     const matchesDateRange = (!filters.dateRange.start && !filters.dateRange.end) || 
       (filters.dateRange.start && filters.dateRange.end &&
@@ -130,7 +141,7 @@ export default function Devices() {
     const matchesReplacementIssued = !filters.replacementIssued || 
       (device.replacementIssued && device.status !== 'delivered_to_customer');
     
-    return matchesSearch && matchesStatus && matchesSerial && matchesCustomer && matchesDateRange && matchesReplacementIssued;
+    return matchesSearch && matchesStatus && matchesSerial && matchesCustomer && matchesCustomerId && matchesDateRange && matchesReplacementIssued;
   });
 
   // PDF Export form
@@ -226,7 +237,7 @@ export default function Devices() {
         <div className="flex items-center space-x-3">
           <Button
             variant="outline"
-            onClick={exportDevicesCSV}
+            onClick={() => exportDevicesCSV(filteredDevices)}
           >
             <Download className="w-4 h-4 mr-2" />
             Export CSV

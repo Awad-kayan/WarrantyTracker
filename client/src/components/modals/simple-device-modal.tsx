@@ -63,9 +63,10 @@ type DeviceFormData = z.infer<typeof deviceSchema>;
 interface SimpleDeviceModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  preSelectedCustomerId?: string;
 }
 
-export default function SimpleDeviceModal({ open, onOpenChange }: SimpleDeviceModalProps) {
+export default function SimpleDeviceModal({ open, onOpenChange, preSelectedCustomerId }: SimpleDeviceModalProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -78,7 +79,7 @@ export default function SimpleDeviceModal({ open, onOpenChange }: SimpleDeviceMo
   const form = useForm<DeviceFormData>({
     resolver: zodResolver(deviceSchema),
     defaultValues: {
-      customerId: "",
+      customerId: preSelectedCustomerId || "",
       vendorId: "",
       deviceModel: "",
       brand: "",

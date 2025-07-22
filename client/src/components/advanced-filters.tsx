@@ -36,6 +36,7 @@ export interface DeviceFilters {
   };
   delayed?: boolean;
   replacementIssued?: boolean;
+  customerId?: string;
 }
 
 export function AdvancedFilters({ onFiltersChange, isLoading, initialFilters }: AdvancedFiltersProps) {
