@@ -37,6 +37,22 @@ export default function DevicesNew() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // Debug: Force show user info
+  console.log('🔥 DEBUG - User from useAuth:', user);
+  console.log('🔥 DEBUG - User role:', user?.role);
+  
+  // Fetch user directly to debug
+  const { data: directUserData } = useQuery({
+    queryKey: ["/api/auth/me"],
+    queryFn: async () => {
+      const response = await fetch("/api/auth/me", { credentials: "include" });
+      if (!response.ok) throw new Error("Not authenticated");
+      const data = await response.json();
+      console.log('🔥 DEBUG - Direct user fetch:', data);
+      return data;
+    }
+  });
 
 
 
@@ -466,13 +482,14 @@ export default function DevicesNew() {
                                 Confirm Delivery
                               </Button>
                             )}
-                            {user?.role === 'admin' && (
+                            {(user?.role === 'admin' || directUserData?.user?.role === 'admin') && (
                               <Button 
                                 variant="outline" 
                                 size="sm" 
                                 className="text-red-600 hover:text-red-700"
                                 onClick={() => handleDeleteDevice(deviceData.id)}
                                 disabled={deleteDeviceMutation.isPending}
+                                title={`User: ${user?.role || 'undefined'} | Direct: ${directUserData?.user?.role || 'undefined'}`}
                               >
                                 <Trash2 className="w-4 h-4 mr-1" />
                                 Delete
