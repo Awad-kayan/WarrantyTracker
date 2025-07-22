@@ -15,7 +15,7 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Simplified Enums for core functionality
-export const userRoleEnum = pgEnum("user_role", ["admin", "technician"]);
+export const userRoleEnum = pgEnum("user_role", ["admin", "support", "technician"]);
 export const deviceStatusEnum = pgEnum("device_status", [
   "received_from_customer",
   "sent_to_vendor",
@@ -45,7 +45,7 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   password: varchar("password"),
-  role: userRoleEnum("role").default("technician").notNull(),
+  role: userRoleEnum("role").default("support").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

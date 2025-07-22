@@ -9,7 +9,8 @@ import {
   Bell,
   BarChart3,
   Settings,
-  LogOut 
+  LogOut,
+  UserCheck 
 } from "lucide-react";
 
 interface LayoutProps {
@@ -147,6 +148,28 @@ export function Layout({ children }: LayoutProps) {
               <BarChart3 className="h-5 w-5" />
               <span>Reports</span>
             </Link>
+
+            {/* Admin-only sections */}
+            {user?.role === "admin" && (
+              <>
+                <div className="border-t border-gray-200 my-2"></div>
+                <div className="px-3 py-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase">Administration</span>
+                </div>
+                
+                <Link
+                  to="/users"
+                  className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                    isActive("/users")
+                      ? "bg-blue-50 text-blue-700 border-r-2 border-blue-700"
+                      : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+                  }`}
+                >
+                  <UserCheck className="h-5 w-5" />
+                  <span>User Management</span>
+                </Link>
+              </>
+            )}
 
             <Link
               to="/system"

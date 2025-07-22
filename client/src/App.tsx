@@ -8,6 +8,7 @@ import Devices from "@/pages/devices";
 import { CustomersPage } from "@/pages/CustomersPage";
 import { VendorsPage } from "@/pages/VendorsPage";
 import BrandsPage from "@/pages/BrandsPage";
+import UsersPage from "@/pages/UsersPage";
 import { DeviceDetailsPage } from "@/pages/DeviceDetailsPage";
 import NotificationsSimple from "@/pages/NotificationsSimple";
 import ReportsSimple from "@/pages/ReportsSimple";
@@ -51,6 +52,7 @@ function AppContent() {
         <Route path="/customers" element={<CustomersPage />} />
         <Route path="/vendors" element={<VendorsPage />} />
         <Route path="/brands" element={<BrandsPage />} />
+        <Route path="/users" element={<UsersPage />} />
         <Route path="/notifications" element={<NotificationsSimple />} />
         <Route path="/reports" element={<ReportsSimple />} />
         <Route path="/system" element={<SystemTools />} />

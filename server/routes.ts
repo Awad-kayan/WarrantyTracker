@@ -931,8 +931,9 @@ export async function registerRoutes(app: express.Application) {
       const vendors = await storage.getVendors();
       const brands = await storage.getBrands();
       
-      // Mock user count since we don't have a getUsers method
-      const totalUsers = 3; // admin, tech, support demo users
+      // Get real user count from database
+      const allUsers = await storage.getUsers();
+      const totalUsers = allUsers.length;
       
       // Calculate database size estimate
       const totalRecords = devices.length + customers.length + vendors.length + brands.length + totalUsers;
@@ -1214,6 +1215,82 @@ export async function registerRoutes(app: express.Application) {
     } catch (error) {
       console.error("Error getting enhanced dashboard stats:", error);
       res.status(500).json({ message: "Failed to get enhanced dashboard statistics" });
+    }
+  }));
+
+  // User management routes (Admin only)
+  app.get("/api/users", isAuthenticated, isAdmin, asyncHandler(async (req: any, res: any) => {
+    const users = await storage.getUsers();
+    res.json(users);
+  }));
+
+  app.post("/api/users", isAuthenticated, isAdmin, asyncHandler(async (req: any, res: any) => {
+    const { insertUserSchema } = await import("@shared/schema");
+    
+    try {
+      const userData = insertUserSchema.parse(req.body);
+      
+      // Check if email already exists
+      const existingUser = await storage.getUserByEmail(userData.email!);
+      if (existingUser) {
+        return res.status(400).json({ message: "Email already exists" });
+      }
+      
+      const user = await storage.createUser(userData);
+      res.status(201).json(user);
+    } catch (error: any) {
+      if (error.name === 'ZodError') {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error creating user:", error);
+      res.status(500).json({ message: "Failed to create user" });
+    }
+  }));
+
+  app.put("/api/users/:id", isAuthenticated, isAdmin, asyncHandler(async (req: any, res: any) => {
+    const { insertUserSchema } = await import("@shared/schema");
+    
+    try {
+      const id = req.params.id;
+      const userData = insertUserSchema.partial().parse(req.body);
+      
+      // Prevent admin from changing their own role
+      if (req.session.user.id === id && userData.role && userData.role !== req.session.user.role) {
+        return res.status(400).json({ message: "Cannot change your own role" });
+      }
+      
+      // Check if email exists for another user
+      if (userData.email) {
+        const existingUser = await storage.getUserByEmail(userData.email);
+        if (existingUser && existingUser.id !== id) {
+          return res.status(400).json({ message: "Email already exists" });
+        }
+      }
+      
+      const user = await storage.updateUser(id, userData);
+      res.json(user);
+    } catch (error: any) {
+      if (error.name === 'ZodError') {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error updating user:", error);
+      res.status(500).json({ message: "Failed to update user" });
+    }
+  }));
+
+  app.delete("/api/users/:id", isAuthenticated, isAdmin, asyncHandler(async (req: any, res: any) => {
+    const id = req.params.id;
+    
+    // Prevent admin from deleting themselves
+    if (req.session.user.id === id) {
+      return res.status(400).json({ message: "Cannot delete your own account" });
+    }
+    
+    const success = await storage.deleteUser(id);
+    if (success) {
+      res.json({ message: "User deleted successfully" });
+    } else {
+      res.status(404).json({ message: "User not found" });
     }
   }));
 
