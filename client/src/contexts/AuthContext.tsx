@@ -47,6 +47,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginMutation = useMutation({
     mutationFn: async ({ email, password }: { email: string; password: string }) => {
+      console.log("Login attempt with:", { email, password: password.length > 0 ? "***" : "empty" });
+      
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: {
@@ -56,17 +58,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify({ email, password }),
       });
       
+      console.log("Login response status:", response.status);
+      
       if (!response.ok) {
         const error = await response.json();
+        console.log("Login error response:", error);
         throw new Error(error.message || "Login failed");
       }
       
-      return response.json();
+      const data = await response.json();
+      console.log("Login success response:", data);
+      return data;
     },
     onSuccess: (data) => {
+      console.log("Setting user from login:", data.user);
       setUser(data.user);
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
     },
+    onError: (error) => {
+      console.log("Login mutation error:", error);
+    }
   });
 
   const logoutMutation = useMutation({
