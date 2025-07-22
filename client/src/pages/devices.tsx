@@ -40,6 +40,9 @@ const pdfExportSchema = z.object({
 type PDFExportFormData = z.infer<typeof pdfExportSchema>;
 
 export default function Devices() {
+  console.log("🔥 Devices component rendered! URL:", window.location.href);
+  console.log("🔥 Search params:", window.location.search);
+  
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [filters, setFilters] = useState<DeviceFilters>({
@@ -62,13 +65,13 @@ export default function Devices() {
 
   // Handle URL parameters for status filtering and customer filtering
   useEffect(() => {
-    console.log("=== Devices Page Loaded ===");
-    console.log("Reading URL parameters from:", window.location.search);
+    console.log("🚀 === Devices Page useEffect Started ===");
+    console.log("🚀 Reading URL parameters from:", window.location.search);
     const urlParams = new URLSearchParams(window.location.search);
     const statusParam = urlParams.get('status');
     const filterParam = urlParams.get('filter');
     const customerParam = urlParams.get('customer');
-    console.log("Extracted params:", { statusParam, filterParam, customerParam });
+    console.log("🚀 Extracted params:", { statusParam, filterParam, customerParam });
     
     if (statusParam) {
       console.log("Applying status filter:", statusParam);
@@ -104,7 +107,7 @@ export default function Devices() {
       });
     }
     
-    console.log("=== URL Parameters Processing Complete ===");
+    console.log("🚀 === URL Parameters Processing Complete ===");
   }, []);
 
   const { data: devices = [], isLoading } = useQuery({
