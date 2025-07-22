@@ -35,7 +35,8 @@ import { useAuth } from "@/contexts/AuthContext";
 const deviceSchema = z.object({
   customerId: z.string().min(1, "Customer selection is required"),
   vendorId: z.string().min(1, "Vendor selection is required"),
-  model: z.string().min(1, "Device model is required"),
+  deviceModel: z.string().min(1, "Device model is required"),
+  brand: z.string().min(1, "Brand is required"),
   serialNumber: z.string().min(1, "Serial number is required"),
   issueDescription: z.string().min(1, "Issue description is required"),
   warrantyStatus: z.enum(["under_warranty", "warranty_expired", "extended_warranty"]),
@@ -59,7 +60,8 @@ export default function SimpleDeviceModal({ open, onOpenChange }: SimpleDeviceMo
     defaultValues: {
       customerId: "",
       vendorId: "",
-      model: "",
+      deviceModel: "",
+      brand: "",
       serialNumber: "",
       issueDescription: "",
       warrantyStatus: "under_warranty",
@@ -109,6 +111,7 @@ export default function SimpleDeviceModal({ open, onOpenChange }: SimpleDeviceMo
         ...data,
         customerId: parseInt(data.customerId),
         vendorId: parseInt(data.vendorId),
+        receivedDate: new Date(data.receivedDate),
       };
       const response = await apiRequest("POST", "/api/devices", deviceData);
       return await response.json();
@@ -217,12 +220,26 @@ export default function SimpleDeviceModal({ open, onOpenChange }: SimpleDeviceMo
 
               <FormField
                 control={form.control}
-                name="model"
+                name="deviceModel"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Device Model *</FormLabel>
                     <FormControl>
                       <Input placeholder="Enter device model" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="brand"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Brand *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter brand" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
