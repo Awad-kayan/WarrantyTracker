@@ -468,6 +468,10 @@ Interface language: English (complete system conversion from Arabic to English c
 - **Edit Button Integration**: Fixed edit button routing in device list to properly navigate to edit page (/devices/:id/edit)
 - **Complete CRUD Operations**: Device management now supports full Create, Read, Update, Delete operations with proper validation
 - **User Testing Confirmation**: User confirmed excellent functionality - edit system working perfectly with real-time updates
+- **Device Status Filter Update (January 2025)**: Updated device page filter options to match approved 4-stage workflow
+- **Simplified Status Options**: Changed filter dropdown to show only the 4 approved statuses: Received from Customer, Sent to Vendor, Received from Vendor, Delivered to Customer
+- **StatusBadge Component Update**: Updated status badge component to display correct labels and colors for the simplified workflow
+- **Dashboard and Reports Data Fix**: Fixed API response handling issues by adding proper response.json() calls for data display
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server

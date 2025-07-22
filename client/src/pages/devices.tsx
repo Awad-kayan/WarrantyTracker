@@ -83,13 +83,10 @@ export default function Devices() {
       console.log("Applying status filter:", statusParam);
       // Convert from display format back to database format
       const statusMap: { [key: string]: string } = {
-        'Under Review': 'under_review',
-        'Repair In Progress': 'repair_in_progress',
-        'Repaired Ready': 'repaired_ready',
-        'Sent To Agent': 'sent_to_agent',
-        'Awaiting Replacement': 'awaiting_replacement',
-        'Replaced Ready': 'replaced_ready',
-        'Delivered To Customer': 'delivered_to_customer'
+        'Received from Customer': 'received_from_customer',
+        'Sent to Vendor': 'sent_to_vendor',
+        'Received from Vendor': 'received_from_vendor',
+        'Delivered to Customer': 'delivered_to_customer'
       };
       
       const dbStatus = statusMap[statusParam] || statusParam;

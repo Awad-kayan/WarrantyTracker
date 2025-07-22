@@ -123,12 +123,9 @@ export function AdvancedFilters({ onFiltersChange, isLoading, initialFilters }: 
 
   const statusOptions = [
     { value: "all", label: "All Statuses" },
-    { value: "under_review", label: "Under Review" },
-    { value: "repair_in_progress", label: "Repair In Progress" },
-    { value: "repaired_ready", label: "Repaired - Ready" },
-    { value: "sent_to_agent", label: "Sent to Agent" },
-    { value: "awaiting_replacement", label: "Awaiting Replacement" },
-    { value: "replaced_ready", label: "Replaced - Ready" },
+    { value: "received_from_customer", label: "Received from Customer" },
+    { value: "sent_to_vendor", label: "Sent to Vendor" },
+    { value: "received_from_vendor", label: "Received from Vendor" },
     { value: "delivered_to_customer", label: "Delivered to Customer" },
   ];
 
