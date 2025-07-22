@@ -11,7 +11,8 @@ import { exportDevicesCSV } from "@/lib/exports";
 import { exportDevicesPDF } from "@/lib/pdf-export";
 import { Search, Plus, Download, Eye, Edit, Trash2, FileDown, Settings, CalendarIcon, AlertTriangle } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
+import { useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -40,7 +41,7 @@ const pdfExportSchema = z.object({
 type PDFExportFormData = z.infer<typeof pdfExportSchema>;
 
 export default function Devices() {
-  const [location] = useLocation();
+  const location = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [filters, setFilters] = useState<DeviceFilters>({
@@ -63,8 +64,8 @@ export default function Devices() {
 
   // Handle URL parameters for status filtering and customer filtering
   useEffect(() => {
-    console.log("useEffect triggered! Current location:", location);
-    const urlParams = new URLSearchParams(window.location.search);
+    console.log("useEffect triggered! Current location:", location.pathname + location.search);
+    const urlParams = new URLSearchParams(location.search);
     const statusParam = urlParams.get('status');
     const filterParam = urlParams.get('filter');
     const customerParam = urlParams.get('customer');
@@ -101,7 +102,7 @@ export default function Devices() {
         return newFilters;
       });
     }
-  }, [location]);
+  }, [location.search]);
 
   const { data: devices = [], isLoading } = useQuery({
     queryKey: ["/api/devices"],

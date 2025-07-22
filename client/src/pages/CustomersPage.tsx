@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import CustomerModal from "@/components/modals/customer-modal";
 import SimpleDeviceModal from "@/components/modals/simple-device-modal";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { 
   Plus, 
   Search, 
@@ -36,7 +36,7 @@ export function CustomersPage() {
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
   const [isDeviceModalOpen, setIsDeviceModalOpen] = useState(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
 
   const { data: customers = [], isLoading } = useQuery<Customer[]>({
     queryKey: ["/api/customers", { search: searchTerm }],
@@ -187,7 +187,7 @@ export function CustomersPage() {
                       e.preventDefault();
                       console.log("View Details clicked for customer:", customer.id);
                       console.log("Navigating to:", `/devices?customer=${customer.id}`);
-                      setLocation(`/devices?customer=${customer.id}`);
+                      navigate(`/devices?customer=${customer.id}`);
                     }}
                   >
                     <Eye className="h-4 w-4 mr-1" />
