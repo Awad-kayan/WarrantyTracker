@@ -166,6 +166,7 @@ export default function SimpleDeviceModal({ open, onOpenChange, preSelectedCusto
   });
 
   const onSubmit = (data: DeviceFormData) => {
+    console.log("Form data being submitted:", data);
     createDeviceMutation.mutate(data);
   };
 
@@ -364,7 +365,7 @@ export default function SimpleDeviceModal({ open, onOpenChange, preSelectedCusto
                             )}
                           >
                             {field.value
-                              ? brands?.find((brand: any) => brand.name.toLowerCase() === field.value)?.name
+                              ? brands?.find((brand: any) => brand.name === field.value)?.name
                               : "Select brand..."}
                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                           </Button>
@@ -388,14 +389,14 @@ export default function SimpleDeviceModal({ open, onOpenChange, preSelectedCusto
                                     key={brand.id}
                                     value={`${brand.name} ${brand.description || ''}`}
                                     onSelect={() => {
-                                      form.setValue("brand", brand.name.toLowerCase());
+                                      form.setValue("brand", brand.name);
                                       setBrandOpen(false);
                                     }}
                                   >
                                     <Check
                                       className={cn(
                                         "mr-2 h-4 w-4",
-                                        field.value === brand.name.toLowerCase()
+                                        field.value === brand.name
                                           ? "opacity-100"
                                           : "opacity-0"
                                       )}
