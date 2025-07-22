@@ -26,7 +26,8 @@ import {
   FileText,
   Search,
   Filter,
-  Zap
+  Zap,
+  Package
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -63,7 +64,7 @@ interface CleanupStats {
   estimatedSavings: string;
 }
 
-export function SystemTools() {
+export default function SystemTools() {
   const [cleanupInProgress, setCleanupInProgress] = useState(false);
   const [backupInProgress, setBackupInProgress] = useState(false);
   const [selectedCleanupOptions, setSelectedCleanupOptions] = useState<string[]>([]);
@@ -251,27 +252,43 @@ export function SystemTools() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold">System Tools & Maintenance</h1>
-          <p className="text-gray-600">Database cleanup, backup management, and system optimization</p>
+      {/* Header with Gradient Background */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-orange-600 via-red-600 to-pink-700 p-8 text-white shadow-2xl">
+        <div className="absolute inset-0 bg-black/20"></div>
+        <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
+        <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-12 -translate-x-12"></div>
+        
+        <div className="relative z-10 flex justify-between items-center">
+          <div>
+            <h1 className="text-4xl font-bold tracking-tight mb-2 bg-gradient-to-r from-white to-orange-100 bg-clip-text text-transparent">
+              System Tools & Maintenance
+            </h1>
+            <p className="text-orange-100 text-lg">
+              Database cleanup, backup management, and system optimization
+            </p>
+          </div>
+          <Button 
+            onClick={() => refetchStats()} 
+            className="bg-white/20 backdrop-blur-sm border-white/30 text-white hover:bg-white/30 transition-all"
+          >
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Refresh Stats
+          </Button>
         </div>
-        <Button onClick={() => refetchStats()} variant="outline" size="sm">
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Refresh Stats
-        </Button>
       </div>
 
       {/* System Overview */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-2">
-              <Database className="h-4 w-4 text-blue-500" />
+        <Card className="relative overflow-hidden bg-gradient-to-br from-blue-50 to-blue-100 border-0 shadow-lg hover:shadow-xl transition-all duration-300">
+          <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-500 to-blue-600"></div>
+          <CardContent className="p-4 pt-6">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg shadow-lg">
+                <Database className="h-5 w-5 text-white" />
+              </div>
               <div>
-                <p className="text-sm font-medium">Database Size</p>
-                <p className="text-2xl font-bold">{stats?.database?.databaseSize || "0 MB"}</p>
+                <p className="text-sm font-medium text-blue-800">Database Size</p>
+                <p className="text-2xl font-bold text-blue-900">{stats?.database?.databaseSize || "0 MB"}</p>
               </div>
             </div>
           </CardContent>
@@ -589,5 +606,3 @@ export function SystemTools() {
     </div>
   );
 }
-
-export default SystemTools;

@@ -158,27 +158,43 @@ export default function Customers() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Customers</h1>
-          <p className="text-gray-500">Customer information and contact details</p>
+      {/* Header with Gradient Background */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 p-8 text-white shadow-2xl">
+        <div className="absolute inset-0 bg-black/20"></div>
+        <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
+        <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-12 -translate-x-12"></div>
+        
+        <div className="relative z-10 flex justify-between items-center">
+          <div>
+            <h1 className="text-4xl font-bold tracking-tight mb-2 bg-gradient-to-r from-white to-emerald-100 bg-clip-text text-transparent">
+              Customers
+            </h1>
+            <p className="text-emerald-100 text-lg">
+              Customer information and contact details management
+            </p>
+          </div>
+          <Button 
+            className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white shadow-lg hover:shadow-xl transition-all duration-300"
+            onClick={() => setLocation("/customers/new")}
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Add Customer
+          </Button>
         </div>
-        <Button 
-          className="bg-primary hover:bg-primary-hover"
-          onClick={() => setLocation("/customers/new")}
-        >
-          <Plus className="w-4 h-4 mr-2" />
-          Add Customer
-        </Button>
       </div>
 
       {/* Search */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Search Customers</CardTitle>
+      <Card className="relative overflow-hidden bg-gradient-to-br from-blue-50 to-blue-100 border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+        <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500"></div>
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center space-x-3">
+            <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg shadow-lg">
+              <Search className="h-5 w-5 text-white" />
+            </div>
+            <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">Search Customers</span>
+          </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-2">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
             <Input
@@ -203,7 +219,7 @@ export default function Customers() {
           </div>
         ) : (
           filteredCustomers.map((customer: any) => (
-            <Card key={customer.id} className="hover:shadow-md transition-shadow">
+            <Card key={customer.id} className="relative overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-lg">{customer.name}</CardTitle>

@@ -9,7 +9,7 @@ import { AdvancedFilters, type DeviceFilters } from "@/components/advanced-filte
 import DeviceModal from "@/components/modals/device-modal";
 import { exportDevicesCSV } from "@/lib/exports";
 import { exportDevicesPDF } from "@/lib/pdf-export";
-import { Search, Plus, Download, Eye, Edit, Trash2, FileDown, Settings, CalendarIcon, AlertTriangle } from "lucide-react";
+import { Search, Plus, Download, Eye, Edit, Trash2, FileDown, Settings, CalendarIcon, AlertTriangle, Package } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
@@ -270,15 +270,24 @@ export default function Devices() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Devices</h1>
-          <p className="text-gray-500">Manage and track all warranty devices</p>
-        </div>
-        <div className="flex items-center space-x-3">
+      {/* Header with Gradient Background */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 p-8 text-white shadow-2xl">
+        <div className="absolute inset-0 bg-black/20"></div>
+        <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
+        <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-12 -translate-x-12"></div>
+        
+        <div className="relative z-10 flex justify-between items-center">
+          <div>
+            <h1 className="text-4xl font-bold tracking-tight mb-2 bg-gradient-to-r from-white to-blue-100 bg-clip-text text-transparent">
+              Devices
+            </h1>
+            <p className="text-blue-100 text-lg">
+              Manage and track all warranty devices with advanced filtering
+            </p>
+          </div>
+          <div className="flex items-center space-x-3">
           <Button
-            variant="outline"
+            className="bg-white/20 backdrop-blur-sm border-white/30 text-white hover:bg-white/30 transition-all"
             onClick={() => exportDevicesCSV(filteredDevices)}
           >
             <Download className="w-4 h-4 mr-2" />
@@ -286,7 +295,7 @@ export default function Devices() {
           </Button>
           <Dialog open={isPdfExportModalOpen} onOpenChange={setIsPdfExportModalOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline">
+              <Button className="bg-white/20 backdrop-blur-sm border-white/30 text-white hover:bg-white/30 transition-all">
                 <FileDown className="w-4 h-4 mr-2" />
                 Export PDF
               </Button>
@@ -477,7 +486,7 @@ export default function Devices() {
             </DialogContent>
           </Dialog>
           <Button
-            variant="outline"
+            className="bg-white/20 backdrop-blur-sm border-white/30 text-white hover:bg-white/30 transition-all disabled:opacity-50"
             onClick={() => exportDevicesPDF(filteredDevices, { 
               statusFilter: filters.status || undefined 
             })}
@@ -488,11 +497,12 @@ export default function Devices() {
           </Button>
           <Button
             onClick={() => setIsDeviceModalOpen(true)}
-            className="bg-primary hover:bg-primary-hover"
+            className="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-lg hover:shadow-xl transition-all duration-300"
           >
             <Plus className="w-4 h-4 mr-2" />
             Add Device
           </Button>
+          </div>
         </div>
       </div>
 
@@ -500,14 +510,20 @@ export default function Devices() {
       <AdvancedFilters onFiltersChange={handleFiltersChange} isLoading={isLoading} />
 
       {/* Devices Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Device List</CardTitle>
-          <CardDescription>
+      <Card className="relative overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100 border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+        <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-slate-500 via-gray-500 to-zinc-500"></div>
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center space-x-3">
+            <div className="p-2 bg-gradient-to-br from-slate-500 to-gray-600 rounded-lg shadow-lg">
+              <Package className="h-5 w-5 text-white" />
+            </div>
+            <span className="text-xl font-bold bg-gradient-to-r from-slate-600 to-gray-600 bg-clip-text text-transparent">Device List</span>
+          </CardTitle>
+          <CardDescription className="text-gray-600 ml-11">
             {filteredDevices.length} device{filteredDevices.length !== 1 ? 's' : ''} found
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-2">
           {isLoading ? (
             <div className="flex items-center justify-center py-8">
               <div className="text-gray-500">Loading devices...</div>
