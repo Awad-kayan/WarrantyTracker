@@ -63,8 +63,8 @@ export default function Devices() {
 
   // Handle URL parameters for status filtering and customer filtering
   useEffect(() => {
-    console.log("Current location:", location);
-    const urlParams = new URLSearchParams(location.split('?')[1] || '');
+    console.log("useEffect triggered! Current location:", location);
+    const urlParams = new URLSearchParams(window.location.search);
     const statusParam = urlParams.get('status');
     const filterParam = urlParams.get('filter');
     const customerParam = urlParams.get('customer');
