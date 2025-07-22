@@ -129,11 +129,18 @@ export default function Devices() {
   const { data: devices = [], isLoading } = useQuery({
     queryKey: ["/api/devices"],
     queryFn: async () => {
+      console.log("🔥 Fetching devices from API...");
       const response = await apiRequest("GET", "/api/devices");
-      return Array.isArray(response) ? response : [];
+      const data = await response.json();
+      console.log("🔥 API Response data:", data);
+      return Array.isArray(data) ? data : [];
     },
   });
 
+  console.log("🔥 Raw devices data:", devices);
+  console.log("🔥 Devices length:", devices?.length);
+  console.log("🔥 Current filters:", filters);
+  
   const filteredDevices = (devices || []).filter((device: any) => {
     // Basic search filter
     const matchesSearch = !filters.search || 
@@ -183,8 +190,19 @@ export default function Devices() {
     const matchesReplacementIssued = !filters.replacementIssued || 
       (device.replacementIssued && device.status !== 'delivered_to_customer');
     
-    return matchesSearch && matchesStatus && matchesSerial && matchesCustomer && matchesCustomerId && matchesVendorId && matchesDateRange && matchesReplacementIssued;
+    const finalMatch = matchesSearch && matchesStatus && matchesSerial && matchesCustomer && matchesCustomerId && matchesVendorId && matchesDateRange && matchesReplacementIssued;
+    
+    if (!finalMatch && device.id) {
+      console.log(`🔥 Device ${device.id} filtered out:`, {
+        matchesSearch, matchesStatus, matchesSerial, matchesCustomer, 
+        matchesCustomerId, matchesVendorId, matchesDateRange, matchesReplacementIssued
+      });
+    }
+    
+    return finalMatch;
   });
+  
+  console.log("🔥 Filtered devices count:", filteredDevices.length);
 
   // PDF Export form
   const pdfExportForm = useForm<PDFExportFormData>({
