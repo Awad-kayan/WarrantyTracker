@@ -46,7 +46,7 @@ const deviceSchema = z.object({
   brand: z.string().min(1, "Brand is required"),
   serialNumber: z.string().min(1, "Serial number is required"),
   issueDescription: z.string().min(1, "Issue description is required"),
-  warrantyStatus: z.enum(["under_warranty", "warranty_expired", "extended_warranty"]),
+  warrantyStatus: z.enum(["under_warranty", "warranty_expired"]),
   receivedDate: z.string().min(1, "Received date is required"),
 });
 

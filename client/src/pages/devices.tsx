@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusBadge } from "@/components/status-badge";
 import { AdvancedFilters, type DeviceFilters } from "@/components/advanced-filters";
-import DeviceModal from "@/components/modals/device-modal";
+import SimpleDeviceModal from "@/components/modals/simple-device-modal";
 import { exportDevicesCSV } from "@/lib/exports";
 import { exportDevicesPDF } from "@/lib/pdf-export";
 import { Search, Plus, Download, Eye, Edit, Trash2, FileDown, Settings, CalendarIcon, AlertTriangle, Package } from "lucide-react";
@@ -635,7 +635,7 @@ export default function Devices() {
         </CardContent>
       </Card>
 
-      <DeviceModal
+      <SimpleDeviceModal
         open={isDeviceModalOpen}
         onOpenChange={setIsDeviceModalOpen}
       />
