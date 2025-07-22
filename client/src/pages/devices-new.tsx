@@ -38,6 +38,11 @@ export default function DevicesNew() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Debug user role
+  console.log('🔥 Current user in devices page:', user);
+  console.log('🔥 User role:', user?.role);
+  console.log('🔥 Is admin?', user?.role === 'admin');
+
   const { data: devices = [], isLoading, error } = useQuery({
     queryKey: ["/api/devices"],
   });
