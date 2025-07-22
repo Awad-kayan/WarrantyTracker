@@ -92,6 +92,7 @@ export default function Devices() {
     
     // Handle customer filter
     if (customerParam) {
+      console.log("Customer filter detected:", customerParam);
       setFilters(prev => ({ ...prev, customerId: customerParam }));
     }
   }, [location]);
@@ -126,6 +127,10 @@ export default function Devices() {
     // Customer ID filter (for direct customer selection)
     const matchesCustomerId = !filters.customerId || 
       device.customerId?.toString() === filters.customerId;
+    
+    if (filters.customerId) {
+      console.log("Filtering by customer ID:", filters.customerId, "Device customer ID:", device.customerId, "Matches:", matchesCustomerId);
+    }
     
     // Date range filter
     const matchesDateRange = (!filters.dateRange.start && !filters.dateRange.end) || 

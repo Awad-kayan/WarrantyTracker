@@ -183,7 +183,9 @@ export function CustomersPage() {
                     variant="outline" 
                     size="sm" 
                     className="flex-1"
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.preventDefault();
+                      console.log("View Details clicked for customer:", customer.id);
                       setLocation(`/devices?customer=${customer.id}`);
                     }}
                   >
