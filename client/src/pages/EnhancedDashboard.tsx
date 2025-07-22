@@ -25,8 +25,13 @@ import {
   Target,
   Award,
   Calendar,
-  FileText
+  FileText,
+  ArrowRight,
+  Download,
+  Upload,
+  Truck
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { format, subDays, eachDayOfInterval } from "date-fns";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart as RechartsPieChart, Pie, Cell } from 'recharts';
 
@@ -283,6 +288,117 @@ export function EnhancedDashboard() {
         </Card>
       </div>
 
+      {/* Device Status Cards - Clickable */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Received from Customer */}
+        <Link to="/devices?status=received_from_customer">
+          <Card className="relative overflow-hidden bg-gradient-to-br from-blue-50 to-blue-100 border-0 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer group">
+            <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-500 to-blue-600"></div>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-blue-600 mb-2">Received from Customer</p>
+                  <p className="text-3xl font-bold text-blue-800">
+                    {stats?.statusDistribution?.find((s: any) => s.status === 'received_from_customer')?.count || 0}
+                  </p>
+                  <p className="text-xs text-blue-500 mt-1">
+                    {stats?.statusDistribution?.find((s: any) => s.status === 'received_from_customer')?.percentage || 0}% of total
+                  </p>
+                </div>
+                <div className="p-4 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg group-hover:scale-110 transition-transform">
+                  <Download className="h-6 w-6 text-white" />
+                </div>
+              </div>
+              <div className="mt-4 flex items-center">
+                <ArrowRight className="h-4 w-4 text-blue-500 mr-1 group-hover:translate-x-1 transition-transform" />
+                <span className="text-sm text-blue-600 font-medium">View devices</span>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+
+        {/* Sent to Vendor */}
+        <Link to="/devices?status=sent_to_vendor">
+          <Card className="relative overflow-hidden bg-gradient-to-br from-purple-50 to-purple-100 border-0 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer group">
+            <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-purple-500 to-purple-600"></div>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-purple-600 mb-2">Sent to Vendor</p>
+                  <p className="text-3xl font-bold text-purple-800">
+                    {stats?.statusDistribution?.find((s: any) => s.status === 'sent_to_vendor')?.count || 0}
+                  </p>
+                  <p className="text-xs text-purple-500 mt-1">
+                    {stats?.statusDistribution?.find((s: any) => s.status === 'sent_to_vendor')?.percentage || 0}% of total
+                  </p>
+                </div>
+                <div className="p-4 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg group-hover:scale-110 transition-transform">
+                  <Upload className="h-6 w-6 text-white" />
+                </div>
+              </div>
+              <div className="mt-4 flex items-center">
+                <ArrowRight className="h-4 w-4 text-purple-500 mr-1 group-hover:translate-x-1 transition-transform" />
+                <span className="text-sm text-purple-600 font-medium">View devices</span>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+
+        {/* Received from Vendor */}
+        <Link to="/devices?status=received_from_vendor">
+          <Card className="relative overflow-hidden bg-gradient-to-br from-yellow-50 to-yellow-100 border-0 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer group">
+            <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-yellow-500 to-yellow-600"></div>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-yellow-600 mb-2">Received from Vendor</p>
+                  <p className="text-3xl font-bold text-yellow-800">
+                    {stats?.statusDistribution?.find((s: any) => s.status === 'received_from_vendor')?.count || 0}
+                  </p>
+                  <p className="text-xs text-yellow-500 mt-1">
+                    {stats?.statusDistribution?.find((s: any) => s.status === 'received_from_vendor')?.percentage || 0}% of total
+                  </p>
+                </div>
+                <div className="p-4 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl shadow-lg group-hover:scale-110 transition-transform">
+                  <Package className="h-6 w-6 text-white" />
+                </div>
+              </div>
+              <div className="mt-4 flex items-center">
+                <ArrowRight className="h-4 w-4 text-yellow-500 mr-1 group-hover:translate-x-1 transition-transform" />
+                <span className="text-sm text-yellow-600 font-medium">View devices</span>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+
+        {/* Delivered to Customer */}
+        <Link to="/devices?status=delivered_to_customer">
+          <Card className="relative overflow-hidden bg-gradient-to-br from-green-50 to-green-100 border-0 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer group">
+            <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-green-500 to-green-600"></div>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-green-600 mb-2">Delivered to Customer</p>
+                  <p className="text-3xl font-bold text-green-800">
+                    {stats?.statusDistribution?.find((s: any) => s.status === 'delivered_to_customer')?.count || 0}
+                  </p>
+                  <p className="text-xs text-green-500 mt-1">
+                    {stats?.statusDistribution?.find((s: any) => s.status === 'delivered_to_customer')?.percentage || 0}% of total
+                  </p>
+                </div>
+                <div className="p-4 bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-lg group-hover:scale-110 transition-transform">
+                  <Truck className="h-6 w-6 text-white" />
+                </div>
+              </div>
+              <div className="mt-4 flex items-center">
+                <ArrowRight className="h-4 w-4 text-green-500 mr-1 group-hover:translate-x-1 transition-transform" />
+                <span className="text-sm text-green-600 font-medium">View devices</span>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+      </div>
+
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Weekly Trends Chart */}
@@ -375,7 +491,7 @@ export function EnhancedDashboard() {
                       {stats.statusDistribution.map((entry: any, index: number) => (
                         <Cell 
                           key={`cell-${index}`} 
-                          fill={['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6'][index % 5]} 
+                          fill={['#3B82F6', '#8B5CF6', '#F59E0B', '#10B981'][index % 4]} 
                         />
                       ))}
                     </Pie>

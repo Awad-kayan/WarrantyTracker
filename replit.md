@@ -472,6 +472,10 @@ Interface language: English (complete system conversion from Arabic to English c
 - **Simplified Status Options**: Changed filter dropdown to show only the 4 approved statuses: Received from Customer, Sent to Vendor, Received from Vendor, Delivered to Customer
 - **StatusBadge Component Update**: Updated status badge component to display correct labels and colors for the simplified workflow
 - **Dashboard and Reports Data Fix**: Fixed API response handling issues by adding proper response.json() calls for data display
+- **Clickable Status Cards Dashboard (January 2025)**: Implemented interactive status cards in dashboard for direct navigation to filtered device pages
+- **Status Card Design**: Created modern gradient cards for each of the 4 workflow statuses with hover effects and navigation links
+- **Enhanced Dashboard UX**: Added clickable status overview with visual icons (Download, Upload, Package, Truck) and percentage displays
+- **Chart Color Coordination**: Updated pie chart colors to match the 4-status workflow with consistent blue, purple, yellow, green theme
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js server
