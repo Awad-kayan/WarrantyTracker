@@ -1,11 +1,14 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import VendorModal from "@/components/modals/vendor-modal";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import { 
   Plus, 
   Search, 
@@ -14,7 +17,10 @@ import {
   Mail,
   MapPin,
   Package,
-  User
+  User,
+  Edit,
+  Trash2,
+  Eye
 } from "lucide-react";
 
 interface Vendor {
@@ -36,6 +42,9 @@ export function VendorsPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [isVendorModalOpen, setIsVendorModalOpen] = useState(false);
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: vendors = [], isLoading } = useQuery<Vendor[]>({
     queryKey: ["/api/vendors", { search: searchTerm, status: statusFilter }],
@@ -65,6 +74,51 @@ export function VendorsPage() {
     
     return matchesSearch && matchesStatus;
   });
+
+  // Delete vendor mutation
+  const deleteVendorMutation = useMutation({
+    mutationFn: async (vendorId: number) => {
+      return await apiRequest("DELETE", `/api/vendors/${vendorId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/vendors"] });
+      toast({
+        title: "Vendor deleted",
+        description: "The vendor has been successfully deleted.",
+      });
+    },
+    onError: (error: any) => {
+      const errorMessage = error?.message || 'Failed to delete vendor';
+      if (errorMessage.includes("Access denied") || errorMessage.includes("Admin role required")) {
+        toast({
+          title: "Access Denied",
+          description: "You don't have permission to delete vendors. Only administrators can perform delete operations.",
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteVendor = (vendorId: number) => {
+    if (user?.role !== 'admin') {
+      toast({
+        title: "Access Denied",
+        description: "You don't have permission to delete vendors. Only administrators can perform delete operations.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (confirm("Are you sure you want to delete this vendor? This action cannot be undone.")) {
+      deleteVendorMutation.mutate(vendorId);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -202,11 +256,11 @@ export function VendorsPage() {
                   )}
                 </div>
 
-                <div className="flex space-x-2">
+                <div className="flex flex-wrap gap-2">
                   <Button 
                     variant="outline" 
                     size="sm" 
-                    className="flex-1"
+                    className="flex-1 min-w-[100px]"
                     onClick={(e) => {
                       e.preventDefault();
                       console.log("View Details clicked for vendor:", vendor.id);
@@ -214,15 +268,32 @@ export function VendorsPage() {
                       navigate(`/devices?vendor=${vendor.id}`);
                     }}
                   >
+                    <Eye className="h-4 w-4 mr-1" />
                     View Details
                   </Button>
-                  <Button 
-                    variant={vendor.isActive ? "secondary" : "default"}
-                    size="sm" 
-                    className="flex-1"
-                  >
-                    {vendor.isActive ? "Deactivate" : "Activate"}
-                  </Button>
+                  {user?.role === 'admin' && (
+                    <>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="text-blue-600 hover:text-blue-700"
+                        onClick={() => navigate(`/vendors/${vendor.id}/edit`)}
+                      >
+                        <Edit className="h-4 w-4 mr-1" />
+                        Edit
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="text-red-600 hover:text-red-700"
+                        onClick={() => handleDeleteVendor(vendor.id)}
+                        disabled={deleteVendorMutation.isPending}
+                      >
+                        <Trash2 className="h-4 w-4 mr-1" />
+                        Delete
+                      </Button>
+                    </>
+                  )}
                 </div>
               </CardContent>
             </Card>

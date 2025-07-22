@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,6 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import CustomerModal from "@/components/modals/customer-modal";
 import SimpleDeviceModal from "@/components/modals/simple-device-modal";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import { 
   Plus, 
   Search, 
@@ -16,7 +19,9 @@ import {
   MapPin,
   Package,
   Eye,
-  Smartphone
+  Smartphone,
+  Edit,
+  Trash2
 } from "lucide-react";
 
 interface Customer {
@@ -37,6 +42,9 @@ export function CustomersPage() {
   const [isDeviceModalOpen, setIsDeviceModalOpen] = useState(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: customers = [], isLoading } = useQuery<Customer[]>({
     queryKey: ["/api/customers", { search: searchTerm }],
@@ -76,6 +84,59 @@ export function CustomersPage() {
     customer.phone.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (customer.email && customer.email.toLowerCase().includes(searchTerm.toLowerCase()))
   );
+
+  // Delete customer mutation
+  const deleteCustomerMutation = useMutation({
+    mutationFn: async (customerId: number) => {
+      return await apiRequest("DELETE", `/api/customers/${customerId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
+      toast({
+        title: "Customer deleted",
+        description: "The customer has been successfully deleted.",
+      });
+    },
+    onError: (error: any) => {
+      const errorMessage = error?.message || 'Failed to delete customer';
+      if (errorMessage.includes("Access denied") || errorMessage.includes("Admin role required")) {
+        toast({
+          title: "Access Denied",
+          description: "You don't have permission to delete customers. Only administrators can perform delete operations.",
+          variant: "destructive",
+        });
+        return;
+      }
+      if (errorMessage.includes("Cannot delete customer because they have devices")) {
+        toast({
+          title: "Cannot Delete Customer",
+          description: "This customer has devices associated with them. Please remove or reassign the devices first, then try deleting the customer again.",
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteCustomer = (customerId: number) => {
+    if (user?.role !== 'admin') {
+      toast({
+        title: "Access Denied",
+        description: "You don't have permission to delete customers. Only administrators can perform delete operations.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (confirm("Are you sure you want to delete this customer? This action cannot be undone.")) {
+      deleteCustomerMutation.mutate(customerId);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -189,11 +250,11 @@ export function CustomersPage() {
                   )}
                 </div>
 
-                <div className="flex space-x-2">
+                <div className="flex flex-wrap gap-2">
                   <Button 
                     variant="outline" 
                     size="sm" 
-                    className="flex-1"
+                    className="flex-1 min-w-[100px]"
                     onClick={(e) => {
                       e.preventDefault();
                       console.log("View Details clicked for customer:", customer.id);
@@ -207,7 +268,7 @@ export function CustomersPage() {
                   <Button 
                     variant="default" 
                     size="sm" 
-                    className="flex-1"
+                    className="flex-1 min-w-[100px]"
                     onClick={() => {
                       setSelectedCustomerId(customer.id.toString());
                       setIsDeviceModalOpen(true);
@@ -216,6 +277,29 @@ export function CustomersPage() {
                     <Plus className="h-4 w-4 mr-1" />
                     Add Device
                   </Button>
+                  {user?.role === 'admin' && (
+                    <>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="text-blue-600 hover:text-blue-700"
+                        onClick={() => navigate(`/customers/${customer.id}/edit`)}
+                      >
+                        <Edit className="h-4 w-4 mr-1" />
+                        Edit
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="text-red-600 hover:text-red-700"
+                        onClick={() => handleDeleteCustomer(customer.id)}
+                        disabled={deleteCustomerMutation.isPending}
+                      >
+                        <Trash2 className="h-4 w-4 mr-1" />
+                        Delete
+                      </Button>
+                    </>
+                  )}
                 </div>
               </CardContent>
             </Card>

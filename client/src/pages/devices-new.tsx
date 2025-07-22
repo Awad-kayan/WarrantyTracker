@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,9 @@ import { formatDistanceToNow } from "date-fns";
 import { Link, useLocation } from "wouter";
 import DeviceModal from "@/components/modals/device-modal";
 import DeliveryConfirmationModal from "@/components/modals/delivery-confirmation-modal";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 // Helper functions for safe data handling
 const safeArray = (arr: any): any[] => Array.isArray(arr) ? arr : [];
@@ -31,6 +34,9 @@ export default function DevicesNew() {
   const [deviceModalOpen, setDeviceModalOpen] = useState(false);
   const [deliveryConfirmationModalOpen, setDeliveryConfirmationModalOpen] = useState(false);
   const [selectedDevice, setSelectedDevice] = useState<any>(null);
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: devices = [], isLoading, error } = useQuery({
     queryKey: ["/api/devices"],
@@ -44,6 +50,51 @@ export default function DevicesNew() {
   const handleConfirmDelivery = (device: any) => {
     setSelectedDevice(device);
     setDeliveryConfirmationModalOpen(true);
+  };
+
+  // Delete device mutation
+  const deleteDeviceMutation = useMutation({
+    mutationFn: async (deviceId: number) => {
+      return await apiRequest("DELETE", `/api/devices/${deviceId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/devices"] });
+      toast({
+        title: "Device deleted",
+        description: "The device has been successfully deleted.",
+      });
+    },
+    onError: (error: any) => {
+      const errorMessage = error?.message || 'Failed to delete device';
+      if (errorMessage.includes("Access denied") || errorMessage.includes("Admin role required")) {
+        toast({
+          title: "Access Denied",
+          description: "You don't have permission to delete devices. Only administrators can perform delete operations.",
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteDevice = (deviceId: number) => {
+    if (user?.role !== 'admin') {
+      toast({
+        title: "Access Denied",
+        description: "You don't have permission to delete devices. Only administrators can perform delete operations.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (confirm("Are you sure you want to delete this device? This action cannot be undone.")) {
+      deleteDeviceMutation.mutate(deviceId);
+    }
   };
 
   // Handle URL parameters for status filtering, delayed filter, and customer filtering
@@ -413,10 +464,18 @@ export default function DevicesNew() {
                                 Confirm Delivery
                               </Button>
                             )}
-                            <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700">
-                              <Trash2 className="w-4 h-4 mr-1" />
-                              Delete
-                            </Button>
+                            {user?.role === 'admin' && (
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                className="text-red-600 hover:text-red-700"
+                                onClick={() => handleDeleteDevice(deviceData.id)}
+                                disabled={deleteDeviceMutation.isPending}
+                              >
+                                <Trash2 className="w-4 h-4 mr-1" />
+                                Delete
+                              </Button>
+                            )}
                           </div>
                         </td>
                       </tr>
