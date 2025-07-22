@@ -103,6 +103,23 @@ export default function SimpleDeviceModal({ open, onOpenChange }: SimpleDeviceMo
     retry: 1,
   });
 
+  // Fetch brands with explicit queryFn
+  const { data: brands = [], isLoading: brandsLoading, error: brandsError } = useQuery<any[]>({
+    queryKey: ["/api/brands"],
+    queryFn: async () => {
+      const response = await fetch("/api/brands", {
+        credentials: "include",
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to fetch brands: ${response.statusText}`);
+      }
+      return response.json();
+    },
+    enabled: !!user && open,
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
+
 
 
   const createDeviceMutation = useMutation({
@@ -245,11 +262,19 @@ export default function SimpleDeviceModal({ open, onOpenChange }: SimpleDeviceMo
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="cisco">Cisco</SelectItem>
-                        <SelectItem value="hp">HP</SelectItem>
-                        <SelectItem value="dell">Dell</SelectItem>
-                        <SelectItem value="juniper">Juniper</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
+                        {brandsLoading ? (
+                          <SelectItem value="loading" disabled>Loading brands...</SelectItem>
+                        ) : brandsError ? (
+                          <SelectItem value="error" disabled>Error: {brandsError.message}</SelectItem>
+                        ) : !brands || brands.length === 0 ? (
+                          <SelectItem value="empty" disabled>No brands found</SelectItem>
+                        ) : (
+                          brands.map((brand: any) => (
+                            <SelectItem key={brand.id} value={brand.name.toLowerCase()}>
+                              {brand.name}
+                            </SelectItem>
+                          ))
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage />
