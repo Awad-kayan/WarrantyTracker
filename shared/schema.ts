@@ -90,7 +90,7 @@ export const devices = pgTable("devices", {
   serialNumber: varchar("serial_number").notNull(),
   deviceModel: varchar("device_model").notNull(),
   brand: varchar("brand").notNull(),
-  customerId: integer("customer_id").notNull().references(() => customers.id),
+  customerId: integer("customer_id").references(() => customers.id),
   vendorId: integer("vendor_id").references(() => vendors.id),
   issueDescription: text("issue_description").notNull(),
   status: deviceStatusEnum("status").default("received_from_customer").notNull(),

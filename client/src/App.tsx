@@ -11,6 +11,8 @@ import BrandsPage from "@/pages/BrandsPage";
 import UsersPage from "@/pages/UsersPage";
 import { DeviceDetailsPage } from "@/pages/DeviceDetailsPage";
 import { DeviceEditPage } from "@/pages/DeviceEditPage";
+import CustomerEditPage from "@/pages/CustomerEditPage";
+import VendorEditPage from "@/pages/VendorEditPage";
 import NotificationsSimple from "@/pages/NotificationsSimple";
 import ReportsSimple from "@/pages/ReportsSimple";
 import SystemTools from "@/pages/SystemTools";
@@ -51,7 +53,9 @@ function AppContent() {
         <Route path="/devices/:id" element={<DeviceDetailsPage />} />
         <Route path="/devices/:id/edit" element={<DeviceEditPage />} />
         <Route path="/customers" element={<CustomersPage />} />
+        <Route path="/customers/:id/edit" element={<CustomerEditPage />} />
         <Route path="/vendors" element={<VendorsPage />} />
+        <Route path="/vendors/:id/edit" element={<VendorEditPage />} />
         <Route path="/brands" element={<BrandsPage />} />
         <Route path="/users" element={<UsersPage />} />
         <Route path="/notifications" element={<NotificationsSimple />} />
