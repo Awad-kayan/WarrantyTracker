@@ -288,6 +288,77 @@ export async function registerRoutes(app: express.Application) {
     }
   });
 
+  // Brand routes
+  app.get("/api/brands", isAuthenticated, asyncHandler(async (req: any, res: any) => {
+    const search = req.query.search as string;
+    const brands = await storage.getBrands(search);
+    res.json(brands);
+  }));
+
+  app.post("/api/brands", isAuthenticated, async (req, res) => {
+    try {
+      const { insertBrandSchema } = await import("@shared/schema");
+      const result = insertBrandSchema.safeParse(req.body);
+
+      if (!result.success) {
+        return res.status(400).json({
+          message: "Invalid brand data",
+          errors: result.error.errors
+        });
+      }
+
+      const brand = await storage.createBrand(result.data);
+      res.status(201).json(brand);
+    } catch (error) {
+      console.error("Error creating brand:", error);
+      res.status(500).json({ message: "Failed to create brand" });
+    }
+  });
+
+  app.put("/api/brands/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid brand ID" });
+      }
+
+      const { insertBrandSchema } = await import("@shared/schema");
+      const result = insertBrandSchema.partial().safeParse(req.body);
+
+      if (!result.success) {
+        return res.status(400).json({
+          message: "Invalid brand data",
+          errors: result.error.errors
+        });
+      }
+
+      const brand = await storage.updateBrand(id, result.data);
+      res.json(brand);
+    } catch (error) {
+      console.error("Error updating brand:", error);
+      res.status(500).json({ message: "Failed to update brand" });
+    }
+  });
+
+  app.delete("/api/brands/:id", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid brand ID" });
+      }
+
+      const success = await storage.deleteBrand(id);
+      if (!success) {
+        return res.status(404).json({ message: "Brand not found" });
+      }
+
+      res.json({ message: "Brand deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting brand:", error);
+      res.status(500).json({ message: "Failed to delete brand" });
+    }
+  });
+
   // Device routes
   app.get("/api/devices", isAuthenticated, asyncHandler(async (req: any, res: any) => {
     const search = req.query.search as string;

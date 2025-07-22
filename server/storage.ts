@@ -2,6 +2,7 @@ import {
   users,
   customers, 
   vendors,
+  brands,
   devices, 
   statusLogs,
   deliveries,
@@ -12,6 +13,8 @@ import {
   type InsertCustomer,
   type Vendor,
   type InsertVendor,
+  type Brand,
+  type InsertBrand,
   type Device,
   type InsertDevice,
   type DeviceWithRelations,
@@ -51,6 +54,13 @@ export interface IStorage {
   createVendor(vendor: InsertVendor): Promise<Vendor>;
   updateVendor(id: number, vendor: Partial<InsertVendor>): Promise<Vendor>;
   deleteVendor(id: number): Promise<boolean>;
+
+  // Brand operations
+  getBrands(search?: string): Promise<Brand[]>;
+  getBrand(id: number): Promise<Brand | undefined>;
+  createBrand(brand: InsertBrand): Promise<Brand>;
+  updateBrand(id: number, brand: Partial<InsertBrand>): Promise<Brand>;
+  deleteBrand(id: number): Promise<boolean>;
 
   // Device operations
   getDevices(search?: string, status?: string, userId?: string, userRole?: string): Promise<DeviceWithRelations[]>;
@@ -188,6 +198,46 @@ export class DatabaseStorage implements IStorage {
 
   async deleteVendor(id: number): Promise<boolean> {
     const result = await db.delete(vendors).where(eq(vendors.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Brand operations
+  async getBrands(search?: string): Promise<Brand[]> {
+    const query = db.select().from(brands).orderBy(desc(brands.createdAt));
+    
+    if (search) {
+      return query.where(
+        or(
+          ilike(brands.name, `%${search}%`),
+          ilike(brands.description, `%${search}%`)
+        )
+      );
+    }
+    
+    return query;
+  }
+
+  async getBrand(id: number): Promise<Brand | undefined> {
+    const results = await db.select().from(brands).where(eq(brands.id, id));
+    return results[0];
+  }
+
+  async createBrand(brand: InsertBrand): Promise<Brand> {
+    const [newBrand] = await db.insert(brands).values(brand).returning();
+    return newBrand;
+  }
+
+  async updateBrand(id: number, brand: Partial<InsertBrand>): Promise<Brand> {
+    const [updatedBrand] = await db
+      .update(brands)
+      .set({ ...brand, updatedAt: new Date() })
+      .where(eq(brands.id, id))
+      .returning();
+    return updatedBrand;
+  }
+
+  async deleteBrand(id: number): Promise<boolean> {
+    const result = await db.delete(brands).where(eq(brands.id, id));
     return result.rowCount > 0;
   }
 

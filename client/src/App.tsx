@@ -7,6 +7,7 @@ import { DashboardPage } from "@/pages/DashboardPage";
 import { DevicesPage } from "@/pages/DevicesPage";
 import { CustomersPage } from "@/pages/CustomersPage";
 import { VendorsPage } from "@/pages/VendorsPage";
+import BrandsPage from "@/pages/BrandsPage";
 import { DeviceDetailsPage } from "@/pages/DeviceDetailsPage";
 import { Layout } from "@/components/Layout";
 import { useAuth } from "@/contexts/AuthContext";
@@ -44,6 +45,7 @@ function AppContent() {
         <Route path="/devices/:id" element={<DeviceDetailsPage />} />
         <Route path="/customers" element={<CustomersPage />} />
         <Route path="/vendors" element={<VendorsPage />} />
+        <Route path="/brands" element={<BrandsPage />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Layout>

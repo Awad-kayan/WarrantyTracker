@@ -238,9 +238,20 @@ export default function SimpleDeviceModal({ open, onOpenChange }: SimpleDeviceMo
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Brand *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter brand" {...field} />
-                    </FormControl>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select brand" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="cisco">Cisco</SelectItem>
+                        <SelectItem value="hp">HP</SelectItem>
+                        <SelectItem value="dell">Dell</SelectItem>
+                        <SelectItem value="juniper">Juniper</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}

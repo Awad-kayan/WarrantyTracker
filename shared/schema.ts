@@ -74,6 +74,16 @@ export const vendors = pgTable("vendors", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Brands table
+export const brands = pgTable("brands", {
+  id: serial("id").primaryKey(),
+  name: varchar("name").notNull().unique(),
+  description: text("description"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Devices table
 export const devices = pgTable("devices", {
   id: serial("id").primaryKey(),
@@ -132,6 +142,10 @@ export const customerRelations = relations(customers, ({ many }) => ({
 }));
 
 export const vendorRelations = relations(vendors, ({ many }) => ({
+  devices: many(devices),
+}));
+
+export const brandRelations = relations(brands, ({ many }) => ({
   devices: many(devices),
 }));
 
@@ -225,6 +239,14 @@ export const insertDeliverySchema = createInsertSchema(deliveries).omit({
 });
 export type InsertDelivery = z.infer<typeof insertDeliverySchema>;
 export type Delivery = typeof deliveries.$inferSelect;
+
+export const insertBrandSchema = createInsertSchema(brands).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertBrand = z.infer<typeof insertBrandSchema>;
+export type Brand = typeof brands.$inferSelect;
 
 // Device with relations type
 export type DeviceWithRelations = Device & {
