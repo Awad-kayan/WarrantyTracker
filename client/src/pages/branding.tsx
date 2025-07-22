@@ -267,35 +267,47 @@ export default function Branding() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Branding</h1>
-          <p className="text-gray-600">Customize your application's appearance</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {previewMode && (
-            <Badge variant="secondary" className="animate-pulse">
-              <Eye className="w-3 h-3 mr-1" />
-              Preview Mode
-            </Badge>
-          )}
-          <Button
-            variant="outline"
-            onClick={previewMode ? resetPreview : applyPreview}
-            disabled={!form.formState.isDirty && !previewMode}
-          >
-            {previewMode ? (
-              <>
-                <RotateCcw className="w-4 h-4 mr-2" />
-                Reset Preview
-              </>
-            ) : (
-              <>
-                <Eye className="w-4 h-4 mr-2" />
-                Preview Changes
-              </>
+      {/* Header with Gradient Background */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-600 via-blue-600 to-cyan-700 p-8 text-white shadow-2xl">
+        <div className="absolute inset-0 bg-black/20"></div>
+        <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
+        <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-12 -translate-x-12"></div>
+        
+        <div className="relative z-10 flex justify-between items-center">
+          <div>
+            <h1 className="text-4xl font-bold tracking-tight mb-2 bg-gradient-to-r from-white to-violet-100 bg-clip-text text-transparent">
+              Branding & Customization
+            </h1>
+            <p className="text-violet-100 text-lg">
+              Customize your organization's visual identity and theme preferences
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {previewMode && (
+              <Badge className="bg-white/20 backdrop-blur-sm border-white/30 text-white animate-pulse">
+                <Eye className="w-3 h-3 mr-1" />
+                Preview Mode
+              </Badge>
             )}
-          </Button>
+            <Button
+              variant="outline"
+              onClick={previewMode ? resetPreview : applyPreview}
+              disabled={!form.formState.isDirty && !previewMode}
+              className="bg-white/20 backdrop-blur-sm border-white/30 text-white hover:bg-white/30 transition-all"
+            >
+              {previewMode ? (
+                <>
+                  <RotateCcw className="w-4 h-4 mr-2" />
+                  Reset Preview
+                </>
+              ) : (
+                <>
+                  <Eye className="w-4 h-4 mr-2" />
+                  Preview Changes
+                </>
+              )}
+            </Button>
+          </div>
         </div>
       </div>
 
