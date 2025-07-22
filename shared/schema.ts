@@ -204,6 +204,10 @@ export const insertDeviceSchema = createInsertSchema(devices).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  receivedDate: z.union([z.string(), z.date()]).transform((val) => 
+    typeof val === 'string' ? new Date(val) : val
+  ).optional(),
 });
 export type InsertDevice = z.infer<typeof insertDeviceSchema>;
 export type Device = typeof devices.$inferSelect;

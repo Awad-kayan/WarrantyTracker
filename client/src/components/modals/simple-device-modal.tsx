@@ -111,7 +111,7 @@ export default function SimpleDeviceModal({ open, onOpenChange }: SimpleDeviceMo
         ...data,
         customerId: parseInt(data.customerId),
         vendorId: parseInt(data.vendorId),
-        receivedDate: new Date(data.receivedDate),
+        // Keep receivedDate as string - backend will handle conversion
       };
       const response = await apiRequest("POST", "/api/devices", deviceData);
       return await response.json();
