@@ -67,35 +67,41 @@ export default function SimpleDeviceModal({ open, onOpenChange }: SimpleDeviceMo
     },
   });
 
-  // Fetch customers with debugging
+  // Fetch customers with explicit queryFn
   const { data: customers = [], isLoading: customersLoading, error: customersError } = useQuery<any[]>({
     queryKey: ["/api/customers"],
+    queryFn: async () => {
+      const response = await fetch("/api/customers", {
+        credentials: "include",
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to fetch customers: ${response.statusText}`);
+      }
+      return response.json();
+    },
     enabled: !!user && open,
     staleTime: 5 * 60 * 1000,
     retry: 1,
   });
 
-  // Fetch vendors with debugging
+  // Fetch vendors with explicit queryFn
   const { data: vendors = [], isLoading: vendorsLoading, error: vendorsError } = useQuery<any[]>({
     queryKey: ["/api/vendors"],
+    queryFn: async () => {
+      const response = await fetch("/api/vendors", {
+        credentials: "include",
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to fetch vendors: ${response.statusText}`);
+      }
+      return response.json();
+    },
     enabled: !!user && open,
     staleTime: 5 * 60 * 1000,
     retry: 1,
   });
 
-  // Debug logging
-  console.log('SimpleDeviceModal Debug:', {
-    open,
-    user: !!user,
-    customersLoading,
-    vendorsLoading,
-    customersCount: customers?.length || 0,
-    vendorsCount: vendors?.length || 0,
-    customersError: customersError?.message,
-    vendorsError: vendorsError?.message,
-    customers: customers?.slice(0, 2), // Show first 2 for debugging
-    vendors: vendors?.slice(0, 2), // Show first 2 for debugging
-  });
+
 
   const createDeviceMutation = useMutation({
     mutationFn: async (data: DeviceFormData) => {
