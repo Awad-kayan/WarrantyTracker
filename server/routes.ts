@@ -79,7 +79,6 @@ export async function registerRoutes(app: express.Application) {
         // Check database users
         try {
           const dbUser = await storage.getUserByEmail(email);
-          console.log("🔥 Database user found:", dbUser);
           if (dbUser && dbUser.password === password) {
             user = {
               id: dbUser.id,
@@ -88,7 +87,6 @@ export async function registerRoutes(app: express.Application) {
               lastName: dbUser.lastName || "",
               role: dbUser.role || "technician"
             };
-            console.log("🔥 User object created:", user);
           }
         } catch (error) {
           console.log("Database user check failed:", error);

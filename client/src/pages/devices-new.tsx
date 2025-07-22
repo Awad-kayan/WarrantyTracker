@@ -38,11 +38,7 @@ export default function DevicesNew() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Debug user role
-  console.log('🔥 Current user in devices page:', user);
-  console.log('🔥 User role:', user?.role);
-  console.log('🔥 Is admin?', user?.role === 'admin');
-  console.log('🔥 Show delete button?', user?.role === 'admin');
+
 
   const { data: devices = [], isLoading, error } = useQuery({
     queryKey: ["/api/devices"],
@@ -470,18 +466,16 @@ export default function DevicesNew() {
                                 Confirm Delivery
                               </Button>
                             )}
-                            {/* Force show delete button for debugging */}
-                            {(user?.role === 'admin' || true) && (
+                            {user?.role === 'admin' && (
                               <Button 
                                 variant="outline" 
                                 size="sm" 
                                 className="text-red-600 hover:text-red-700"
                                 onClick={() => handleDeleteDevice(deviceData.id)}
                                 disabled={deleteDeviceMutation.isPending}
-                                title={`User role: ${user?.role || 'undefined'} - Show: ${user?.role === 'admin'}`}
                               >
                                 <Trash2 className="w-4 h-4 mr-1" />
-                                Delete {user?.role === 'admin' ? '✓' : '✗'}
+                                Delete
                               </Button>
                             )}
                           </div>
