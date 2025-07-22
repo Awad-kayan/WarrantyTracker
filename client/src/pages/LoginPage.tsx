@@ -84,14 +84,7 @@ export function LoginPage() {
               {isLoading ? "Signing in..." : "Sign In"}
             </Button>
           </form>
-          <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-center">
-            <p className="text-sm font-medium text-blue-800 mb-2">Demo Accounts:</p>
-            <div className="text-sm text-blue-700 space-y-1">
-              <p><strong>Admin:</strong> admin@example.com / admin123</p>
-              <p><strong>Tech:</strong> tech@example.com / tech123</p>
-              <p><strong>Support:</strong> support@example.com / support123</p>
-            </div>
-          </div>
+
         </CardContent>
       </Card>
     </div>
