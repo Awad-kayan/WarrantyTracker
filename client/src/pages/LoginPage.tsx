@@ -7,8 +7,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 
 export function LoginPage() {
-  const [email, setEmail] = useState("admin@example.com");
-  const [password, setPassword] = useState("admin123");
+  const [email, setEmail] = useState("awadsaad@nsea.com.sa");
+  const [password, setPassword] = useState("30122018");
   const [isLoading, setIsLoading] = useState(false);
   const { login } = useAuth();
   const { toast } = useToast();
@@ -85,10 +85,10 @@ export function LoginPage() {
             </Button>
           </form>
           <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-center">
-            <p className="text-sm font-medium text-blue-800 mb-2">Demo Credentials:</p>
+            <p className="text-sm font-medium text-blue-800 mb-2">Your Account:</p>
             <div className="text-sm text-blue-700 space-y-1">
-              <p><strong>Email:</strong> admin@example.com</p>
-              <p><strong>Password:</strong> admin123</p>
+              <p><strong>Email:</strong> awadsaad@nsea.com.sa</p>
+              <p><strong>Password:</strong> 30122018</p>
             </div>
           </div>
         </CardContent>

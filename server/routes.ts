@@ -47,12 +47,12 @@ export async function registerRoutes(app: express.Application) {
         return res.status(400).json({ message: "Email and password are required" });
       }
 
-      // Simple authentication for demo purposes
-      // Check demo accounts first
-      let mockUser = null;
+      // Authentication - check both demo accounts and database users
+      let user = null;
       
+      // Check demo accounts first
       if (email === "admin@example.com" && password === "admin123") {
-        mockUser = {
+        user = {
           id: "user-1",
           email: email,
           firstName: "Admin",
@@ -60,7 +60,7 @@ export async function registerRoutes(app: express.Application) {
           role: "admin"
         };
       } else if (email === "tech@example.com" && password === "tech123") {
-        mockUser = {
+        user = {
           id: "user-2",
           email: email,
           firstName: "Tech",
@@ -68,7 +68,7 @@ export async function registerRoutes(app: express.Application) {
           role: "technician"
         };
       } else if (email === "support@example.com" && password === "support123") {
-        mockUser = {
+        user = {
           id: "user-3",
           email: email,
           firstName: "Support",
@@ -76,11 +76,29 @@ export async function registerRoutes(app: express.Application) {
           role: "support"
         };
       } else {
-        return res.status(401).json({ message: "Invalid email or password" });
+        // Check database users
+        try {
+          const dbUser = await storage.getUserByEmail(email);
+          if (dbUser && dbUser.password === password) {
+            user = {
+              id: dbUser.id,
+              email: dbUser.email,
+              firstName: dbUser.firstName || "User",
+              lastName: dbUser.lastName || "",
+              role: dbUser.role || "technician"
+            };
+          }
+        } catch (error) {
+          console.log("Database user check failed:", error);
+        }
+        
+        if (!user) {
+          return res.status(401).json({ message: "Invalid email or password" });
+        }
       }
 
-      req.session.user = mockUser;
-      res.json({ user: mockUser, message: "Login successful" });
+      req.session.user = user;
+      res.json({ user: user, message: "Login successful" });
     } catch (error) {
       console.error("Login error:", error);
       res.status(500).json({ message: "Login failed" });
