@@ -628,17 +628,21 @@ export default function Devices() {
                               <Edit className="w-4 h-4" />
                             </Button>
                           </Link>
-                          {user?.role === 'admin' && (
-                            <Button 
-                              variant="ghost" 
-                              size="sm"
-                              onClick={() => handleDeleteDevice(device.id, device.status, device.model)}
-                              disabled={device.status === 'delivered_to_customer'}
-                              className={device.status === 'delivered_to_customer' ? 'opacity-50 cursor-not-allowed' : ''}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          )}
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => handleDeleteDevice(device.id, device.status, device.model)}
+                            className="text-red-600 hover:text-red-700 bg-red-50"
+                            disabled={deleteDeviceMutation.isPending}
+                            style={{ 
+                              backgroundColor: '#fef2f2', 
+                              borderColor: '#dc2626', 
+                              color: '#dc2626' 
+                            }}
+                            title={`Debug: User ${user?.email} | Role: ${user?.role}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
                         </div>
                       </td>
                     </tr>
