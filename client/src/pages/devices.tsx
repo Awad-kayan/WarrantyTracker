@@ -63,10 +63,12 @@ export default function Devices() {
 
   // Handle URL parameters for status filtering and customer filtering
   useEffect(() => {
+    console.log("Current location:", location);
     const urlParams = new URLSearchParams(location.split('?')[1] || '');
     const statusParam = urlParams.get('status');
     const filterParam = urlParams.get('filter');
     const customerParam = urlParams.get('customer');
+    console.log("URL params - status:", statusParam, "filter:", filterParam, "customer:", customerParam);
     
     if (statusParam) {
       // Convert from display format back to database format
@@ -93,7 +95,11 @@ export default function Devices() {
     // Handle customer filter
     if (customerParam) {
       console.log("Customer filter detected:", customerParam);
-      setFilters(prev => ({ ...prev, customerId: customerParam }));
+      setFilters(prev => {
+        const newFilters = { ...prev, customerId: customerParam };
+        console.log("New filters:", newFilters);
+        return newFilters;
+      });
     }
   }, [location]);
 
