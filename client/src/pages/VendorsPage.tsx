@@ -97,6 +97,14 @@ export function VendorsPage() {
         });
         return;
       }
+      if (errorMessage.includes("Cannot delete vendor because they have") && errorMessage.includes("devices")) {
+        toast({
+          title: "Cannot Delete Vendor",
+          description: "This vendor has devices associated with them. Please remove or reassign the devices first, then try deleting the vendor again.",
+          variant: "destructive",
+        });
+        return;
+      }
       toast({
         title: "Error",
         description: errorMessage,
