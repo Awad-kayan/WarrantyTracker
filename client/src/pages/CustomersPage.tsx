@@ -12,7 +12,9 @@ import {
   Phone,
   Mail,
   MapPin,
-  Package
+  Package,
+  Eye,
+  Smartphone
 } from "lucide-react";
 
 interface Customer {
@@ -44,6 +46,24 @@ export function CustomersPage() {
       return response.json();
     },
   });
+
+  // Fetch devices for each customer to show device count
+  const { data: devices = [] } = useQuery({
+    queryKey: ["/api/devices"],
+    queryFn: async () => {
+      const response = await fetch("/api/devices");
+      if (!response.ok) {
+        throw new Error("Failed to fetch devices");
+      }
+      return response.json();
+    },
+  });
+
+  // Group devices by customer
+  const customerDeviceCounts = devices.reduce((acc: Record<number, number>, device: any) => {
+    acc[device.customerId] = (acc[device.customerId] || 0) + 1;
+    return acc;
+  }, {});
 
   const filteredCustomers = customers.filter(customer => 
     !searchTerm || 
@@ -115,9 +135,10 @@ export function CustomersPage() {
                     </CardDescription>
                   </div>
                   <div className="flex space-x-1">
-                    {customer.activeDevices > 0 && (
-                      <Badge variant="secondary">
-                        {customer.activeDevices} Active
+                    {(customerDeviceCounts[customer.id] || 0) > 0 && (
+                      <Badge variant="outline" className="text-xs">
+                        <Smartphone className="h-3 w-3 mr-1" />
+                        {customerDeviceCounts[customer.id]} devices
                       </Badge>
                     )}
                   </div>
@@ -141,7 +162,7 @@ export function CustomersPage() {
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center space-x-2 text-gray-600">
                     <Package className="h-4 w-4" />
-                    <span>{customer.deviceCount} Total Devices</span>
+                    <span>{customerDeviceCounts[customer.id] || 0} Devices</span>
                   </div>
                 </div>
 
@@ -152,16 +173,29 @@ export function CustomersPage() {
                   )}
                 </div>
 
-                <Button variant="outline" size="sm" className="w-full">
-                  View Details
-                </Button>
+                <div className="flex space-x-2">
+                  <Button variant="outline" size="sm" className="flex-1">
+                    <Eye className="h-4 w-4 mr-1" />
+                    View Details
+                  </Button>
+                  <Button 
+                    variant="default" 
+                    size="sm" 
+                    className="flex-1"
+                    onClick={() => {
+                      console.log(`Add device for customer: ${customer.name}`);
+                    }}
+                  >
+                    <Plus className="h-4 w-4 mr-1" />
+                    Add Device
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           ))}
         </div>
       )}
       
-      {/* Customer Modal */}
       <CustomerModal 
         open={isCustomerModalOpen} 
         onOpenChange={setIsCustomerModalOpen} 

@@ -1,0 +1,227 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import CustomerModal from "@/components/modals/customer-modal";
+import { 
+  Plus, 
+  Search, 
+  Users,
+  Phone,
+  Mail,
+  MapPin,
+  Package,
+  Eye,
+  Smartphone
+} from "lucide-react";
+
+interface Customer {
+  id: number;
+  name: string;
+  phone: string;
+  email?: string;
+  address?: string;
+  deviceCount: number;
+  activeDevices: number;
+  createdAt: string;
+  lastActivity?: string;
+}
+
+export function CustomersPage() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
+
+  const { data: customers = [], isLoading } = useQuery<Customer[]>({
+    queryKey: ["/api/customers", { search: searchTerm }],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (searchTerm) params.append("search", searchTerm);
+      
+      const response = await fetch(`/api/customers?${params}`);
+      if (!response.ok) {
+        throw new Error("Failed to fetch customers");
+      }
+      return response.json();
+    },
+  });
+
+  // Fetch devices for each customer to show device count
+  const { data: devices = [] } = useQuery({
+    queryKey: ["/api/devices"],
+    queryFn: async () => {
+      const response = await fetch("/api/devices");
+      if (!response.ok) {
+        throw new Error("Failed to fetch devices");
+      }
+      return response.json();
+    },
+  });
+
+  // Group devices by customer
+  const customerDeviceCounts = devices.reduce((acc: Record<number, number>, device: any) => {
+    acc[device.customerId] = (acc[device.customerId] || 0) + 1;
+    return acc;
+  }, {});
+
+  const filteredCustomers = customers.filter(customer => 
+    !searchTerm || 
+    customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    customer.phone.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (customer.email && customer.email.toLowerCase().includes(searchTerm.toLowerCase()))
+  );
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-lg">Loading customers...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Customers</h1>
+          <p className="text-gray-600">Manage customer information and device history</p>
+        </div>
+        <Button 
+          className="flex items-center space-x-2"
+          onClick={() => setIsCustomerModalOpen(true)}
+        >
+          <Plus className="h-4 w-4" />
+          <span>Add Customer</span>
+        </Button>
+      </div>
+
+      {/* Search */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+        <Input
+          placeholder="Search customers..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="pl-10"
+        />
+      </div>
+
+      {/* Customers Grid */}
+      {filteredCustomers.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <Users className="h-12 w-12 text-gray-400 mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 mb-2">No customers found</h3>
+            <p className="text-gray-600 text-center max-w-sm">
+              {searchTerm 
+                ? "No customers match your search. Try a different search term."
+                : "No customers have been added yet. Add your first customer to get started."
+              }
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredCustomers.map((customer) => (
+            <Card key={customer.id} className="hover:shadow-md transition-shadow">
+              <CardHeader>
+                <div className="flex justify-between items-start">
+                  <div>
+                    <CardTitle className="text-lg">{customer.name}</CardTitle>
+                    <CardDescription className="flex items-center space-x-1 mt-1">
+                      <Phone className="h-3 w-3" />
+                      <span>{customer.phone}</span>
+                    </CardDescription>
+                  </div>
+                  <div className="flex space-x-1">
+                    {customer.activeDevices > 0 && (
+                      <Badge variant="secondary">
+                        {customer.activeDevices} Active
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {customer.email && (
+                  <div className="flex items-center space-x-2 text-sm text-gray-600">
+                    <Mail className="h-4 w-4" />
+                    <span>{customer.email}</span>
+                  </div>
+                )}
+
+                {customer.address && (
+                  <div className="flex items-start space-x-2 text-sm text-gray-600">
+                    <MapPin className="h-4 w-4 mt-0.5" />
+                    <span className="line-clamp-2">{customer.address}</span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between text-sm">
+                  <div className="flex items-center space-x-2 text-gray-600">
+                    <Package className="h-4 w-4" />
+                    <span>{customerDeviceCounts[customer.id] || 0} Devices</span>
+                  </div>
+                  {(customerDeviceCounts[customer.id] || 0) > 0 && (
+                    <Badge variant="outline" className="text-xs">
+                      <Smartphone className="h-3 w-3 mr-1" />
+                      {customerDeviceCounts[customer.id]} devices
+                    </Badge>
+                  )}
+                </div>
+
+                <div className="text-xs text-gray-500 border-t pt-3">
+                  <div>Customer since: {new Date(customer.createdAt).toLocaleDateString()}</div>
+                  {customer.lastActivity && (
+                    <div>Last activity: {new Date(customer.lastActivity).toLocaleDateString()}</div>
+                  )}
+                </div>
+
+                <div className="flex space-x-2">
+                  <Button variant="outline" size="sm" className="flex-1">
+                    <Eye className="h-4 w-4 mr-1" />
+                    View Details
+                  </Button>
+                  <Button 
+                    variant="default" 
+                    size="sm" 
+                    className="flex-1"
+                    onClick={() => {
+                      // Here we would open device modal with this customer pre-selected
+                      console.log(`Add device for customer: ${customer.name}`);
+                    }}
+                  >
+                    <Plus className="h-4 w-4 mr-1" />
+                    Add Device
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <CustomerModal 
+        open={isCustomerModalOpen} 
+        onOpenChange={setIsCustomerModalOpen}
+      />
+    </div>
+  );
+}
+                  View Details
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+      
+      {/* Customer Modal */}
+      <CustomerModal 
+        open={isCustomerModalOpen} 
+        onOpenChange={setIsCustomerModalOpen} 
+      />
+    </div>
+  );
+}
