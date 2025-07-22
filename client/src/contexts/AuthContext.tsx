@@ -26,13 +26,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { data: authData, isLoading } = useQuery({
     queryKey: ["/api/auth/me"],
     queryFn: async () => {
+      console.log('🔥 Calling /api/auth/me...');
       const response = await fetch("/api/auth/me", {
         credentials: "include",
       });
+      console.log('🔥 /api/auth/me response:', response.status, response.ok);
       if (!response.ok) {
         throw new Error("Not authenticated");
       }
-      return response.json();
+      const data = await response.json();
+      console.log('🔥 /api/auth/me data:', data);
+      return data;
     },
     retry: false,
   });
