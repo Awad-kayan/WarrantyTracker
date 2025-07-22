@@ -146,20 +146,33 @@ export default function SimpleDeviceModal({ open, onOpenChange, preSelectedCusto
       const response = await apiRequest("POST", "/api/devices", deviceData);
       return await response.json();
     },
-    onSuccess: () => {
+    onSuccess: (newDevice) => {
+      console.log("Device created successfully:", newDevice);
+      
+      // Invalidate all related queries
       queryClient.invalidateQueries({ queryKey: ["/api/devices"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/enhanced-stats"] });
+      
+      // Reset form and close modal
       form.reset();
       onOpenChange(false);
+      
       toast({
-        title: "Success",
-        description: "Device registered successfully",
+        title: "نجح التسجيل",
+        description: "تم تسجيل الجهاز بنجاح",
       });
+      
+      // Force refresh the devices list after a short delay
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ["/api/devices"] });
+      }, 100);
     },
     onError: (error: any) => {
+      console.error("Device creation error:", error);
       toast({
-        title: "Error",
-        description: error.message || "Failed to register device",
+        title: "فشل التسجيل",
+        description: error.message || "فشل في تسجيل الجهاز",
         variant: "destructive",
       });
     },
@@ -167,6 +180,7 @@ export default function SimpleDeviceModal({ open, onOpenChange, preSelectedCusto
 
   const onSubmit = (data: DeviceFormData) => {
     console.log("Form data being submitted:", data);
+    console.log("Customer ID:", data.customerId, "Vendor ID:", data.vendorId);
     createDeviceMutation.mutate(data);
   };
 
