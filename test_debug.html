@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Test</title>
+</head>
+<body>
+    <h1>Debug Authentication Test</h1>
+    <button onclick="login()">Login as Admin</button>
+    <button onclick="checkAuth()">Check Auth</button>
+    <button onclick="getCustomers()">Get Customers</button>
+    <button onclick="getVendors()">Get Vendors</button>
+    
+    <div id="output"></div>
+    
+    <script>
+        const output = document.getElementById('output');
+        
+        async function login() {
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        email: 'admin@example.com',
+                        password: 'admin123'
+                    })
+                });
+                
+                const data = await response.json();
+                output.innerHTML = '<h3>Login Result:</h3><pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                console.log('Login response:', data);
+            } catch (error) {
+                output.innerHTML = '<h3>Login Error:</h3>' + error.message;
+                console.error('Login error:', error);
+            }
+        }
+        
+        async function checkAuth() {
+            try {
+                const response = await fetch('/api/auth/me', {
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                output.innerHTML = '<h3>Auth Check:</h3><pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                console.log('Auth response:', data);
+            } catch (error) {
+                output.innerHTML = '<h3>Auth Error:</h3>' + error.message;
+                console.error('Auth error:', error);
+            }
+        }
+        
+        async function getCustomers() {
+            try {
+                const response = await fetch('/api/customers', {
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                output.innerHTML = '<h3>Customers:</h3><pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                console.log('Customers response:', data);
+            } catch (error) {
+                output.innerHTML = '<h3>Customers Error:</h3>' + error.message;
+                console.error('Customers error:', error);
+            }
+        }
+        
+        async function getVendors() {
+            try {
+                const response = await fetch('/api/vendors', {
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                output.innerHTML = '<h3>Vendors:</h3><pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                console.log('Vendors response:', data);
+            } catch (error) {
+                output.innerHTML = '<h3>Vendors Error:</h3>' + error.message;
+                console.error('Vendors error:', error);
+            }
+        }
+    </script>
+</body>
+</html>
