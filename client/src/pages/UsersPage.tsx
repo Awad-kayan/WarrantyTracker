@@ -59,15 +59,18 @@ export default function UsersPage() {
   // Fetch users
   const { data: users = [], isLoading } = useQuery({
     queryKey: ["/api/users"],
-    queryFn: () => apiRequest("/api/users"),
+    queryFn: async () => {
+      const response = await apiRequest("GET", "/api/users");
+      return response.json();
+    },
   });
 
   // Create user mutation
   const createUserMutation = useMutation({
-    mutationFn: (userData: UserFormData) => apiRequest("/api/users", {
-      method: "POST",
-      body: userData,
-    }),
+    mutationFn: async (userData: UserFormData) => {
+      const response = await apiRequest("POST", "/api/users", userData);
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
       setIsModalOpen(false);
@@ -88,11 +91,10 @@ export default function UsersPage() {
 
   // Update user mutation
   const updateUserMutation = useMutation({
-    mutationFn: ({ id, userData }: { id: string; userData: Partial<UserFormData> }) =>
-      apiRequest(`/api/users/${id}`, {
-        method: "PUT",
-        body: userData,
-      }),
+    mutationFn: async ({ id, userData }: { id: string; userData: Partial<UserFormData> }) => {
+      const response = await apiRequest("PUT", `/api/users/${id}`, userData);
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
       setIsModalOpen(false);
@@ -114,9 +116,10 @@ export default function UsersPage() {
 
   // Delete user mutation
   const deleteUserMutation = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/users/${id}`, {
-      method: "DELETE",
-    }),
+    mutationFn: async (id: string) => {
+      const response = await apiRequest("DELETE", `/api/users/${id}`);
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
       setDeleteUserId(null);
