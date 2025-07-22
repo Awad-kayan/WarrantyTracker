@@ -186,7 +186,8 @@ export function CustomersPage() {
                     onClick={(e) => {
                       e.preventDefault();
                       console.log("View Details clicked for customer:", customer.id);
-                      setLocation(`/devices?customer=${customer.id}`);
+                      console.log("Navigating to:", `/devices?customer=${customer.id}`);
+                      window.location.href = `/devices?customer=${customer.id}`;
                     }}
                   >
                     <Eye className="h-4 w-4 mr-1" />
