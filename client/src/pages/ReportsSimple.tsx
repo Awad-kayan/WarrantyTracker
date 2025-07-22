@@ -159,30 +159,47 @@ export function ReportsSimple() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold">Reports & Analytics</h1>
-          <p className="text-gray-600">Performance metrics and custom reports</p>
+      {/* Header with Gradient Background */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 p-8 text-white shadow-2xl">
+        <div className="absolute inset-0 bg-black/20"></div>
+        <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
+        <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-12 -translate-x-12"></div>
+        
+        <div className="relative z-10 flex justify-between items-center">
+          <div>
+            <h1 className="text-4xl font-bold tracking-tight mb-2 bg-gradient-to-r from-white to-emerald-100 bg-clip-text text-transparent">
+              Reports & Analytics
+            </h1>
+            <p className="text-emerald-100 text-lg">
+              Performance metrics and custom reports with advanced filtering
+            </p>
+          </div>
+          <Button 
+            onClick={() => refetchMetrics()} 
+            className="bg-white/20 backdrop-blur-sm border-white/30 text-white hover:bg-white/30 transition-all"
+            size="sm"
+          >
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Refresh Data
+          </Button>
         </div>
-        <Button onClick={() => refetchMetrics()} variant="outline" size="sm">
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Refresh Data
-        </Button>
       </div>
 
       {/* Report Generation Section */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <Download className="h-5 w-5" />
-            <span>Custom Report Generator</span>
+      <Card className="relative overflow-hidden bg-gradient-to-br from-blue-50 to-blue-100 border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+        <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500"></div>
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center space-x-3">
+            <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg shadow-lg">
+              <Download className="h-5 w-5 text-white" />
+            </div>
+            <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">Custom Report Generator</span>
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-gray-600 ml-11">
             Generate detailed reports with custom filters and date ranges
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-2">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label htmlFor="date-from">From Date</Label>
@@ -280,8 +297,11 @@ export function ReportsSimple() {
             </div>
           </div>
 
-          <div className="mt-4 flex justify-end">
-            <Button onClick={handleGenerateReport}>
+          <div className="mt-6 flex justify-end">
+            <Button 
+              onClick={handleGenerateReport}
+              className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transition-all duration-300"
+            >
               <Download className="h-4 w-4 mr-2" />
               Generate Report
             </Button>
@@ -290,50 +310,62 @@ export function ReportsSimple() {
       </Card>
 
       {/* Performance Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-2">
-              <Package className="h-4 w-4 text-blue-500" />
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card className="relative overflow-hidden bg-gradient-to-br from-blue-50 to-blue-100 border-0 shadow-lg hover:shadow-xl transition-all duration-300">
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-blue-600"></div>
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-3">
+              <div className="p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg">
+                <Package className="h-5 w-5 text-white" />
+              </div>
               <div>
-                <p className="text-sm font-medium">Total Devices</p>
-                <p className="text-2xl font-bold">{metrics?.totalDevices || 0}</p>
+                <p className="text-sm font-medium text-gray-600">Total Devices</p>
+                <p className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-blue-700 bg-clip-text text-transparent">{metrics?.totalDevices || 0}</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-2">
-              <Clock className="h-4 w-4 text-green-500" />
+        <Card className="relative overflow-hidden bg-gradient-to-br from-emerald-50 to-emerald-100 border-0 shadow-lg hover:shadow-xl transition-all duration-300">
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-emerald-600"></div>
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-3">
+              <div className="p-3 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl shadow-lg">
+                <Clock className="h-5 w-5 text-white" />
+              </div>
               <div>
-                <p className="text-sm font-medium">Avg Processing Time</p>
-                <p className="text-2xl font-bold">{metrics?.avgProcessingTime || 0} days</p>
+                <p className="text-sm font-medium text-gray-600">Avg Processing Time</p>
+                <p className="text-3xl font-bold bg-gradient-to-r from-emerald-600 to-emerald-700 bg-clip-text text-transparent">{metrics?.avgProcessingTime || 0} days</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-2">
-              <Users className="h-4 w-4 text-orange-500" />
+        <Card className="relative overflow-hidden bg-gradient-to-br from-amber-50 to-amber-100 border-0 shadow-lg hover:shadow-xl transition-all duration-300">
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-500 to-amber-600"></div>
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-3">
+              <div className="p-3 bg-gradient-to-br from-amber-500 to-amber-600 rounded-xl shadow-lg">
+                <Users className="h-5 w-5 text-white" />
+              </div>
               <div>
-                <p className="text-sm font-medium">Customer Rating</p>
-                <p className="text-2xl font-bold">{metrics?.customerSatisfaction?.avgRating?.toFixed(1) || 'N/A'}</p>
+                <p className="text-sm font-medium text-gray-600">Customer Rating</p>
+                <p className="text-3xl font-bold bg-gradient-to-r from-amber-600 to-amber-700 bg-clip-text text-transparent">{metrics?.customerSatisfaction?.avgRating?.toFixed(1) || 'N/A'}</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-2">
-              <TrendingUp className="h-4 w-4 text-purple-500" />
+        <Card className="relative overflow-hidden bg-gradient-to-br from-purple-50 to-purple-100 border-0 shadow-lg hover:shadow-xl transition-all duration-300">
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-500 to-purple-600"></div>
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-3">
+              <div className="p-3 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg">
+                <TrendingUp className="h-5 w-5 text-white" />
+              </div>
               <div>
-                <p className="text-sm font-medium">Completion Rate</p>
-                <p className="text-2xl font-bold">
+                <p className="text-sm font-medium text-gray-600">Completion Rate</p>
+                <p className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-purple-700 bg-clip-text text-transparent">
                   {metrics?.devicesByStatus ? 
                     Math.round((metrics.devicesByStatus.find(s => s.status === 'delivered_to_customer')?.percentage || 0)) + '%'
                     : 'N/A'
@@ -346,27 +378,30 @@ export function ReportsSimple() {
       </div>
 
       {/* Device Status Distribution */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <PieChart className="h-5 w-5" />
-            <span>Device Status Distribution</span>
+      <Card className="relative overflow-hidden bg-gradient-to-br from-rose-50 to-rose-100 border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+        <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-rose-500 via-pink-500 to-fuchsia-500"></div>
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center space-x-3">
+            <div className="p-2 bg-gradient-to-br from-rose-500 to-pink-600 rounded-lg shadow-lg">
+              <PieChart className="h-5 w-5 text-white" />
+            </div>
+            <span className="text-xl font-bold bg-gradient-to-r from-rose-600 to-pink-600 bg-clip-text text-transparent">Device Status Distribution</span>
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-gray-600 ml-11">
             Current distribution of devices across different status stages
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-2">
           <div className="space-y-4">
             {metrics?.devicesByStatus?.map((statusItem, index) => (
-              <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+              <div key={index} className="flex items-center justify-between p-4 bg-white/60 backdrop-blur-sm border border-rose-200 rounded-xl shadow-sm hover:shadow-md transition-all duration-200">
                 <div className="flex items-center space-x-3">
-                  <div className={`w-4 h-4 rounded-full ${getStatusColor(statusItem.status)}`}></div>
-                  <span className="font-medium">{getStatusLabel(statusItem.status)}</span>
+                  <div className={`w-5 h-5 rounded-full ${getStatusColor(statusItem.status)} shadow-lg`}></div>
+                  <span className="font-semibold text-rose-800">{getStatusLabel(statusItem.status)}</span>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <Badge variant="secondary">{statusItem.count} devices</Badge>
-                  <span className="text-sm text-gray-500">{statusItem.percentage}%</span>
+                <div className="flex items-center space-x-3">
+                  <Badge className="bg-gradient-to-r from-rose-500 to-pink-600 text-white">{statusItem.count} devices</Badge>
+                  <span className="text-lg font-bold text-rose-700">{statusItem.percentage}%</span>
                 </div>
               </div>
             ))}
@@ -375,23 +410,26 @@ export function ReportsSimple() {
       </Card>
 
       {/* Vendor Performance */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <Building2 className="h-5 w-5" />
-            <span>Vendor Performance Analysis</span>
+      <Card className="relative overflow-hidden bg-gradient-to-br from-indigo-50 to-indigo-100 border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+        <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center space-x-3">
+            <div className="p-2 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg shadow-lg">
+              <Building2 className="h-5 w-5 text-white" />
+            </div>
+            <span className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">Vendor Performance Analysis</span>
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-gray-600 ml-11">
             Performance metrics and processing times by vendor
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-2">
           <div className="space-y-4">
             {metrics?.devicesByVendor?.map((vendor, index) => (
-              <div key={index} className="p-4 border rounded-lg">
-                <div className="flex justify-between items-start mb-2">
-                  <h4 className="font-medium">{vendor.vendorName}</h4>
-                  <Badge variant="outline">{vendor.count} devices</Badge>
+              <div key={index} className="p-4 bg-white/60 backdrop-blur-sm border border-indigo-200 rounded-xl shadow-sm hover:shadow-md transition-all duration-200">
+                <div className="flex justify-between items-start mb-3">
+                  <h4 className="font-semibold text-indigo-800">{vendor.vendorName}</h4>
+                  <Badge className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white">{vendor.count} devices</Badge>
                 </div>
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
