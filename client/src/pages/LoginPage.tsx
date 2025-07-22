@@ -36,10 +36,23 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Nsea Warranty System</CardTitle>
-          <CardDescription>
+      <Card className="w-full max-w-md shadow-2xl border-0">
+        <CardHeader className="text-center pb-6">
+          {/* Company Logo */}
+          <div className="flex justify-center mb-4">
+            <div className="w-24 h-16 bg-white rounded-xl flex items-center justify-center p-3 shadow-lg border">
+              <img 
+                src="/nsea-logo.png" 
+                alt="Networks Sea - Nsea Warranty System" 
+                className="w-full h-full object-contain"
+              />
+            </div>
+          </div>
+          <CardTitle className="text-2xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">Networks Sea</CardTitle>
+          <CardDescription className="text-base">
+            Nsea Warranty System
+          </CardDescription>
+          <CardDescription className="text-sm text-gray-500">
             Sign in to manage device warranties
           </CardDescription>
         </CardHeader>

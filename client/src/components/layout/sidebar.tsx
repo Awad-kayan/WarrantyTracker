@@ -131,16 +131,16 @@ export default function Sidebar() {
       {/* Logo/Brand */}
       <div className="p-6 border-b border-gray-700">
         <div className="flex items-center">
-          <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center mr-3 p-1.5 shadow-sm">
+          <div className="w-14 h-10 bg-white rounded-lg flex items-center justify-center mr-3 p-2 shadow-md hover:shadow-lg transition-shadow">
             <img 
-              src="/logo.png" 
-              alt="Company Logo" 
+              src="/nsea-logo.png" 
+              alt="Networks Sea - Nsea Warranty System" 
               className="w-full h-full object-contain"
             />
           </div>
           <div>
-            <h1 className="text-white font-semibold text-sm">Networks Sea</h1>
-            <p className="text-gray-300 text-xs">Warranty System</p>
+            <h1 className="text-white font-bold text-base bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">Networks Sea</h1>
+            <p className="text-orange-400 text-xs font-medium">Warranty System</p>
           </div>
         </div>
       </div>

@@ -135,10 +135,10 @@ export default function Header() {
       <header className="bg-white border-b border-gray-200 px-8 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center">
-            <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center mr-4 p-1 shadow-sm lg:w-10 lg:h-10 md:w-9 md:h-9">
+            <div className="w-12 h-8 bg-white rounded-lg flex items-center justify-center mr-4 p-2 shadow-md border lg:w-16 lg:h-10 md:w-14 md:h-9 hover:shadow-lg transition-shadow">
               <img 
-                src="/logo.png" 
-                alt="Company Logo" 
+                src="/nsea-logo.png" 
+                alt="Networks Sea - Nsea Warranty System" 
                 className="w-full h-full object-contain"
               />
             </div>

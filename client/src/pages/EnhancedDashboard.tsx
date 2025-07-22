@@ -158,13 +158,24 @@ export function EnhancedDashboard() {
         <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-12 -translate-x-12"></div>
         
         <div className="relative z-10 flex items-center justify-between">
-          <div>
-            <h1 className="text-4xl font-bold tracking-tight mb-2 bg-gradient-to-r from-white to-blue-100 bg-clip-text text-transparent">
-              Enhanced Analytics Dashboard
-            </h1>
-            <p className="text-blue-100 text-lg">
-              Real-time insights and performance metrics
-            </p>
+          <div className="flex items-center space-x-6">
+            {/* Networks Sea Logo */}
+            <div className="w-20 h-14 bg-white/95 backdrop-blur-sm rounded-2xl flex items-center justify-center border border-white/30 shadow-lg p-2">
+              <img 
+                src="/nsea-logo.png" 
+                alt="Networks Sea" 
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <div>
+              <h1 className="text-4xl font-bold tracking-tight mb-1 bg-gradient-to-r from-white to-blue-100 bg-clip-text text-transparent">
+                Networks Sea
+              </h1>
+              <h2 className="text-2xl font-semibold text-blue-200 mb-2">Enhanced Analytics Dashboard</h2>
+              <p className="text-blue-100 text-lg">
+                Real-time insights and performance metrics
+              </p>
+            </div>
           </div>
           <div className="flex items-center space-x-3">
             <select 
