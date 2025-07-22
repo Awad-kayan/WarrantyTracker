@@ -226,14 +226,14 @@ export function ReportsSimple() {
             <div className="space-y-2">
               <Label>Vendor Filter</Label>
               <Select 
-                value={reportParams.vendorId || ''} 
-                onValueChange={(value) => setReportParams(prev => ({ ...prev, vendorId: value || undefined }))}
+                value={reportParams.vendorId || 'all_vendors'} 
+                onValueChange={(value) => setReportParams(prev => ({ ...prev, vendorId: value === 'all_vendors' ? undefined : value }))}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="All Vendors" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Vendors</SelectItem>
+                  <SelectItem value="all_vendors">All Vendors</SelectItem>
                   {Array.isArray(vendors) && vendors.map((vendor: any) => (
                     <SelectItem key={vendor.id} value={vendor.id.toString()}>
                       {vendor.name}
@@ -246,14 +246,14 @@ export function ReportsSimple() {
             <div className="space-y-2">
               <Label>Status Filter</Label>
               <Select 
-                value={reportParams.status || ''} 
-                onValueChange={(value) => setReportParams(prev => ({ ...prev, status: value || undefined }))}
+                value={reportParams.status || 'all_statuses'} 
+                onValueChange={(value) => setReportParams(prev => ({ ...prev, status: value === 'all_statuses' ? undefined : value }))}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="All Statuses" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Statuses</SelectItem>
+                  <SelectItem value="all_statuses">All Statuses</SelectItem>
                   <SelectItem value="received_from_customer">Received</SelectItem>
                   <SelectItem value="sent_to_vendor">Sent to Vendor</SelectItem>
                   <SelectItem value="received_from_vendor">Received from Vendor</SelectItem>

@@ -854,11 +854,11 @@ export async function registerRoutes(app: express.Application) {
         });
       }
       
-      if (vendorId && vendorId !== '') {
+      if (vendorId && vendorId !== '' && vendorId !== 'all_vendors') {
         devices = devices.filter(d => d.vendorId === parseInt(vendorId));
       }
       
-      if (status && status !== '') {
+      if (status && status !== '' && status !== 'all_statuses') {
         devices = devices.filter(d => d.status === status);
       }
       
