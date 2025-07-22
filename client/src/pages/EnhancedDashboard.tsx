@@ -76,9 +76,10 @@ export function EnhancedDashboard() {
     queryFn: async (): Promise<DashboardStats> => {
       try {
         const response = await apiRequest("GET", `/api/dashboard/enhanced-stats?range=${selectedTimeRange}`);
-        return response as DashboardStats;
+        return await response.json();
       } catch (error) {
         console.error("Enhanced dashboard stats error:", error);
+        // Return fallback data instead of throwing error
         return {
           totalDevices: 0,
           activeDevices: 0,

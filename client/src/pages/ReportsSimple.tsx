@@ -65,7 +65,7 @@ export function ReportsSimple() {
     queryFn: async () => {
       try {
         const response = await apiRequest("GET", `/api/reports/performance?dateFrom=${reportParams.dateFrom}&dateTo=${reportParams.dateTo}`);
-        return response;
+        return await response.json();
       } catch (error) {
         console.error("Performance metrics error:", error);
         return {
@@ -87,7 +87,7 @@ export function ReportsSimple() {
     queryFn: async () => {
       try {
         const response = await apiRequest("GET", "/api/vendors");
-        return response;
+        return await response.json();
       } catch (error) {
         console.error("Vendors error:", error);
         return [];
