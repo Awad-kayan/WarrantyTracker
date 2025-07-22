@@ -57,7 +57,8 @@ export default function Devices() {
     customerName: "",
     dateRange: { start: null, end: null },
     replacementIssued: false,
-    customerId: ""
+    customerId: "",
+    vendorId: ""
   });
   const [isDeviceModalOpen, setIsDeviceModalOpen] = useState(false);
   const [isPdfExportModalOpen, setIsPdfExportModalOpen] = useState(false);
@@ -75,7 +76,8 @@ export default function Devices() {
     const statusParam = searchParams.get('status');
     const filterParam = searchParams.get('filter');
     const customerParam = searchParams.get('customer');
-    console.log("🚀 Extracted params:", { statusParam, filterParam, customerParam });
+    const vendorParam = searchParams.get('vendor');
+    console.log("🚀 Extracted params:", { statusParam, filterParam, customerParam, vendorParam });
     
     if (statusParam) {
       console.log("Applying status filter:", statusParam);
@@ -106,6 +108,16 @@ export default function Devices() {
       console.log("Applying customer filter for customer ID:", customerParam);
       setFilters(prev => {
         const newFilters = { ...prev, customerId: customerParam };
+        console.log("Updated filters:", newFilters);
+        return newFilters;
+      });
+    }
+    
+    // Handle vendor filter
+    if (vendorParam) {
+      console.log("Applying vendor filter for vendor ID:", vendorParam);
+      setFilters(prev => {
+        const newFilters = { ...prev, vendorId: vendorParam };
         console.log("Updated filters:", newFilters);
         return newFilters;
       });
@@ -149,6 +161,14 @@ export default function Devices() {
       console.log("Filtering by customer ID:", filters.customerId, "Device customer ID:", device.customerId, "Matches:", matchesCustomerId);
     }
     
+    // Vendor ID filter (for direct vendor selection)
+    const matchesVendorId = !filters.vendorId || 
+      device.vendorId?.toString() === filters.vendorId;
+    
+    if (filters.vendorId) {
+      console.log("Filtering by vendor ID:", filters.vendorId, "Device vendor ID:", device.vendorId, "Matches:", matchesVendorId);
+    }
+    
     // Date range filter
     const matchesDateRange = (!filters.dateRange.start && !filters.dateRange.end) || 
       (filters.dateRange.start && filters.dateRange.end &&
@@ -163,7 +183,7 @@ export default function Devices() {
     const matchesReplacementIssued = !filters.replacementIssued || 
       (device.replacementIssued && device.status !== 'delivered_to_customer');
     
-    return matchesSearch && matchesStatus && matchesSerial && matchesCustomer && matchesCustomerId && matchesDateRange && matchesReplacementIssued;
+    return matchesSearch && matchesStatus && matchesSerial && matchesCustomer && matchesCustomerId && matchesVendorId && matchesDateRange && matchesReplacementIssued;
   });
 
   // PDF Export form

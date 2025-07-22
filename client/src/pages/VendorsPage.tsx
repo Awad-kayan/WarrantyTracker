@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +35,7 @@ export function VendorsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [isVendorModalOpen, setIsVendorModalOpen] = useState(false);
+  const navigate = useNavigate();
 
   const { data: vendors = [], isLoading } = useQuery<Vendor[]>({
     queryKey: ["/api/vendors", { search: searchTerm, status: statusFilter }],
@@ -190,7 +192,17 @@ export function VendorsPage() {
                 </div>
 
                 <div className="flex space-x-2">
-                  <Button variant="outline" size="sm" className="flex-1">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="flex-1"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      console.log("View Details clicked for vendor:", vendor.id);
+                      console.log("Using React Router navigate to devices with vendor filter");
+                      navigate(`/devices?vendor=${vendor.id}`);
+                    }}
+                  >
                     View Details
                   </Button>
                   <Button 
