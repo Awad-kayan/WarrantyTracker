@@ -271,7 +271,7 @@ export function SystemTools() {
               <Database className="h-4 w-4 text-blue-500" />
               <div>
                 <p className="text-sm font-medium">Database Size</p>
-                <p className="text-2xl font-bold">{stats?.database.databaseSize}</p>
+                <p className="text-2xl font-bold">{stats?.database?.databaseSize || "0 MB"}</p>
               </div>
             </div>
           </CardContent>
@@ -283,7 +283,7 @@ export function SystemTools() {
               <BarChart3 className="h-4 w-4 text-green-500" />
               <div>
                 <p className="text-sm font-medium">Cache Hit Rate</p>
-                <p className="text-2xl font-bold">{stats?.performance.cacheHitRate}%</p>
+                <p className="text-2xl font-bold">{stats?.performance?.cacheHitRate || 0}%</p>
               </div>
             </div>
           </CardContent>
@@ -295,7 +295,7 @@ export function SystemTools() {
               <HardDrive className="h-4 w-4 text-orange-500" />
               <div>
                 <p className="text-sm font-medium">Storage Used</p>
-                <p className="text-2xl font-bold">{stats?.storage.storageUsed}</p>
+                <p className="text-2xl font-bold">{stats?.storage?.storageUsed || "0 MB"}</p>
               </div>
             </div>
           </CardContent>
@@ -307,7 +307,7 @@ export function SystemTools() {
               <Clock className="h-4 w-4 text-purple-500" />
               <div>
                 <p className="text-sm font-medium">System Uptime</p>
-                <p className="text-2xl font-bold">{stats?.performance.uptime}</p>
+                <p className="text-2xl font-bold">{stats?.performance?.uptime || "0 minutes"}</p>
               </div>
             </div>
           </CardContent>
@@ -328,23 +328,23 @@ export function SystemTools() {
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
             <div className="text-center p-3 bg-gray-50 rounded-lg">
-              <div className="text-2xl font-bold text-blue-600">{stats?.database.totalDevices}</div>
+              <div className="text-2xl font-bold text-blue-600">{stats?.database?.totalDevices || 0}</div>
               <div className="text-sm text-gray-600">Devices</div>
             </div>
             <div className="text-center p-3 bg-gray-50 rounded-lg">
-              <div className="text-2xl font-bold text-green-600">{stats?.database.totalCustomers}</div>
+              <div className="text-2xl font-bold text-green-600">{stats?.database?.totalCustomers || 0}</div>
               <div className="text-sm text-gray-600">Customers</div>
             </div>
             <div className="text-center p-3 bg-gray-50 rounded-lg">
-              <div className="text-2xl font-bold text-orange-600">{stats?.database.totalVendors}</div>
+              <div className="text-2xl font-bold text-orange-600">{stats?.database?.totalVendors || 0}</div>
               <div className="text-sm text-gray-600">Vendors</div>
             </div>
             <div className="text-center p-3 bg-gray-50 rounded-lg">
-              <div className="text-2xl font-bold text-purple-600">{stats?.database.totalBrands}</div>
+              <div className="text-2xl font-bold text-purple-600">{stats?.database?.totalBrands || 0}</div>
               <div className="text-sm text-gray-600">Brands</div>
             </div>
             <div className="text-center p-3 bg-gray-50 rounded-lg">
-              <div className="text-2xl font-bold text-red-600">{stats?.database.totalUsers}</div>
+              <div className="text-2xl font-bold text-red-600">{stats?.database?.totalUsers || 0}</div>
               <div className="text-sm text-gray-600">Users</div>
             </div>
           </div>
@@ -444,10 +444,10 @@ export function SystemTools() {
           <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
             <div>
               <div className="font-medium">Last Backup</div>
-              <div className="text-sm text-gray-600">{stats?.database.lastBackup}</div>
+              <div className="text-sm text-gray-600">{stats?.database?.lastBackup || "Never"}</div>
             </div>
-            <Badge variant={stats?.database.lastBackup === "Never" ? "destructive" : "secondary"}>
-              {stats?.database.lastBackup === "Never" ? "No Backup" : "Backed Up"}
+            <Badge variant={stats?.database?.lastBackup === "Never" ? "destructive" : "secondary"}>
+              {stats?.database?.lastBackup === "Never" ? "No Backup" : "Backed Up"}
             </Badge>
           </div>
 
@@ -519,19 +519,19 @@ export function SystemTools() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
             <div>
               <span className="text-gray-500">Response Time:</span>
-              <div className="font-medium">{stats?.performance.averageResponseTime}ms</div>
+              <div className="font-medium">{stats?.performance?.averageResponseTime || 0}ms</div>
             </div>
             <div>
               <span className="text-gray-500">Active Connections:</span>
-              <div className="font-medium">{stats?.performance.activeConnections}</div>
+              <div className="font-medium">{stats?.performance?.activeConnections || 0}</div>
             </div>
             <div>
               <span className="text-gray-500">Memory Usage:</span>
-              <div className="font-medium">{stats?.performance.memoryUsage}</div>
+              <div className="font-medium">{stats?.performance?.memoryUsage || "0 MB"}</div>
             </div>
             <div>
               <span className="text-gray-500">Cache Hit Rate:</span>
-              <div className="font-medium">{stats?.performance.cacheHitRate}%</div>
+              <div className="font-medium">{stats?.performance?.cacheHitRate || 0}%</div>
             </div>
           </div>
         </CardContent>
@@ -553,19 +553,19 @@ export function SystemTools() {
             <div className="space-y-3">
               <div className="flex justify-between">
                 <span>Total Files:</span>
-                <span className="font-medium">{stats?.storage.totalFiles}</span>
+                <span className="font-medium">{stats?.storage?.totalFiles || 0}</span>
               </div>
               <div className="flex justify-between">
                 <span>Storage Used:</span>
-                <span className="font-medium">{stats?.storage.storageUsed}</span>
+                <span className="font-medium">{stats?.storage?.storageUsed || "0 MB"}</span>
               </div>
               <div className="flex justify-between">
                 <span>Available:</span>
-                <span className="font-medium">{stats?.storage.storageAvailable}</span>
+                <span className="font-medium">{stats?.storage?.storageAvailable || "Unlimited"}</span>
               </div>
               <div className="flex justify-between text-orange-600">
                 <span>Unused Files:</span>
-                <span className="font-medium">{stats?.storage.unusedFiles}</span>
+                <span className="font-medium">{stats?.storage?.unusedFiles || 0}</span>
               </div>
             </div>
 
