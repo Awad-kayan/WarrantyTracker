@@ -186,8 +186,8 @@ export function CustomersPage() {
                     onClick={(e) => {
                       e.preventDefault();
                       console.log("View Details clicked for customer:", customer.id);
-                      console.log("Navigating to:", `/devices?customer=${customer.id}`);
-                      navigate(`/devices?customer=${customer.id}`);
+                      // Use window.location to force page reload with parameters
+                      window.location.href = `/devices?customer=${customer.id}`;
                     }}
                   >
                     <Eye className="h-4 w-4 mr-1" />

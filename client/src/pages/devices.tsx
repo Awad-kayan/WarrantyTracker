@@ -62,14 +62,16 @@ export default function Devices() {
 
   // Handle URL parameters for status filtering and customer filtering
   useEffect(() => {
-    console.log("useEffect triggered! Reading URL parameters...");
+    console.log("=== Devices Page Loaded ===");
+    console.log("Reading URL parameters from:", window.location.search);
     const urlParams = new URLSearchParams(window.location.search);
     const statusParam = urlParams.get('status');
     const filterParam = urlParams.get('filter');
     const customerParam = urlParams.get('customer');
-    console.log("URL params - status:", statusParam, "filter:", filterParam, "customer:", customerParam);
+    console.log("Extracted params:", { statusParam, filterParam, customerParam });
     
     if (statusParam) {
+      console.log("Applying status filter:", statusParam);
       // Convert from display format back to database format
       const statusMap: { [key: string]: string } = {
         'Under Review': 'under_review',
@@ -88,18 +90,21 @@ export default function Devices() {
     
     // Handle replacement-issued filter
     if (filterParam === 'replacement-issued') {
+      console.log("Applying replacement filter");
       setFilters(prev => ({ ...prev, replacementIssued: true }));
     }
     
     // Handle customer filter
     if (customerParam) {
-      console.log("Customer filter detected:", customerParam);
+      console.log("Applying customer filter for customer ID:", customerParam);
       setFilters(prev => {
         const newFilters = { ...prev, customerId: customerParam };
-        console.log("New filters:", newFilters);
+        console.log("Updated filters:", newFilters);
         return newFilters;
       });
     }
+    
+    console.log("=== URL Parameters Processing Complete ===");
   }, []);
 
   const { data: devices = [], isLoading } = useQuery({
