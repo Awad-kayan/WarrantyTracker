@@ -145,115 +145,138 @@ export function EnhancedDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Dashboard Overview</h1>
-          <p className="text-gray-600">Comprehensive system analytics and performance metrics</p>
-        </div>
-        <div className="flex items-center space-x-2">
-          <select 
-            value={selectedTimeRange} 
-            onChange={(e) => setSelectedTimeRange(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-md text-sm"
-          >
-            <option value="7">Last 7 days</option>
-            <option value="30">Last 30 days</option>
-            <option value="90">Last 90 days</option>
-          </select>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setAutoRefresh(!autoRefresh)}
-          >
-            <Activity className={`w-4 h-4 mr-2 ${autoRefresh ? 'animate-pulse text-green-500' : ''}`} />
-            Auto Refresh
-          </Button>
-          <Button onClick={() => refetch()} size="sm">
-            <RefreshCw className="w-4 h-4 mr-2" />
-            Refresh
-          </Button>
+      {/* Header with Gradient Background */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 via-purple-600 to-indigo-700 p-8 text-white shadow-2xl">
+        <div className="absolute inset-0 bg-black/20"></div>
+        <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
+        <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-12 -translate-x-12"></div>
+        
+        <div className="relative z-10 flex items-center justify-between">
+          <div>
+            <h1 className="text-4xl font-bold tracking-tight mb-2 bg-gradient-to-r from-white to-blue-100 bg-clip-text text-transparent">
+              Enhanced Analytics Dashboard
+            </h1>
+            <p className="text-blue-100 text-lg">
+              Real-time insights and performance metrics
+            </p>
+          </div>
+          <div className="flex items-center space-x-3">
+            <select 
+              value={selectedTimeRange} 
+              onChange={(e) => setSelectedTimeRange(e.target.value)}
+              className="px-4 py-2 bg-white/20 backdrop-blur-sm border border-white/30 rounded-lg text-white text-sm hover:bg-white/30 transition-all"
+            >
+              <option value="7" className="text-gray-800">Last 7 days</option>
+              <option value="30" className="text-gray-800">Last 30 days</option>
+              <option value="90" className="text-gray-800">Last 90 days</option>
+            </select>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+              className="bg-white/20 backdrop-blur-sm border-white/30 text-white hover:bg-white/30 transition-all"
+            >
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Refresh
+            </Button>
+            <Button
+              variant={autoRefresh ? "default" : "outline"}
+              size="sm"
+              onClick={() => setAutoRefresh(!autoRefresh)}
+              className={autoRefresh 
+                ? "bg-white text-purple-700 hover:bg-white/90" 
+                : "bg-white/20 backdrop-blur-sm border-white/30 text-white hover:bg-white/30"
+              }
+            >
+              <Timer className="w-4 h-4 mr-2" />
+              Auto Refresh
+            </Button>
+          </div>
         </div>
       </div>
 
       {/* Key Performance Indicators */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="relative overflow-hidden">
-          <CardContent className="p-6">
+        <Card className="relative overflow-hidden bg-gradient-to-br from-blue-50 to-blue-100 border-0 shadow-lg hover:shadow-xl transition-all duration-300">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-blue-200/50 to-transparent rounded-full -translate-y-10 translate-x-10"></div>
+          <CardContent className="p-6 relative z-10">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Total Devices</p>
-                <p className="text-3xl font-bold">{stats?.totalDevices || 0}</p>
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-sm font-medium text-blue-600 mb-2">Total Devices</p>
+                <p className="text-3xl font-bold text-blue-800">{stats?.totalDevices || 0}</p>
+                <p className="text-xs text-blue-500 mt-1">
                   {stats?.activeDevices || 0} active, {stats?.completedDevices || 0} completed
                 </p>
               </div>
-              <div className="p-3 bg-blue-50 rounded-full">
-                <Package className="h-6 w-6 text-blue-600" />
+              <div className="p-4 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg">
+                <Package className="h-6 w-6 text-white" />
               </div>
             </div>
             <div className="mt-4 flex items-center">
               <TrendingUp className="h-4 w-4 text-green-500 mr-1" />
-              <span className="text-sm text-green-600">+12% from last period</span>
+              <span className="text-sm text-green-600 font-medium">+12% from last period</span>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="relative overflow-hidden">
-          <CardContent className="p-6">
+        <Card className="relative overflow-hidden bg-gradient-to-br from-emerald-50 to-emerald-100 border-0 shadow-lg hover:shadow-xl transition-all duration-300">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-emerald-200/50 to-transparent rounded-full -translate-y-10 translate-x-10"></div>
+          <CardContent className="p-6 relative z-10">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Completion Rate</p>
-                <p className="text-3xl font-bold">{stats?.completionRate || 0}%</p>
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-sm font-medium text-emerald-600 mb-2">Completion Rate</p>
+                <p className="text-3xl font-bold text-emerald-800">{stats?.completionRate || 0}%</p>
+                <p className="text-xs text-emerald-500 mt-1">
                   {stats?.delayedDevices || 0} delayed devices
                 </p>
               </div>
-              <div className="p-3 bg-green-50 rounded-full">
-                <Target className="h-6 w-6 text-green-600" />
+              <div className="p-4 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl shadow-lg">
+                <Target className="h-6 w-6 text-white" />
               </div>
             </div>
             <div className="mt-4 flex items-center">
               <TrendingUp className="h-4 w-4 text-green-500 mr-1" />
-              <span className="text-sm text-green-600">+5% improvement</span>
+              <span className="text-sm text-green-600 font-medium">+5% improvement</span>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="relative overflow-hidden">
-          <CardContent className="p-6">
+        <Card className="relative overflow-hidden bg-gradient-to-br from-orange-50 to-orange-100 border-0 shadow-lg hover:shadow-xl transition-all duration-300">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-orange-200/50 to-transparent rounded-full -translate-y-10 translate-x-10"></div>
+          <CardContent className="p-6 relative z-10">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Avg Processing Time</p>
-                <p className="text-3xl font-bold">{stats?.avgProcessingTime || 0}</p>
-                <p className="text-xs text-gray-500 mt-1">days per device</p>
+                <p className="text-sm font-medium text-orange-600 mb-2">Avg Processing Time</p>
+                <p className="text-3xl font-bold text-orange-800">{stats?.avgProcessingTime || 0}</p>
+                <p className="text-xs text-orange-500 mt-1">days per device</p>
               </div>
-              <div className="p-3 bg-orange-50 rounded-full">
-                <Timer className="h-6 w-6 text-orange-600" />
+              <div className="p-4 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl shadow-lg">
+                <Timer className="h-6 w-6 text-white" />
               </div>
             </div>
             <div className="mt-4 flex items-center">
               <TrendingDown className="h-4 w-4 text-green-500 mr-1" />
-              <span className="text-sm text-green-600">-2 days faster</span>
+              <span className="text-sm text-green-600 font-medium">-2 days faster</span>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="relative overflow-hidden">
-          <CardContent className="p-6">
+        <Card className="relative overflow-hidden bg-gradient-to-br from-purple-50 to-purple-100 border-0 shadow-lg hover:shadow-xl transition-all duration-300">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-purple-200/50 to-transparent rounded-full -translate-y-10 translate-x-10"></div>
+          <CardContent className="p-6 relative z-10">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Customer Satisfaction</p>
-                <p className="text-3xl font-bold">{stats?.customerSatisfaction || 0}%</p>
-                <p className="text-xs text-gray-500 mt-1">based on feedback</p>
+                <p className="text-sm font-medium text-purple-600 mb-2">Customer Satisfaction</p>
+                <p className="text-3xl font-bold text-purple-800">{stats?.customerSatisfaction || 0}%</p>
+                <p className="text-xs text-purple-500 mt-1">based on feedback</p>
               </div>
-              <div className="p-3 bg-purple-50 rounded-full">
-                <Award className="h-6 w-6 text-purple-600" />
+              <div className="p-4 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg">
+                <Award className="h-6 w-6 text-white" />
               </div>
             </div>
             <div className="mt-4 flex items-center">
               <TrendingUp className="h-4 w-4 text-green-500 mr-1" />
-              <span className="text-sm text-green-600">+3% this month</span>
+              <span className="text-sm text-green-600 font-medium">+3% this month</span>
             </div>
           </CardContent>
         </Card>
@@ -262,17 +285,20 @@ export function EnhancedDashboard() {
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Weekly Trends Chart */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <BarChart3 className="h-5 w-5" />
-              <span>Weekly Activity Trends</span>
+        <Card className="relative overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100 border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+          <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-500 via-purple-500 to-indigo-500"></div>
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center space-x-3">
+              <div className="p-2 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg shadow-lg">
+                <BarChart3 className="h-5 w-5 text-white" />
+              </div>
+              <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Weekly Activity Trends</span>
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-gray-600 ml-11">
               Device processing trends over the selected time period
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-2">
             <div className="h-64">
               {stats?.weeklyTrends && stats.weeklyTrends.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
@@ -319,17 +345,20 @@ export function EnhancedDashboard() {
         </Card>
 
         {/* Status Distribution */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <BarChart3 className="h-5 w-5" />
-              <span>Device Status Distribution</span>
+        <Card className="relative overflow-hidden bg-gradient-to-br from-emerald-50 to-emerald-100 border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+          <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500"></div>
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center space-x-3">
+              <div className="p-2 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-lg shadow-lg">
+                <BarChart3 className="h-5 w-5 text-white" />
+              </div>
+              <span className="text-xl font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">Device Status Distribution</span>
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-gray-600 ml-11">
               Current distribution of devices across different status stages
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-2">
               <div className="h-64">
               {stats?.statusDistribution && stats.statusDistribution.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
@@ -365,23 +394,26 @@ export function EnhancedDashboard() {
       {/* Vendor Performance & Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Vendor Performance */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Building2 className="h-5 w-5" />
-              <span>Vendor Performance</span>
+        <Card className="relative overflow-hidden bg-gradient-to-br from-indigo-50 to-indigo-100 border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+          <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center space-x-3">
+              <div className="p-2 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg shadow-lg">
+                <Building2 className="h-5 w-5 text-white" />
+              </div>
+              <span className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">Vendor Performance</span>
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-gray-600 ml-11">
               Top performing vendors by processing time and satisfaction
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-2">
             <div className="space-y-4">
               {stats?.vendorPerformance?.slice(0, 5).map((vendor: any, index: number) => (
-                <div key={index} className="p-3 border rounded-lg">
-                  <div className="flex justify-between items-start mb-2">
-                    <h4 className="font-medium">{vendor.vendorName}</h4>
-                    <Badge variant="outline">{vendor.devicesHandled} devices</Badge>
+                <div key={index} className="p-4 bg-white/60 backdrop-blur-sm border border-indigo-200 rounded-xl shadow-sm hover:shadow-md transition-all duration-200">
+                  <div className="flex justify-between items-start mb-3">
+                    <h4 className="font-semibold text-indigo-800">{vendor.vendorName}</h4>
+                    <Badge className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white">{vendor.devicesHandled} devices</Badge>
                   </div>
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>
@@ -393,10 +425,10 @@ export function EnhancedDashboard() {
                       <div className="font-medium">{vendor.satisfactionRate}%</div>
                     </div>
                   </div>
-                  <div className="mt-2">
-                    <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div className="mt-3">
+                    <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
                       <div 
-                        className="bg-green-500 h-2 rounded-full" 
+                        className="bg-gradient-to-r from-emerald-500 to-teal-500 h-3 rounded-full transition-all duration-500 ease-out" 
                         style={{ width: `${vendor.satisfactionRate}%` }}
                       ></div>
                     </div>
@@ -408,17 +440,20 @@ export function EnhancedDashboard() {
         </Card>
 
         {/* Recent Activity */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Activity className="h-5 w-5" />
-              <span>Recent Activity</span>
+        <Card className="relative overflow-hidden bg-gradient-to-br from-amber-50 to-amber-100 border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+          <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-amber-500 via-orange-500 to-red-500"></div>
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center space-x-3">
+              <div className="p-2 bg-gradient-to-br from-amber-500 to-orange-600 rounded-lg shadow-lg">
+                <Activity className="h-5 w-5 text-white" />
+              </div>
+              <span className="text-xl font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">Recent Activity</span>
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-gray-600 ml-11">
               Latest system activities and updates
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-2">
             <div className="space-y-4">
               {stats?.recentActivity?.slice(0, 6).map((activity: any, index: number) => (
                 <div key={index} className="flex items-start space-x-3">
