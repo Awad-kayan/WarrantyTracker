@@ -71,12 +71,12 @@ export function EnhancedDashboard() {
   const [selectedTimeRange, setSelectedTimeRange] = useState('7'); // days
 
   // Fetch enhanced dashboard statistics
-  const { data: stats, isLoading, refetch } = useQuery<DashboardStats>({
+  const { data: stats, isLoading, refetch } = useQuery({
     queryKey: ["/api/dashboard/enhanced-stats", selectedTimeRange],
-    queryFn: async () => {
+    queryFn: async (): Promise<DashboardStats> => {
       try {
         const response = await apiRequest("GET", `/api/dashboard/enhanced-stats?range=${selectedTimeRange}`);
-        return response;
+        return response as DashboardStats;
       } catch (error) {
         console.error("Enhanced dashboard stats error:", error);
         return {
@@ -322,7 +322,7 @@ export function EnhancedDashboard() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
-              <PieChart className="h-5 w-5" />
+              <BarChart3 className="h-5 w-5" />
               <span>Device Status Distribution</span>
             </CardTitle>
             <CardDescription>
@@ -342,7 +342,7 @@ export function EnhancedDashboard() {
                       dataKey="count"
                       label={({ status, percentage }) => `${getStatusLabel(status)}: ${percentage}%`}
                     >
-                      {stats.statusDistribution.map((entry, index) => (
+                      {stats.statusDistribution.map((entry: any, index: number) => (
                         <Cell 
                           key={`cell-${index}`} 
                           fill={['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6'][index % 5]} 
@@ -377,7 +377,7 @@ export function EnhancedDashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {stats?.vendorPerformance?.slice(0, 5).map((vendor, index) => (
+              {stats?.vendorPerformance?.slice(0, 5).map((vendor: any, index: number) => (
                 <div key={index} className="p-3 border rounded-lg">
                   <div className="flex justify-between items-start mb-2">
                     <h4 className="font-medium">{vendor.vendorName}</h4>
@@ -420,7 +420,7 @@ export function EnhancedDashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {stats?.recentActivity?.slice(0, 6).map((activity, index) => (
+              {stats?.recentActivity?.slice(0, 6).map((activity: any, index: number) => (
                 <div key={index} className="flex items-start space-x-3">
                   <div className="mt-1">
                     {getActivityIcon(activity.type)}
