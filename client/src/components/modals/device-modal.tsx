@@ -37,7 +37,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Plus, Check, ChevronsUpDown, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/contexts/AuthContext";
 
 const deviceSchema = z.object({
   customerId: z.number().min(1, "Customer selection is required"),
@@ -122,8 +122,10 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
     },
   });
 
-  const { data: customers = [] } = useQuery<any[]>({
+  const { data: customers = [], isLoading: customersLoading, error: customersError } = useQuery<any[]>({
     queryKey: ["/api/customers"],
+    enabled: !!user,
+    retry: false,
   });
 
   // Memoized customer search functionality
@@ -148,6 +150,8 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
 
   const { data: vendors = [], isLoading: vendorsLoading, error: vendorsError } = useQuery<any[]>({
     queryKey: ["/api/vendors"],
+    enabled: !!user,
+    retry: false,
   });
 
   // Memoized vendor search functionality
@@ -395,7 +399,15 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
                             </div>
                           </div>
                           <div className="max-h-[300px] overflow-y-auto">
-                            {searchableCustomers.length === 0 ? (
+                            {customersLoading ? (
+                              <div className="p-4 text-center text-sm text-gray-500">
+                                Loading customers...
+                              </div>
+                            ) : customersError ? (
+                              <div className="p-4 text-center text-sm text-red-500">
+                                Error loading customers
+                              </div>
+                            ) : searchableCustomers.length === 0 ? (
                               <div className="p-4 text-center text-sm text-gray-500">
                                 No customers found.
                               </div>
