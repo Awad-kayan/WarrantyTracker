@@ -480,6 +480,21 @@ export default function DevicesNew() {
                                 Edit
                               </Link>
                             </Button>
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="text-red-600 hover:text-red-700 bg-red-50"
+                              onClick={() => handleDeleteDevice(deviceData.id)}
+                              disabled={deleteDeviceMutation.isPending}
+                              style={{ 
+                                backgroundColor: '#fef2f2', 
+                                borderColor: '#dc2626', 
+                                color: '#dc2626' 
+                              }}
+                            >
+                              <Trash2 className="w-4 h-4 mr-1" />
+                              Delete
+                            </Button>
                             {deviceData.status === 'delivered_to_customer' && (
                               <Button 
                                 variant="outline" 
@@ -491,17 +506,6 @@ export default function DevicesNew() {
                                 Confirm Delivery
                               </Button>
                             )}
-                            <Button 
-                              variant="outline" 
-                              size="sm" 
-                              className="text-red-600 hover:text-red-700"
-                              onClick={() => handleDeleteDevice(deviceData.id)}
-                              disabled={deleteDeviceMutation.isPending}
-                              title="Admin Delete Button - Always Visible for Debugging"
-                            >
-                              <Trash2 className="w-4 h-4 mr-1" />
-                              Delete
-                            </Button>
                           </div>
                         </td>
                       </tr>
