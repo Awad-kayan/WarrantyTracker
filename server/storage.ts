@@ -200,8 +200,27 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteCustomer(id: number): Promise<boolean> {
-    const result = await db.delete(customers).where(eq(customers.id, id));
-    return result.rowCount > 0;
+    try {
+      // First check if customer has devices
+      const customerDevices = await db
+        .select({ count: sql`count(*)` })
+        .from(devices)
+        .where(eq(devices.customerId, id));
+      
+      const deviceCount = Number(customerDevices[0]?.count || 0);
+      if (deviceCount > 0) {
+        throw new Error(`Cannot delete customer because they have ${deviceCount} devices associated with them. Please remove or reassign the devices first.`);
+      }
+
+      const result = await db.delete(customers).where(eq(customers.id, id));
+      return result.rowCount > 0;
+    } catch (error: any) {
+      if (error.message.includes("Cannot delete customer")) {
+        throw error; // Re-throw our custom error
+      }
+      console.error("Error deleting customer:", error);
+      throw new Error("Failed to delete customer");
+    }
   }
 
   // Vendor operations
@@ -242,8 +261,27 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteVendor(id: number): Promise<boolean> {
-    const result = await db.delete(vendors).where(eq(vendors.id, id));
-    return result.rowCount > 0;
+    try {
+      // First check if vendor has devices
+      const vendorDevices = await db
+        .select({ count: sql`count(*)` })
+        .from(devices)
+        .where(eq(devices.vendorId, id));
+      
+      const deviceCount = Number(vendorDevices[0]?.count || 0);
+      if (deviceCount > 0) {
+        throw new Error(`Cannot delete vendor because they have ${deviceCount} devices associated with them. Please remove or reassign the devices first.`);
+      }
+
+      const result = await db.delete(vendors).where(eq(vendors.id, id));
+      return result.rowCount > 0;
+    } catch (error: any) {
+      if (error.message.includes("Cannot delete vendor")) {
+        throw error; // Re-throw our custom error
+      }
+      console.error("Error deleting vendor:", error);
+      throw new Error("Failed to delete vendor");
+    }
   }
 
   // Brand operations

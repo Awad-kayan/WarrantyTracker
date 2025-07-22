@@ -220,8 +220,11 @@ export async function registerRoutes(app: express.Application) {
       }
       
       res.json({ message: "Customer deleted successfully" });
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error deleting customer:", error);
+      if (error.message && error.message.includes("Cannot delete customer")) {
+        return res.status(400).json({ message: error.message });
+      }
       res.status(500).json({ message: "Failed to delete customer" });
     }
   });
@@ -300,8 +303,11 @@ export async function registerRoutes(app: express.Application) {
       }
       
       res.json({ message: "Vendor deleted successfully" });
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error deleting vendor:", error);
+      if (error.message && error.message.includes("Cannot delete vendor")) {
+        return res.status(400).json({ message: error.message });
+      }
       res.status(500).json({ message: "Failed to delete vendor" });
     }
   });
