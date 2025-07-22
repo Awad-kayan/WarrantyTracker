@@ -28,6 +28,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/contexts/AuthContext";
@@ -54,6 +69,11 @@ export default function SimpleDeviceModal({ open, onOpenChange }: SimpleDeviceMo
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  
+  // Search states
+  const [customerOpen, setCustomerOpen] = useState(false);
+  const [vendorOpen, setVendorOpen] = useState(false);
+  const [brandOpen, setBrandOpen] = useState(false);
 
   const form = useForm<DeviceFormData>({
     resolver: zodResolver(deviceSchema),
@@ -173,30 +193,71 @@ export default function SimpleDeviceModal({ open, onOpenChange }: SimpleDeviceMo
                 control={form.control}
                 name="customerId"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem className="flex flex-col">
                     <FormLabel>Customer *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select customer" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {customersLoading ? (
-                          <SelectItem value="loading" disabled>Loading customers...</SelectItem>
-                        ) : customersError ? (
-                          <SelectItem value="error" disabled>Error: {customersError.message}</SelectItem>
-                        ) : !customers || customers.length === 0 ? (
-                          <SelectItem value="empty" disabled>No customers found</SelectItem>
-                        ) : (
-                          customers.map((customer: any) => (
-                            <SelectItem key={customer.id} value={customer.id.toString()}>
-                              {customer.name} - {customer.email || 'No email'}
-                            </SelectItem>
-                          ))
-                        )}
-                      </SelectContent>
-                    </Select>
+                    <Popover open={customerOpen} onOpenChange={setCustomerOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={customerOpen}
+                            className={cn(
+                              "w-full justify-between",
+                              !field.value && "text-muted-foreground"
+                            )}
+                          >
+                            {field.value
+                              ? customers?.find((customer: any) => customer.id.toString() === field.value)?.name
+                              : "Select customer..."}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[400px] p-0">
+                        <Command>
+                          <CommandInput placeholder="Search customers..." />
+                          <CommandList>
+                            <CommandEmpty>No customer found.</CommandEmpty>
+                            <CommandGroup>
+                              {customersLoading ? (
+                                <CommandItem disabled>Loading customers...</CommandItem>
+                              ) : customersError ? (
+                                <CommandItem disabled>Error: {customersError.message}</CommandItem>
+                              ) : !customers || customers.length === 0 ? (
+                                <CommandItem disabled>No customers found</CommandItem>
+                              ) : (
+                                customers.map((customer: any) => (
+                                  <CommandItem
+                                    key={customer.id}
+                                    value={`${customer.name} ${customer.email || ''} ${customer.company || ''}`}
+                                    onSelect={() => {
+                                      form.setValue("customerId", customer.id.toString());
+                                      setCustomerOpen(false);
+                                    }}
+                                  >
+                                    <Check
+                                      className={cn(
+                                        "mr-2 h-4 w-4",
+                                        field.value === customer.id.toString()
+                                          ? "opacity-100"
+                                          : "opacity-0"
+                                      )}
+                                    />
+                                    <div>
+                                      <div className="font-medium">{customer.name}</div>
+                                      <div className="text-sm text-muted-foreground">
+                                        {customer.email || 'No email'} {customer.company && `• ${customer.company}`}
+                                      </div>
+                                    </div>
+                                  </CommandItem>
+                                ))
+                              )}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -206,30 +267,72 @@ export default function SimpleDeviceModal({ open, onOpenChange }: SimpleDeviceMo
                 control={form.control}
                 name="vendorId"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem className="flex flex-col">
                     <FormLabel>Vendor *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select vendor" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {vendorsLoading ? (
-                          <SelectItem value="loading" disabled>Loading vendors...</SelectItem>
-                        ) : vendorsError ? (
-                          <SelectItem value="error" disabled>Error: {vendorsError.message}</SelectItem>
-                        ) : !vendors || vendors.length === 0 ? (
-                          <SelectItem value="empty" disabled>No vendors found</SelectItem>
-                        ) : (
-                          vendors.map((vendor: any) => (
-                            <SelectItem key={vendor.id} value={vendor.id.toString()}>
-                              {vendor.name}
-                            </SelectItem>
-                          ))
-                        )}
-                      </SelectContent>
-                    </Select>
+                    <Popover open={vendorOpen} onOpenChange={setVendorOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={vendorOpen}
+                            className={cn(
+                              "w-full justify-between",
+                              !field.value && "text-muted-foreground"
+                            )}
+                          >
+                            {field.value
+                              ? vendors?.find((vendor: any) => vendor.id.toString() === field.value)?.name
+                              : "Select vendor..."}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[400px] p-0">
+                        <Command>
+                          <CommandInput placeholder="Search vendors..." />
+                          <CommandList>
+                            <CommandEmpty>No vendor found.</CommandEmpty>
+                            <CommandGroup>
+                              {vendorsLoading ? (
+                                <CommandItem disabled>Loading vendors...</CommandItem>
+                              ) : vendorsError ? (
+                                <CommandItem disabled>Error: {vendorsError.message}</CommandItem>
+                              ) : !vendors || vendors.length === 0 ? (
+                                <CommandItem disabled>No vendors found</CommandItem>
+                              ) : (
+                                vendors.map((vendor: any) => (
+                                  <CommandItem
+                                    key={vendor.id}
+                                    value={`${vendor.name} ${vendor.contactPerson || ''} ${vendor.email || ''}`}
+                                    onSelect={() => {
+                                      form.setValue("vendorId", vendor.id.toString());
+                                      setVendorOpen(false);
+                                    }}
+                                  >
+                                    <Check
+                                      className={cn(
+                                        "mr-2 h-4 w-4",
+                                        field.value === vendor.id.toString()
+                                          ? "opacity-100"
+                                          : "opacity-0"
+                                      )}
+                                    />
+                                    <div>
+                                      <div className="font-medium">{vendor.name}</div>
+                                      <div className="text-sm text-muted-foreground">
+                                        {vendor.contactPerson && `Contact: ${vendor.contactPerson}`}
+                                        {vendor.email && ` • ${vendor.email}`}
+                                      </div>
+                                    </div>
+                                  </CommandItem>
+                                ))
+                              )}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -253,30 +356,73 @@ export default function SimpleDeviceModal({ open, onOpenChange }: SimpleDeviceMo
                 control={form.control}
                 name="brand"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem className="flex flex-col">
                     <FormLabel>Brand *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select brand" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {brandsLoading ? (
-                          <SelectItem value="loading" disabled>Loading brands...</SelectItem>
-                        ) : brandsError ? (
-                          <SelectItem value="error" disabled>Error: {brandsError.message}</SelectItem>
-                        ) : !brands || brands.length === 0 ? (
-                          <SelectItem value="empty" disabled>No brands found</SelectItem>
-                        ) : (
-                          brands.map((brand: any) => (
-                            <SelectItem key={brand.id} value={brand.name.toLowerCase()}>
-                              {brand.name}
-                            </SelectItem>
-                          ))
-                        )}
-                      </SelectContent>
-                    </Select>
+                    <Popover open={brandOpen} onOpenChange={setBrandOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={brandOpen}
+                            className={cn(
+                              "w-full justify-between",
+                              !field.value && "text-muted-foreground"
+                            )}
+                          >
+                            {field.value
+                              ? brands?.find((brand: any) => brand.name.toLowerCase() === field.value)?.name
+                              : "Select brand..."}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[400px] p-0">
+                        <Command>
+                          <CommandInput placeholder="Search brands..." />
+                          <CommandList>
+                            <CommandEmpty>No brand found.</CommandEmpty>
+                            <CommandGroup>
+                              {brandsLoading ? (
+                                <CommandItem disabled>Loading brands...</CommandItem>
+                              ) : brandsError ? (
+                                <CommandItem disabled>Error: {brandsError.message}</CommandItem>
+                              ) : !brands || brands.length === 0 ? (
+                                <CommandItem disabled>No brands found</CommandItem>
+                              ) : (
+                                brands.map((brand: any) => (
+                                  <CommandItem
+                                    key={brand.id}
+                                    value={`${brand.name} ${brand.description || ''}`}
+                                    onSelect={() => {
+                                      form.setValue("brand", brand.name.toLowerCase());
+                                      setBrandOpen(false);
+                                    }}
+                                  >
+                                    <Check
+                                      className={cn(
+                                        "mr-2 h-4 w-4",
+                                        field.value === brand.name.toLowerCase()
+                                          ? "opacity-100"
+                                          : "opacity-0"
+                                      )}
+                                    />
+                                    <div>
+                                      <div className="font-medium">{brand.name}</div>
+                                      {brand.description && (
+                                        <div className="text-sm text-muted-foreground">
+                                          {brand.description}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </CommandItem>
+                                ))
+                              )}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
                     <FormMessage />
                   </FormItem>
                 )}
