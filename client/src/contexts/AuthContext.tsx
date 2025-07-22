@@ -22,7 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const queryClient = useQueryClient();
 
-  // Check if user is authenticated with auto-login fallback
+  // Check if user is authenticated
   const { data: authData, isLoading } = useQuery({
     queryKey: ["/api/auth/me"],
     queryFn: async () => {
@@ -30,23 +30,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         credentials: "include",
       });
       if (!response.ok) {
-        // Try auto-login for development
-        const loginResponse = await fetch("/api/auth/login", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          credentials: "include",
-          body: JSON.stringify({ 
-            email: "admin@example.com", 
-            password: "admin123" 
-          }),
-        });
-        
-        if (loginResponse.ok) {
-          const loginData = await loginResponse.json();
-          return loginData;
-        }
         throw new Error("Not authenticated");
       }
       return response.json();

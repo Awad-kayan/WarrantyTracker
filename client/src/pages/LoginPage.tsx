@@ -35,7 +35,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
       <Card className="w-full max-w-md shadow-2xl border-0">
         <CardHeader className="text-center pb-6">
           {/* Company Logo */}
@@ -84,10 +84,12 @@ export function LoginPage() {
               {isLoading ? "Signing in..." : "Sign In"}
             </Button>
           </form>
-          <div className="mt-4 text-sm text-gray-600 text-center">
-            <p>Demo credentials:</p>
-            <p>Email: admin@example.com</p>
-            <p>Password: admin123</p>
+          <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-center">
+            <p className="text-sm font-medium text-blue-800 mb-2">Demo Credentials:</p>
+            <div className="text-sm text-blue-700 space-y-1">
+              <p><strong>Email:</strong> admin@example.com</p>
+              <p><strong>Password:</strong> admin123</p>
+            </div>
           </div>
         </CardContent>
       </Card>
