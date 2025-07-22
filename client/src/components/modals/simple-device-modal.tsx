@@ -67,18 +67,34 @@ export default function SimpleDeviceModal({ open, onOpenChange }: SimpleDeviceMo
     },
   });
 
-  // Fetch customers
-  const { data: customers = [], isLoading: customersLoading } = useQuery<any[]>({
+  // Fetch customers with debugging
+  const { data: customers = [], isLoading: customersLoading, error: customersError } = useQuery<any[]>({
     queryKey: ["/api/customers"],
     enabled: !!user && open,
     staleTime: 5 * 60 * 1000,
+    retry: 1,
   });
 
-  // Fetch vendors
-  const { data: vendors = [], isLoading: vendorsLoading } = useQuery<any[]>({
+  // Fetch vendors with debugging
+  const { data: vendors = [], isLoading: vendorsLoading, error: vendorsError } = useQuery<any[]>({
     queryKey: ["/api/vendors"],
     enabled: !!user && open,
     staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
+
+  // Debug logging
+  console.log('SimpleDeviceModal Debug:', {
+    open,
+    user: !!user,
+    customersLoading,
+    vendorsLoading,
+    customersCount: customers?.length || 0,
+    vendorsCount: vendors?.length || 0,
+    customersError: customersError?.message,
+    vendorsError: vendorsError?.message,
+    customers: customers?.slice(0, 2), // Show first 2 for debugging
+    vendors: vendors?.slice(0, 2), // Show first 2 for debugging
   });
 
   const createDeviceMutation = useMutation({
@@ -142,7 +158,9 @@ export default function SimpleDeviceModal({ open, onOpenChange }: SimpleDeviceMo
                       <SelectContent>
                         {customersLoading ? (
                           <SelectItem value="loading" disabled>Loading customers...</SelectItem>
-                        ) : customers.length === 0 ? (
+                        ) : customersError ? (
+                          <SelectItem value="error" disabled>Error: {customersError.message}</SelectItem>
+                        ) : !customers || customers.length === 0 ? (
                           <SelectItem value="empty" disabled>No customers found</SelectItem>
                         ) : (
                           customers.map((customer: any) => (
@@ -173,7 +191,9 @@ export default function SimpleDeviceModal({ open, onOpenChange }: SimpleDeviceMo
                       <SelectContent>
                         {vendorsLoading ? (
                           <SelectItem value="loading" disabled>Loading vendors...</SelectItem>
-                        ) : vendors.length === 0 ? (
+                        ) : vendorsError ? (
+                          <SelectItem value="error" disabled>Error: {vendorsError.message}</SelectItem>
+                        ) : !vendors || vendors.length === 0 ? (
                           <SelectItem value="empty" disabled>No vendors found</SelectItem>
                         ) : (
                           vendors.map((vendor: any) => (
