@@ -660,7 +660,7 @@ export default function Devices() {
               <AlertTriangle className="w-5 h-5 text-red-500" />
               Delete Device
             </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-2">
+            <AlertDialogDescription>
               <p>Are you sure you want to delete this device? This action cannot be undone.</p>
               {deviceToDelete && (
                 <div className="mt-4 p-3 bg-gray-50 rounded-lg">
@@ -669,8 +669,8 @@ export default function Devices() {
                   <p className="text-sm text-gray-600">ID: #{deviceToDelete.id}</p>
                   {deviceToDelete.status === 'delivered_to_customer' && (
                     <div className="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded">
-                      <p className="text-sm text-yellow-800 font-medium">⚠️ Warning: This device has been delivered to the customer.</p>
-                      <p className="text-xs text-yellow-700">Only proceed if you're sure this deletion is necessary.</p>
+                      <div className="text-sm text-yellow-800 font-medium">⚠️ Warning: This device has been delivered to the customer.</div>
+                      <div className="text-xs text-yellow-700">Only proceed if you're sure this deletion is necessary.</div>
                     </div>
                   )}
                 </div>
