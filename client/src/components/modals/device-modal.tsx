@@ -84,7 +84,29 @@ export default function DeviceModal({ open, onOpenChange }: DeviceModalProps) {
   const [vendorSearchTerm, setVendorSearchTerm] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
+
+  // Show loading message if not authenticated
+  if (!user && !authLoading) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Authentication Required</DialogTitle>
+          </DialogHeader>
+          <div className="p-6 text-center">
+            <p className="text-gray-600">Please log in to register a new device.</p>
+            <Button 
+              className="mt-4" 
+              onClick={() => onOpenChange(false)}
+            >
+              Close
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   const form = useForm<DeviceFormData>({
     resolver: zodResolver(deviceSchema),

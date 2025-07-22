@@ -48,14 +48,36 @@ export async function registerRoutes(app: express.Application) {
       }
 
       // Simple authentication for demo purposes
-      // In production, you would validate against hashed passwords
-      const mockUser = {
-        id: "user-1",
-        email: email,
-        firstName: "Admin",
-        lastName: "User",
-        role: "admin"
-      };
+      // Check demo accounts first
+      let mockUser = null;
+      
+      if (email === "admin@example.com" && password === "admin123") {
+        mockUser = {
+          id: "user-1",
+          email: email,
+          firstName: "Admin",
+          lastName: "User",
+          role: "admin"
+        };
+      } else if (email === "tech@example.com" && password === "tech123") {
+        mockUser = {
+          id: "user-2",
+          email: email,
+          firstName: "Tech",
+          lastName: "User",
+          role: "technician"
+        };
+      } else if (email === "support@example.com" && password === "support123") {
+        mockUser = {
+          id: "user-3",
+          email: email,
+          firstName: "Support",
+          lastName: "User",
+          role: "support"
+        };
+      } else {
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
 
       req.session.user = mockUser;
       res.json({ user: mockUser, message: "Login successful" });
