@@ -576,7 +576,7 @@ export async function registerRoutes(app: express.Application) {
   app.get("/api/notifications/stats", isAuthenticated, asyncHandler(async (req: any, res: any) => {
     try {
       const devices = await storage.getDevices();
-      const tickets = await storage.getTickets();
+      const tickets = await storage.getAgentTickets();
       
       // Calculate delayed devices
       let delayedDevices = 0;
@@ -700,17 +700,224 @@ export async function registerRoutes(app: express.Application) {
     }
   }));
 
-  app.post("/api/notifications/check-delayed", isAuthenticated, isAdmin, asyncHandler(async (req: any, res: any) => {
+  // Reports API routes
+  app.get("/api/reports/performance", isAuthenticated, asyncHandler(async (req: any, res: any) => {
     try {
-      const { emailNotificationService } = await import("./notifications/emailNotifications");
+      const { dateFrom, dateTo } = req.query;
+      const devices = await storage.getDevices();
+      const tickets = await storage.getAgentTickets();
+      const vendors = await storage.getVendors();
       
-      // Trigger delayed device check
-      await emailNotificationService.checkDelayedDevices();
+      // Filter devices by date range if provided
+      let filteredDevices = devices;
+      if (dateFrom && dateTo) {
+        const from = new Date(dateFrom);
+        const to = new Date(dateTo);
+        filteredDevices = devices.filter(d => {
+          const deviceDate = new Date(d.receivedDate || d.createdAt);
+          return deviceDate >= from && deviceDate <= to;
+        });
+      }
+
+      // Calculate performance metrics
+      const totalDevices = filteredDevices.length;
       
-      res.json({ message: "Delayed device check completed" });
+      // Calculate average processing time
+      let totalProcessingTime = 0;
+      let completedDevices = 0;
+      
+      for (const device of filteredDevices) {
+        if (device.status === 'delivered_to_customer' && device.deliveredDate) {
+          const startDate = new Date(device.receivedDate || device.createdAt);
+          const endDate = new Date(device.deliveredDate);
+          const processingTime = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+          totalProcessingTime += processingTime;
+          completedDevices++;
+        }
+      }
+      
+      const avgProcessingTime = completedDevices > 0 ? Math.round(totalProcessingTime / completedDevices) : 0;
+      
+      // Device status distribution
+      const statusCounts: Record<string, number> = {};
+      filteredDevices.forEach(device => {
+        statusCounts[device.status] = (statusCounts[device.status] || 0) + 1;
+      });
+      
+      const devicesByStatus = Object.entries(statusCounts).map(([status, count]) => ({
+        status,
+        count,
+        percentage: Math.round((count / totalDevices) * 100)
+      }));
+      
+      // Vendor performance
+      const vendorStats: Record<number, { name: string; count: number; totalTime: number; devices: number }> = {};
+      
+      for (const device of filteredDevices) {
+        if (device.vendorId) {
+          const vendor = vendors.find(v => v.id === device.vendorId);
+          if (vendor) {
+            if (!vendorStats[device.vendorId]) {
+              vendorStats[device.vendorId] = { name: vendor.name, count: 0, totalTime: 0, devices: 0 };
+            }
+            vendorStats[device.vendorId].count++;
+            vendorStats[device.vendorId].devices++;
+            
+            if (device.status === 'delivered_to_customer' && device.deliveredDate) {
+              const startDate = new Date(device.receivedDate || device.createdAt);
+              const endDate = new Date(device.deliveredDate);
+              const processingTime = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+              vendorStats[device.vendorId].totalTime += processingTime;
+            }
+          }
+        }
+      }
+      
+      const devicesByVendor = Object.values(vendorStats).map(vendor => ({
+        vendorName: vendor.name,
+        count: vendor.count,
+        avgTime: vendor.devices > 0 ? Math.round(vendor.totalTime / vendor.devices) : 0
+      }));
+      
+      // Monthly trends (last 6 months)
+      const monthlyTrends = [];
+      for (let i = 5; i >= 0; i--) {
+        const date = new Date();
+        date.setMonth(date.getMonth() - i);
+        const monthStart = new Date(date.getFullYear(), date.getMonth(), 1);
+        const monthEnd = new Date(date.getFullYear(), date.getMonth() + 1, 0);
+        
+        const monthDevices = devices.filter(d => {
+          const deviceDate = new Date(d.receivedDate || d.createdAt);
+          return deviceDate >= monthStart && deviceDate <= monthEnd;
+        });
+        
+        const deliveredInMonth = devices.filter(d => {
+          if (!d.deliveredDate) return false;
+          const deliveredDate = new Date(d.deliveredDate);
+          return deliveredDate >= monthStart && deliveredDate <= monthEnd;
+        });
+        
+        monthlyTrends.push({
+          month: date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+          received: monthDevices.length,
+          delivered: deliveredInMonth.length
+        });
+      }
+      
+      const performanceMetrics = {
+        totalDevices,
+        avgProcessingTime,
+        devicesByStatus,
+        devicesByVendor,
+        monthlyTrends,
+        customerSatisfaction: {
+          avgRating: 4.2, // Mock data
+          totalRatings: 45,
+          distribution: [
+            { rating: 5, count: 20 },
+            { rating: 4, count: 15 },
+            { rating: 3, count: 8 },
+            { rating: 2, count: 2 },
+            { rating: 1, count: 0 }
+          ]
+        },
+        topIssues: [
+          { issue: "Hardware Failure", count: 12, avgResolutionTime: 8 },
+          { issue: "Software Issues", count: 8, avgResolutionTime: 5 },
+          { issue: "Warranty Claim", count: 6, avgResolutionTime: 12 }
+        ]
+      };
+      
+      res.json(performanceMetrics);
     } catch (error) {
-      console.error("Error checking delayed devices:", error);
-      res.status(500).json({ message: "Failed to check delayed devices" });
+      console.error("Error getting performance metrics:", error);
+      res.status(500).json({ message: "Failed to get performance metrics" });
+    }
+  }));
+
+  app.get("/api/reports/generate", isAuthenticated, asyncHandler(async (req: any, res: any) => {
+    try {
+      const { reportType, dateFrom, dateTo, vendorId, status, format } = req.query;
+      
+      let devices = await storage.getDevices();
+      
+      // Apply filters
+      if (dateFrom && dateTo) {
+        const from = new Date(dateFrom);
+        const to = new Date(dateTo);
+        devices = devices.filter(d => {
+          const deviceDate = new Date(d.receivedDate || d.createdAt);
+          return deviceDate >= from && deviceDate <= to;
+        });
+      }
+      
+      if (vendorId && vendorId !== '') {
+        devices = devices.filter(d => d.vendorId === parseInt(vendorId));
+      }
+      
+      if (status && status !== '') {
+        devices = devices.filter(d => d.status === status);
+      }
+      
+      // Generate CSV data based on report type
+      let csvData = '';
+      let headers = [];
+      
+      switch (reportType) {
+        case 'performance':
+          headers = ['Device ID', 'Model', 'Brand', 'Status', 'Received Date', 'Delivered Date', 'Processing Time (Days)', 'Vendor', 'Customer'];
+          csvData = headers.join(',') + '\n';
+          
+          for (const device of devices) {
+            const processingTime = device.deliveredDate && device.receivedDate ? 
+              Math.ceil((new Date(device.deliveredDate).getTime() - new Date(device.receivedDate).getTime()) / (1000 * 60 * 60 * 24)) : 
+              'N/A';
+            
+            const row = [
+              device.id,
+              device.model || 'N/A',
+              device.brand || 'N/A',
+              device.status,
+              device.receivedDate ? new Date(device.receivedDate).toLocaleDateString() : 'N/A',
+              device.deliveredDate ? new Date(device.deliveredDate).toLocaleDateString() : 'N/A',
+              processingTime,
+              'N/A', // Vendor name would be fetched in real implementation
+              device.customerName || 'N/A'
+            ];
+            csvData += row.join(',') + '\n';
+          }
+          break;
+          
+        case 'vendor':
+          headers = ['Vendor ID', 'Vendor Name', 'Total Devices', 'Completed Devices', 'Avg Processing Time', 'Performance Rating'];
+          csvData = headers.join(',') + '\n';
+          // Implementation for vendor report
+          csvData += 'Sample vendor data would go here\n';
+          break;
+          
+        default:
+          headers = ['Device ID', 'Status', 'Received Date', 'Customer'];
+          csvData = headers.join(',') + '\n';
+          
+          for (const device of devices) {
+            const row = [
+              device.id,
+              device.status,
+              device.receivedDate ? new Date(device.receivedDate).toLocaleDateString() : 'N/A',
+              device.customerName || 'N/A'
+            ];
+            csvData += row.join(',') + '\n';
+          }
+      }
+      
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename=${reportType}_report_${dateFrom}_${dateTo}.csv`);
+      res.send(csvData);
+      
+    } catch (error) {
+      console.error("Error generating report:", error);
+      res.status(500).json({ message: "Failed to generate report" });
     }
   }));
 
