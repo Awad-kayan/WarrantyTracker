@@ -1,6 +1,7 @@
 import { db } from './db';
 import { devices, customers, vendors } from '@shared/schema';
 import { eq, and } from 'drizzle-orm';
+import { nanoid } from 'nanoid';
 
 export interface TrackingInfo {
   device: {
@@ -208,6 +209,34 @@ class CustomerTrackingService {
       nextStep: 'يرجى التواصل مع خدمة العملاء',
       estimatedDays: 0
     };
+  }
+
+  async generateTrackingLink(deviceId: number): Promise<string> {
+    try {
+      // Get device details
+      const deviceData = await db.select()
+        .from(devices)
+        .where(eq(devices.id, deviceId))
+        .limit(1);
+
+      if (!deviceData.length) {
+        throw new Error('Device not found');
+      }
+
+      const device = deviceData[0];
+      
+      // Create tracking link using serial number for public access
+      const baseUrl = process.env.REPLIT_DOMAINS ? 
+        `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` : 
+        'http://localhost:3000';
+      
+      const trackingLink = `${baseUrl}/public/track?serial=${device.serialNumber}`;
+      
+      return trackingLink;
+    } catch (error) {
+      console.error('Error generating tracking link:', error);
+      throw error;
+    }
   }
 }
 

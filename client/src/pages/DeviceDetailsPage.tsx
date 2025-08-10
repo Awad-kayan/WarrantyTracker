@@ -11,7 +11,10 @@ import {
   User,
   Building2,
   Clock,
-  AlertTriangle
+  AlertTriangle,
+  Link as LinkIcon,
+  Send,
+  Copy
 } from "lucide-react";
 
 interface Device {
@@ -132,6 +135,39 @@ export function DeviceDetailsPage() {
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to update status",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Generate tracking link mutation
+  const generateTrackingLinkMutation = useMutation({
+    mutationFn: async (deviceId: number) => {
+      const response = await fetch("/api/track/generate-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deviceId }),
+      });
+      
+      if (!response.ok) {
+        throw new Error("Failed to generate tracking link");
+      }
+      
+      return response.json();
+    },
+    onSuccess: (data) => {
+      // Copy link to clipboard
+      navigator.clipboard.writeText(data.trackingLink).then(() => {
+        toast({
+          title: "رابط التتبع جاهز",
+          description: "تم نسخ الرابط، يمكنك إرساله للعميل الآن",
+        });
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "خطأ",
+        description: "فشل في إنشاء رابط التتبع",
         variant: "destructive",
       });
     },
@@ -357,6 +393,29 @@ export function DeviceDetailsPage() {
                   {updateStatusMutation.isPending ? "Updating..." : `Move to ${statusLabels[getNextStatus(device.status) || ''] || 'Next Status'}`}
                 </Button>
               )}
+              
+              <Button 
+                variant="outline" 
+                className="w-full flex items-center justify-center space-x-2 bg-blue-50 hover:bg-blue-100 border-blue-200"
+                onClick={() => generateTrackingLinkMutation.mutate(device.id)}
+                disabled={generateTrackingLinkMutation.isPending}
+              >
+                {generateTrackingLinkMutation.isPending ? (
+                  <>
+                    <Clock className="h-4 w-4 text-blue-600" />
+                    <span className="text-blue-700">إنشاء الرابط...</span>
+                  </>
+                ) : (
+                  <>
+                    <LinkIcon className="h-4 w-4 text-blue-600" />
+                    <span className="text-blue-700">إرسال رابط التتبع</span>
+                  </>
+                )}
+              </Button>
+              
+              <div className="text-xs text-gray-500 text-center">
+                سيتم نسخ الرابط تلقائياً ويمكنك إرساله للعميل عبر الواتساب أو الإيميل
+              </div>
 
 
             </CardContent>

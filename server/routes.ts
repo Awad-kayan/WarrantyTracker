@@ -3,6 +3,7 @@ import { storage } from "./storage";
 import { z } from "zod";
 import { aiAnalytics } from "./ai-analytics";
 import { customerTracking } from "./customer-tracking";
+import { nanoid } from "nanoid";
 
 const router = express.Router();
 
