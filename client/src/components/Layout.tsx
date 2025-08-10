@@ -10,7 +10,9 @@ import {
   BarChart3,
   Settings,
   LogOut,
-  UserCheck 
+  UserCheck,
+  Brain,
+  Search
 } from "lucide-react";
 
 interface LayoutProps {
@@ -147,6 +149,41 @@ export function Layout({ children }: LayoutProps) {
             >
               <BarChart3 className="h-5 w-5" />
               <span>Reports</span>
+            </Link>
+
+            {/* AI & Analytics Section */}
+            {user?.role === "admin" && (
+              <>
+                <div className="border-t border-gray-200 my-2"></div>
+                <div className="px-3 py-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase">AI & Analytics</span>
+                </div>
+                
+                <Link
+                  to="/ai-insights"
+                  className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                    isActive("/ai-insights")
+                      ? "bg-blue-50 text-blue-700 border-r-2 border-blue-700"
+                      : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+                  }`}
+                >
+                  <Brain className="h-5 w-5" />
+                  <span>AI Insights</span>
+                </Link>
+              </>
+            )}
+
+            {/* Customer Tracking (Public) */}
+            <Link
+              to="/track"
+              className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                isActive("/track")
+                  ? "bg-blue-50 text-blue-700 border-r-2 border-blue-700"
+                  : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+              }`}
+            >
+              <Search className="h-5 w-5" />
+              <span>Track Device</span>
             </Link>
 
             {/* Admin-only sections */}

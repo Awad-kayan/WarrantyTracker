@@ -1,6 +1,8 @@
 import express from "express";
 import { storage } from "./storage";
 import { z } from "zod";
+import { aiAnalytics } from "./ai-analytics";
+import { customerTracking } from "./customer-tracking";
 
 const router = express.Router();
 
@@ -1315,6 +1317,76 @@ export async function registerRoutes(app: express.Application) {
       res.json({ message: "User deleted successfully" });
     } else {
       res.status(404).json({ message: "User not found" });
+    }
+  }));
+
+  // AI Analytics Routes
+  app.get("/api/ai/insights", isAuthenticated, isAdmin, asyncHandler(async (req: any, res: any) => {
+    try {
+      const insights = await aiAnalytics.generateInsights();
+      res.json(insights);
+    } catch (error) {
+      console.error("Error generating AI insights:", error);
+      res.status(500).json({ message: "Failed to generate insights" });
+    }
+  }));
+
+  app.get("/api/ai/trends", isAuthenticated, isAdmin, asyncHandler(async (req: any, res: any) => {
+    try {
+      const timeframe = req.query.timeframe as 'week' | 'month' | 'quarter' || 'month';
+      const trends = await aiAnalytics.analyzeDeviceTrends(timeframe);
+      res.json(trends);
+    } catch (error) {
+      console.error("Error analyzing trends:", error);
+      res.status(500).json({ message: "Failed to analyze trends" });
+    }
+  }));
+
+  // Customer Tracking Routes (Public - No Authentication Required)
+  app.get("/api/track/:serialNumber", asyncHandler(async (req: any, res: any) => {
+    try {
+      const { serialNumber } = req.params;
+      const trackingInfo = await customerTracking.getTrackingInfo(serialNumber);
+      
+      if (!trackingInfo) {
+        return res.status(404).json({ 
+          message: "Device not found",
+          messageAr: "الجهاز غير موجود" 
+        });
+      }
+      
+      res.json(trackingInfo);
+    } catch (error) {
+      console.error("Error getting tracking info:", error);
+      res.status(500).json({ 
+        message: "Failed to get tracking information",
+        messageAr: "فشل في الحصول على معلومات التتبع"
+      });
+    }
+  }));
+
+  app.get("/api/track/customer/:phone", asyncHandler(async (req: any, res: any) => {
+    try {
+      const { phone } = req.params;
+      const devices = await customerTracking.getCustomerDevices(phone);
+      res.json(devices);
+    } catch (error) {
+      console.error("Error getting customer devices:", error);
+      res.status(500).json({ 
+        message: "Failed to get customer devices",
+        messageAr: "فشل في الحصول على أجهزة العميل"
+      });
+    }
+  }));
+
+  app.post("/api/track/generate-link", isAuthenticated, asyncHandler(async (req: any, res: any) => {
+    try {
+      const { deviceId } = req.body;
+      const trackingLink = await customerTracking.generateTrackingLink(deviceId);
+      res.json({ trackingLink });
+    } catch (error) {
+      console.error("Error generating tracking link:", error);
+      res.status(500).json({ message: "Failed to generate tracking link" });
     }
   }));
 

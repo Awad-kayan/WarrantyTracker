@@ -11,6 +11,9 @@ import BrandsPage from "@/pages/BrandsPage";
 import UsersPage from "@/pages/UsersPage";
 import { DeviceDetailsPage } from "@/pages/DeviceDetailsPage";
 import { DeviceEditPage } from "@/pages/DeviceEditPage";
+import AIInsightsPage from "@/pages/AIInsightsPage";
+import CustomerTrackingPage from "@/pages/CustomerTrackingPage";
+import PublicTrackingPage from "@/pages/PublicTrackingPage";
 import CustomerEditPage from "@/pages/CustomerEditPage";
 import VendorEditPage from "@/pages/VendorEditPage";
 import NotificationsSimple from "@/pages/NotificationsSimple";
@@ -58,6 +61,8 @@ function AppContent() {
         <Route path="/vendors/:id/edit" element={<VendorEditPage />} />
         <Route path="/brands" element={<BrandsPage />} />
         <Route path="/users" element={<UsersPage />} />
+        <Route path="/ai-insights" element={<AIInsightsPage />} />
+        <Route path="/track" element={<CustomerTrackingPage />} />
         <Route path="/notifications" element={<NotificationsSimple />} />
         <Route path="/reports" element={<ReportsSimple />} />
         <Route path="/system" element={<SystemTools />} />
@@ -72,7 +77,12 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <Router>
-          <AppContent />
+          <Routes>
+            {/* Public routes that don't require authentication */}
+            <Route path="/public/track" element={<PublicTrackingPage />} />
+            {/* All other routes */}
+            <Route path="*" element={<AppContent />} />
+          </Routes>
           <Toaster />
         </Router>
       </AuthProvider>
