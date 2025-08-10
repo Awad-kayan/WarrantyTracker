@@ -630,22 +630,30 @@ export function EnhancedDashboard() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Button className="h-20 flex flex-col items-center justify-center space-y-2">
-              <Package className="h-5 w-5" />
-              <span className="text-sm">Register Device</span>
-            </Button>
-            <Button variant="outline" className="h-20 flex flex-col items-center justify-center space-y-2">
-              <Users className="h-5 w-5" />
-              <span className="text-sm">Add Customer</span>
-            </Button>
-            <Button variant="outline" className="h-20 flex flex-col items-center justify-center space-y-2">
-              <FileText className="h-5 w-5" />
-              <span className="text-sm">Generate Report</span>
-            </Button>
-            <Button variant="outline" className="h-20 flex flex-col items-center justify-center space-y-2">
-              <Calendar className="h-5 w-5" />
-              <span className="text-sm">View Schedule</span>
-            </Button>
+            <Link to="/devices">
+              <Button className="h-20 w-full flex flex-col items-center justify-center space-y-2">
+                <Package className="h-5 w-5" />
+                <span className="text-sm">Register Device</span>
+              </Button>
+            </Link>
+            <Link to="/track">
+              <Button variant="outline" className="h-20 w-full flex flex-col items-center justify-center space-y-2 bg-blue-50 hover:bg-blue-100 border-blue-200">
+                <Truck className="h-5 w-5 text-blue-600" />
+                <span className="text-sm text-blue-700">Track Device</span>
+              </Button>
+            </Link>
+            <Link to="/customers">
+              <Button variant="outline" className="h-20 w-full flex flex-col items-center justify-center space-y-2">
+                <Users className="h-5 w-5" />
+                <span className="text-sm">Add Customer</span>
+              </Button>
+            </Link>
+            <Link to="/reports">
+              <Button variant="outline" className="h-20 w-full flex flex-col items-center justify-center space-y-2">
+                <FileText className="h-5 w-5" />
+                <span className="text-sm">Generate Report</span>
+              </Button>
+            </Link>
           </div>
         </CardContent>
       </Card>
