@@ -41,13 +41,77 @@ interface TrackingInfo {
   estimatedDays: number;
 }
 
+// Translation texts
+const translations = {
+  ar: {
+    title: "Networks Sea",
+    subtitle: "تتبع حالة جهازك - Nsea Warranty System",
+    howToTrack: "كيفية تتبع جهازك",
+    step1: "أدخل رقم التسلسل المكتوب على الجهاز",
+    step2: "اضغط على زر البحث",
+    step3: "تابع حالة جهازك مباشرة",
+    trackDevice: "تتبع جهازك",
+    trackDescription: "أدخل رقم التسلسل الخاص بجهازك للاطلاع على حالته الحالية",
+    serialPlaceholder: "أدخل رقم التسلسل (مثال: ABC123)",
+    searching: "جاري البحث...",
+    search: "بحث",
+    deviceNotFound: "الجهاز غير موجود",
+    deviceNotFoundDesc: "تأكد من رقم التسلسل وحاول مرة أخرى، أو تواصل معنا للمساعدة",
+    tryAnother: "محاولة أخرى",
+    contactUs: "اتصل بنا",
+    deviceInfo: "معلومات الجهاز",
+    currentStatus: "الحالة الحالية",
+    timeline: "خط زمني للعملية",
+    nextStep: "الخطوة التالية",
+    customerInfo: "معلومات العميل",
+    contactSupport: "للاستفسار أو المساعدة",
+    supportEmail: "support@nsea.com.sa",
+    phone: "الهاتف"
+  },
+  en: {
+    title: "Networks Sea",
+    subtitle: "Track Your Device - Nsea Warranty System",
+    howToTrack: "How to Track Your Device",
+    step1: "Enter the serial number written on the device",
+    step2: "Click the search button",
+    step3: "Follow your device status directly",
+    trackDevice: "Track Your Device",
+    trackDescription: "Enter your device serial number to check its current status",
+    serialPlaceholder: "Enter serial number (example: ABC123)",
+    searching: "Searching...",
+    search: "Search",
+    deviceNotFound: "Device Not Found",
+    deviceNotFoundDesc: "Please check the serial number and try again, or contact us for assistance",
+    tryAnother: "Try Another",
+    contactUs: "Contact Us",
+    deviceInfo: "Device Information",
+    currentStatus: "Current Status",
+    timeline: "Process Timeline",
+    nextStep: "Next Step",
+    customerInfo: "Customer Information",
+    contactSupport: "For inquiries or assistance",
+    supportEmail: "support@nsea.com.sa",
+    phone: "Phone"
+  }
+};
+
 export default function PublicTrackingPage() {
   const [serialNumber, setSerialNumber] = useState("");
   const [hasSearched, setHasSearched] = useState(false);
+  const [language, setLanguage] = useState<'ar' | 'en'>('ar');
+
+  const t = translations[language];
 
   // Query for tracking by serial number - public endpoint
   const { data: trackingInfo, isLoading, error, refetch } = useQuery<TrackingInfo>({
     queryKey: ['/api/track', serialNumber],
+    queryFn: async () => {
+      const response = await fetch(`/api/track/${serialNumber}`);
+      if (!response.ok) {
+        throw new Error('Device not found');
+      }
+      return response.json();
+    },
     enabled: false, // Don't auto-run
     retry: false,
   });
@@ -100,14 +164,40 @@ export default function PublicTrackingPage() {
       {/* Header */}
       <div className="bg-white shadow-sm border-b">
         <div className="max-w-6xl mx-auto px-4 py-6">
-          <div className="text-center">
-            <div className="flex justify-center items-center gap-3 mb-2">
-              <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
-                <Globe className="w-6 h-6 text-white" />
+          <div className="flex justify-between items-center">
+            <div className="text-center flex-1">
+              <div className="flex justify-center items-center gap-3 mb-2">
+                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                  <Globe className="w-6 h-6 text-white" />
+                </div>
+                <h1 className="text-3xl font-bold text-gray-900">{t.title}</h1>
               </div>
-              <h1 className="text-3xl font-bold text-gray-900">Networks Sea</h1>
+              <p className="text-gray-600">{t.subtitle}</p>
             </div>
-            <p className="text-gray-600">تتبع حالة جهازك - Nsea Warranty System</p>
+            
+            {/* Language Toggle */}
+            <div className="flex bg-gray-100 rounded-lg p-1">
+              <button
+                onClick={() => setLanguage('ar')}
+                className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
+                  language === 'ar' 
+                    ? 'bg-white text-blue-600 shadow-sm' 
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                العربية
+              </button>
+              <button
+                onClick={() => setLanguage('en')}
+                className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
+                  language === 'en' 
+                    ? 'bg-white text-blue-600 shadow-sm' 
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                English
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -116,24 +206,24 @@ export default function PublicTrackingPage() {
         {/* Instructions */}
         <Card className="border-blue-200 bg-blue-50">
           <CardHeader>
-            <CardTitle className="text-blue-900 flex items-center gap-2">
+            <CardTitle className={`text-blue-900 flex items-center gap-2 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
               <Search className="w-5 h-5" />
-              كيفية تتبع جهازك
+              {t.howToTrack}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-              <div className="flex items-center gap-2">
+            <div className={`grid grid-cols-1 md:grid-cols-3 gap-4 text-sm ${language === 'ar' ? 'text-right' : 'text-left'}`}>
+              <div className={`flex items-center gap-2 ${language === 'ar' ? 'flex-row-reverse' : 'flex-row'}`}>
                 <div className="w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-xs font-bold">1</div>
-                <span>أدخل رقم التسلسل المكتوب على الجهاز</span>
+                <span>{t.step1}</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className={`flex items-center gap-2 ${language === 'ar' ? 'flex-row-reverse' : 'flex-row'}`}>
                 <div className="w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-xs font-bold">2</div>
-                <span>اضغط على زر البحث</span>
+                <span>{t.step2}</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className={`flex items-center gap-2 ${language === 'ar' ? 'flex-row-reverse' : 'flex-row'}`}>
                 <div className="w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-xs font-bold">3</div>
-                <span>تابع حالة جهازك مباشرة</span>
+                <span>{t.step3}</span>
               </div>
             </div>
           </CardContent>
@@ -142,22 +232,23 @@ export default function PublicTrackingPage() {
         {/* Search Form */}
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className={`flex items-center gap-2 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
               <Search className="w-5 h-5" />
-              تتبع جهازك
+              {t.trackDevice}
             </CardTitle>
-            <CardDescription>
-              أدخل رقم التسلسل الخاص بجهازك للاطلاع على حالته الحالية
+            <CardDescription className={language === 'ar' ? 'text-right' : 'text-left'}>
+              {t.trackDescription}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex gap-2">
+            <div className={`flex gap-2 ${language === 'ar' ? 'flex-row-reverse' : 'flex-row'}`}>
               <Input
-                placeholder="أدخل رقم التسلسل (مثال: ABC123)"
+                placeholder={t.serialPlaceholder}
                 value={serialNumber}
                 onChange={(e) => setSerialNumber(e.target.value)}
-                className="flex-1 text-lg"
+                className={`flex-1 text-lg ${language === 'ar' ? 'text-right' : 'text-left'}`}
                 onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                dir={language === 'ar' ? 'rtl' : 'ltr'}
               />
               <Button 
                 onClick={handleSearch} 
@@ -167,12 +258,12 @@ export default function PublicTrackingPage() {
                 {isLoading ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-                    جاري البحث...
+                    {t.searching}
                   </>
                 ) : (
                   <>
                     <Search className="w-4 h-4 mr-2" />
-                    بحث
+                    {t.search}
                   </>
                 )}
               </Button>
@@ -187,17 +278,38 @@ export default function PublicTrackingPage() {
               <Card className="border-red-200 bg-red-50">
                 <CardContent className="py-8 text-center">
                   <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-                  <h3 className="text-xl font-semibold text-red-800 mb-2">الجهاز غير موجود</h3>
-                  <p className="text-red-600 mb-4">
-                    تأكد من رقم التسلسل وحاول مرة أخرى، أو تواصل معنا للمساعدة
+                  <h3 className={`text-xl font-semibold text-red-800 mb-2 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
+                    {t.deviceNotFound}
+                  </h3>
+                  <p className={`text-red-600 mb-4 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
+                    {t.deviceNotFoundDesc}
                   </p>
+                  
+                  {/* Contact Information */}
+                  <div className={`bg-white p-4 rounded-lg mb-4 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
+                    <h4 className="font-semibold text-gray-800 mb-2">{t.contactSupport}</h4>
+                    <div className="space-y-2 text-sm text-gray-600">
+                      <div className={`flex items-center gap-2 ${language === 'ar' ? 'flex-row-reverse' : 'flex-row'}`}>
+                        <Phone className="w-4 h-4" />
+                        <span>+966 11 123 4567</span>
+                      </div>
+                      <div className={`flex items-center gap-2 ${language === 'ar' ? 'flex-row-reverse' : 'flex-row'}`}>
+                        <Package className="w-4 h-4" />
+                        <span>{t.supportEmail}</span>
+                      </div>
+                    </div>
+                  </div>
+                  
                   <div className="flex justify-center gap-4">
-                    <Button variant="outline" onClick={() => setSerialNumber("")}>
-                      محاولة أخرى
+                    <Button variant="outline" onClick={() => {setSerialNumber(""); setHasSearched(false);}}>
+                      {t.tryAnother}
                     </Button>
-                    <Button variant="outline">
+                    <Button 
+                      variant="outline"
+                      onClick={() => window.open(`mailto:${t.supportEmail}?subject=Device Tracking Inquiry&body=Serial Number: ${serialNumber}`, '_blank')}
+                    >
                       <Phone className="w-4 h-4 mr-2" />
-                      اتصل بنا
+                      {t.contactUs}
                     </Button>
                   </div>
                 </CardContent>

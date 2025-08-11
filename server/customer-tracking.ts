@@ -230,7 +230,7 @@ class CustomerTrackingService {
         `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` : 
         'http://localhost:3000';
       
-      const trackingLink = `${baseUrl}/public/track?serial=${device.serialNumber}`;
+      const trackingLink = `${baseUrl}/track?serial=${device.serialNumber}`;
       
       return trackingLink;
     } catch (error) {

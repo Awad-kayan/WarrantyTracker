@@ -80,6 +80,7 @@ function App() {
           <Routes>
             {/* Public routes that don't require authentication */}
             <Route path="/public/track" element={<PublicTrackingPage />} />
+            <Route path="/track" element={<PublicTrackingPage />} />
             {/* All other routes */}
             <Route path="*" element={<AppContent />} />
           </Routes>
