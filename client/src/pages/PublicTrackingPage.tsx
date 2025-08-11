@@ -291,7 +291,7 @@ export default function PublicTrackingPage() {
                     <div className="space-y-2 text-sm text-gray-600">
                       <div className={`flex items-center gap-2 ${language === 'ar' ? 'flex-row-reverse' : 'flex-row'}`}>
                         <Phone className="w-4 h-4" />
-                        <span>+966 11 123 4567</span>
+                        <span>+966 11 2170269</span>
                       </div>
                       <div className={`flex items-center gap-2 ${language === 'ar' ? 'flex-row-reverse' : 'flex-row'}`}>
                         <Package className="w-4 h-4" />
